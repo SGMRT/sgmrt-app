@@ -94,7 +94,7 @@ const StyledChart = ({
     return (
         <View>
             {showLabel && (
-                <View style={styles.tooltipContainer}>
+                <View style={styles.labelTab}>
                     <Typography variant="body3" color="gray20">
                         {label}
                     </Typography>
@@ -211,30 +211,28 @@ const styles = StyleSheet.create({
         height: 20,
         alignSelf: "center",
     },
-    tooltipContainer: {
+    /**
+     * 차트가 무엇을 그리고 있는지 적어 두는 이름표.
+     *
+     * 아래 모서리를 깎지 않아 차트 판 위쪽에 붙는 서랍 손잡이 모양이 된다.
+     * 붙어 있으니 판과 같은 면이어야 한다. 예전에는 ui02 라 판보다 22 나 밝아
+     * 카드 안에서 이름표가 차트보다 먼저 눈에 들어왔다.
+     *
+     * 이름은 tooltipContainer 였는데 툴팁이 아니다. 뜻에 맞게 고친다.
+     * 같이 있던 tooltip 스타일은 어디에서도 쓰이지 않아 지운다.
+     */
+    labelTab: {
         height: 24,
         alignItems: "center",
         justifyContent: "flex-end",
         alignSelf: "flex-start",
-        backgroundColor: darkTheme.ui02,
+        backgroundColor: darkTheme.uiUp,
         borderTopLeftRadius: radius.sm,
         borderTopRightRadius: radius.sm,
         borderBottomLeftRadius: 0,
         borderBottomRightRadius: 0,
         paddingHorizontal: 12,
         marginLeft: spacing[8],
-    },
-    tooltip: {
-        position: "absolute",
-        top: 0,
-        zIndex: 10,
-        backgroundColor: darkTheme.ui02,
-        paddingHorizontal: 8,
-        paddingTop: 4,
-        borderTopLeftRadius: radius.sm,
-        borderTopRightRadius: radius.sm,
-        borderBottomLeftRadius: 0,
-        borderBottomRightRadius: 0,
     },
 });
 

@@ -113,7 +113,9 @@ const markdownStyles = StyleSheet.create({
         textAlign: "center",
     },
     thead: {
-        backgroundColor: darkTheme.ui02,
+        // 배경 위에 얹히는 띠라 면 사다리의 한 단계만 올린다.
+        // ui02 는 39 나 떠올라 표 머리가 본문보다 먼저 눈에 들어왔다.
+        backgroundColor: darkTheme.uiUp,
         borderColor: darkTheme.ui07,
         borderBottomWidth: 0.3,
         fontFamily: "SpoqaHanSansNeo-Bold",

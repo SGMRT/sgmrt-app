@@ -8,7 +8,7 @@ import {
 } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
 import StyledChart from "@/src/components/chart/StyledChart";
-import ResultCourseMap from "@/src/components/result/ResultCourseMap";
+import ResultCourseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot from "@/src/components/share/RunShot";
 import { ShareBottomSheet } from "@/src/components/share/ShareBottomSheet";
 import { ShareVariant } from "@/src/components/share/types";
@@ -420,9 +420,7 @@ const styles = StyleSheet.create({
         maxWidth: "50%",
     },
     mapContainer: {
-        borderRadius: radius.base,
-        alignItems: "center",
-        backgroundColor: darkTheme.ui01,
+        ...mapCardStyle,
         width: "100%",
     },
     courseLink: {

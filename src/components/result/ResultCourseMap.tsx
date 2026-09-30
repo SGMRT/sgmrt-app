@@ -14,6 +14,7 @@ import CourseLayer from "../map/CourseLayer";
 import MapViewWrapper from "../map/MapViewWrapper";
 import { Typography } from "@/src/components/ui";
 import { radius } from "@/src/design-system/tokens/radius";
+import { screenGutter } from "@/src/design-system/tokens/layout";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { core } from "@/src/design-system/tokens/colors";
 import { spacing } from "@/src/design-system/tokens/spacing";
@@ -33,6 +34,21 @@ interface ResultCourseMapProps {
     height?: number;
 }
 
+/**
+ * 지도를 담는 카드.
+ *
+ * 지도 모서리(md 8)와 이 안쪽 여백(4)을 더해 바깥 모서리 base(12)가 된다.
+ * 두 값을 화면마다 따로 적으면 한쪽만 고쳐져 카드 모서리가 지도 모서리
+ * 밖으로 삐져나온다. 실제로 그렇게 어긋나 있었다.
+ * 모서리를 정하는 이 파일에서 카드 여백도 같이 정한다.
+ */
+export const mapCardStyle = {
+    borderRadius: radius.base,
+    padding: spacing[4],
+    backgroundColor: darkTheme.ui01,
+    alignItems: "center",
+} as const;
+
 export default function ResultCourseMap({
     telemetries,
     isActive = true,
@@ -42,8 +58,13 @@ export default function ResultCourseMap({
     onReady,
     logoPosition = { bottom: 10, left: 10 },
     attributionPosition = { bottom: 10, right: 10 },
-    borderRadius = 20,
-    width = Dimensions.get("window").width - 34,
+    // 카드 안에 놓인 썸네일이다. 카드(12)보다 한 단계 안쪽이라 md 를 쓴다.
+    // 예전 기본값은 20 이라 카드보다 안쪽이 더 둥글었고,
+    // 카드 모서리가 지도 모서리 바깥으로 삐져나와 보였다.
+    borderRadius = radius.md,
+    // 화면 가장자리 여백과 카드 안쪽 여백을 뺀 폭.
+    // 예전에는 34 라고 적혀 있어 무엇을 뺀 값인지 알 수 없었다.
+    width = Dimensions.get("window").width - screenGutter * 2 - spacing[8],
     height = 260,
 }: ResultCourseMapProps) {
     const [active, setActive] = useState(false);

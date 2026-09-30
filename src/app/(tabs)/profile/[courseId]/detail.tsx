@@ -4,7 +4,7 @@ import { CourseDetailResponse } from "@/src/apis/types/course";
 import StyledChart from "@/src/components/chart/StyledChart";
 import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhostRow";
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
-import ResultCorseMap from "@/src/components/result/ResultCourseMap";
+import ResultCorseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot, { RunShotHandle } from "@/src/components/share/RunShot";
 import { Header, ScrollButton, Section, ShareButton, StatRow, TabBar, Typography, UserCount } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
@@ -147,13 +147,7 @@ export default function Result() {
                         </View>
 
                         {/* 코스 지도 파트 */}
-                        <View
-                            style={{
-                                borderRadius: radius.base,
-                                alignItems: "center",
-                                backgroundColor: darkTheme.ui01,
-                            }}
-                        >
+                        <View style={mapCardStyle}>
                             <ResultCorseMap
                                 telemetries={course?.telemetries ?? []}
                                 isChartActive={isChartActive}

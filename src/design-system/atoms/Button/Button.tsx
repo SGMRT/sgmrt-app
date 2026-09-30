@@ -218,11 +218,19 @@ const SELECTED_BG = darkTheme.ui10;
 const SELECTED_FG = darkTheme.uiBackground;
 // 밝은 면 위 어두운 글자는 한 단계 굵게 해야 같은 굵기로 읽힌다
 const SELECTED_ON_LIGHT = true;
-// 테두리를 가진 버튼은 같은 높이의 채워진 면보다 커 보인다.
-// 밝은 선이 실루엣 맨 바깥 픽셀에 얹히면 바깥으로 번져 보이는데,
-// 면만 있는 입력은 배경과 차이가 3뿐이라 윤곽이 서지 않아 견줄 선이 없다.
-// 좌우 1px 씩 줄여 선이 더하는 무게를 상쇄한다.
-const OUTLINE_TRIM = 2;
+// 테두리를 가진 버튼의 높이는 깎지 않는다.
+//
+// 예전에는 2 를 깎았다. 밝은 선이 실루엣 맨 바깥에 얹히면 바깥으로 번져 보여
+// 같은 높이의 채워진 면보다 커 보인다는 이유였고, 입력(56) 옆에 놓인
+// large 를 두고 세운 판단이었다.
+//
+// 그런데 모든 크기에 똑같이 2 를 깎고 있었다. large 에서는 3.6% 지만
+// small(24)에서는 8.3% 다. 24 짜리 칩이 22 가 되고, 테두리를 빼면
+// 글자가 쓸 수 있는 자리는 20 만 남아 12 짜리 한글이 눌려 보였다.
+// 같은 size 의 line 과 filled 가 높이도 달라져 한 줄에 나란히 두면 어긋났다.
+//
+// 번져 보이는 것은 1px 선 하나 몫이고, 테두리는 누를 수 있다는 뜻이라
+// 보이는 것이 맞다. 상자를 줄여 상쇄하지 않는다.
 
 export function Button({
     title,
@@ -369,7 +377,7 @@ export function Button({
                 style={[
                     styles.base,
                     {
-                        height: s.height - (borderColor ? OUTLINE_TRIM : 0),
+                        height: s.height,
                         borderRadius: s.radius,
                         paddingHorizontal: s.paddingHorizontal,
                         gap: s.gap,
