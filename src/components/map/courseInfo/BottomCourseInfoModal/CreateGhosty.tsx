@@ -186,7 +186,7 @@ const StepCheckExperience = ({
                         key={experience}
                         title={experience}
                         onPress={() => handleExperience(experience)}
-                        size="select"
+                        size="medium"
                         selected={state.experience === experience}
                         block
                     />
@@ -228,7 +228,7 @@ const StepSelectGhosty = ({
                         key={ghosty}
                         title={ghosty}
                         onPress={() => handleGhosty(ghosty)}
-                        size="select"
+                        size="medium"
                         selected={state.ghosty === ghosty}
                         block
                     />

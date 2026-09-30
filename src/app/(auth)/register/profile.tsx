@@ -216,10 +216,12 @@ export default function Profile() {
                                 source={image ? { uri: image.uri } : null}
                                 diameter={90}
                             />
+                            {/* 아바타에 딸린 보조 행동이다. 아래 성별 선택지(48)와
+                                같은 높이면 고를 것과 딸린 것이 구분되지 않는다. */}
                             <Button
                                 title="프로필 이미지 등록"
                                 onPress={onPickImage}
-                                size="medium"
+                                size="small"
                                 theme="ui02"
                             />
                         </View>
@@ -248,7 +250,7 @@ export default function Profile() {
                                     <Button
                                         title="여성"
                                         onPress={() => setGender("FEMALE")}
-                                        size="select"
+                                        size="medium"
                                         theme="ui02"
                                         selected={gender === "FEMALE"}
                                         style={styles.genderButton}
@@ -256,7 +258,7 @@ export default function Profile() {
                                     <Button
                                         title="남성"
                                         onPress={() => setGender("MALE")}
-                                        size="select"
+                                        size="medium"
                                         theme="ui02"
                                         selected={gender === "MALE"}
                                         style={styles.genderButton}

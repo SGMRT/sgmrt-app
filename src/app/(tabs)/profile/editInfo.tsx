@@ -210,7 +210,7 @@ export default function EditInfo() {
                                             "FEMALE"
                                         );
                                     }}
-                                    size="select"
+                                    size="medium"
                                     theme="ui02"
                                     selected={userInfo?.gender === "FEMALE"}
                                     style={styles.genderButton}
@@ -220,7 +220,7 @@ export default function EditInfo() {
                                     onPress={() => {
                                         handleUpdateUserInfo("gender", "MALE");
                                     }}
-                                    size="select"
+                                    size="medium"
                                     theme="ui02"
                                     selected={userInfo?.gender === "MALE"}
                                     style={styles.genderButton}

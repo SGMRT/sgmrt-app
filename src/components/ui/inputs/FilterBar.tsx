@@ -81,12 +81,15 @@ export const FilterBar = ({
             )}
             {isDeleteMode && (
                 /* 고른 코스를 지우는 행동이라 되돌릴 수 없다.
-                   secondary 로 두어 다른 필터와 성격이 다름을 드러낸다. */
+                   secondary 로 두어 다른 필터와 성격이 다름을 드러낸다.
+
+                   크기는 medium 이다. 필터 칩과 같은 48 이라야 한 줄로 읽힌다.
+                   small(40)로 두면 줄에서 가장 중요한 행동이 가장 작아 보인다. */
                 <Button
                     title="삭제하기"
                     onPress={onDelete ?? (() => {})}
                     disabled={!canDelete}
-                    size="small"
+                    size="medium"
                     theme="secondary"
                     variant="line"
                     style={styles.deleteButton}

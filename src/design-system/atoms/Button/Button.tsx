@@ -2,7 +2,7 @@
 //
 // 피그마 "Atom > 버튼" 정의를 옮긴 컴포넌트다.
 //
-// Size    : small(24) / medium(40) / large(56)
+// Size    : small(40) / medium(48) / large(56)
 // Theme   : ui01 / ui01P / ui02 / ui02P / ui03 / primary / primaryO / secondary
 // Variant : filled(면) / line(외곽선)
 //
@@ -17,8 +17,12 @@
 //
 // 크기와 폭은 버튼이 무엇에 매달린 행동인지로 정한다.
 //   large(56)  화면의 주된 행동, 또는 입력과 같은 위계의 선택지 — 폭을 채운다
-//   medium(40) 특정 요소에 딸린 보조 행동 — 내용 크기만 차지한다
-//   small(24)  목록이나 카드 안의 작은 조작
+//   medium(48) 특정 요소에 딸린 보조 행동 — 내용 크기만 차지한다
+//   small(40)  목록이나 카드 안의 작은 조작
+//
+// 가장 작은 small 도 기록 필터 줄의 칩(48)에 견줄 만해야 한다.
+// 한 줄에 놓인 조작이 칩보다 작으면 그 줄에서 가장 중요한 행동이
+// 가장 작아 보인다. 실제로 삭제하기가 그랬다.
 // 예를 들어 프로필 사진 등록은 아바타에 딸린 행동이라 medium 이고,
 // 주 행동이 아니라 폭을 채우지 않으며, 보조라서 line 이다. 셋 다 같은 이유에서 나온다.
 //
@@ -48,7 +52,7 @@ import { spacing } from "../../tokens/spacing";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export type ButtonSize = "small" | "medium" | "select" | "large";
+export type ButtonSize = "small" | "medium" | "large";
 export type ButtonTheme =
     | "ui01"
     | "ui01P"
@@ -74,25 +78,33 @@ const SIZE: Record<
         paddingHorizontal: number;
     }
 > = {
+    // 크기 사다리를 한 단계씩 올렸다.
+    //
+    // 기록 필터 줄의 칩이 48 이다. 그 줄에 놓인 버튼이 32 라 한 줄에서
+    // 16 이나 어긋났고, 줄에서 가장 중요한 행동이 가장 작았다.
+    // 앱에서 가장 작은 조작이 필터 칩보다 작지 않도록 사다리를 올린다.
+    //
+    // 높이만 올리면 글자에 비해 상자가 길어져 이번에는 위아래가 뜬다.
+    // 글자와 좌우 여백도 같이 올려 비율을 지킨다.
+    // 테두리에서 글자까지의 여유를 좌우 대 위아래로 보면 1.24~1.30 이다.
+    //
+    // 피그마 보드의 24·40 과 달라졌다. 반영해야 한다.
     small: {
-        height: 24,
-        radius: radius.md,
-        fontSize: 12,
-        gap: spacing[4],
-        paddingHorizontal: spacing[8],
-    },
-    medium: {
         height: 40,
         radius: radius.base,
         fontSize: 14,
         gap: spacing[6],
         paddingHorizontal: spacing[16],
     },
-    // 둘 중 하나를 고르는 선택지.
-    // 주 행동과 같은 56 으로 두면 화면에서 무엇이 주된 행동인지 흐려진다.
-    // 입력(56)보다 한 단계 낮되 딸린 보조 행동(40)보다는 높아야
-    // 폼 안에서 고를 것과 딸린 것이 갈린다.
-    select: {
+    // 딸린 보조 행동이자, 둘 중 하나를 고르는 선택지다.
+    //
+    // 예전에는 select 라는 이름이 따로 있었다. 주 행동(56)과 같은 높이면
+    // 무엇이 주된 행동인지 흐려진다는 이유로 48 을 둔 것이었는데,
+    // 사다리를 올리면서 medium 이 48 이 되어 치수가 완전히 겹쳤다.
+    // 이름만 둘이고 값은 하나인 상태는 언젠가 갈라진다. 하나로 합친다.
+    //
+    // 선택지인지 여부는 크기가 아니라 selected 속성이 나타낸다.
+    medium: {
         height: 48,
         radius: radius.base,
         fontSize: 16,
@@ -225,7 +237,7 @@ const SELECTED_ON_LIGHT = true;
 // large 를 두고 세운 판단이었다.
 //
 // 그런데 모든 크기에 똑같이 2 를 깎고 있었다. large 에서는 3.6% 지만
-// small(24)에서는 8.3% 다. 24 짜리 칩이 22 가 되고, 테두리를 빼면
+// 그때의 small(24)에서는 8.3% 였다. 24 짜리 칩이 22 가 되고, 테두리를 빼면
 // 글자가 쓸 수 있는 자리는 20 만 남아 12 짜리 한글이 눌려 보였다.
 // 같은 size 의 line 과 filled 가 높이도 달라져 한 줄에 나란히 두면 어긋났다.
 //
