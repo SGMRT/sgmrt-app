@@ -7,7 +7,7 @@ import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhost
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
 import ResultCorseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot, { RunShotHandle } from "@/src/components/share/RunShot";
-import { Header, ScrollButton, Section, ShareButton, StatRow, TabBar, Typography, UserCount } from "@/src/components/ui";
+import { Header, ICON_HIT_SLOP, ScrollButton, Section, ShareButton, StatRow, TabBar, Typography, UserCount } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { devLog } from "@/src/utils/devLog";
@@ -221,22 +221,14 @@ export default function Result() {
                                 titleColor="white"
                                 titleVariant="sectionhead"
                                 titleRightChildren={
+                                    /* 기호만 둔다. 섹션 제목이 이미 "내 고스트"라
+                                       옆의 "고스트"는 같은 말을 한 번 더 했다. */
                                     <TouchableOpacity
-                                        style={{
-                                            flexDirection: "row",
-                                            alignItems: "center",
-                                            gap: spacing[4],
-                                        }}
                                         onPress={() => {
                                             setShowInfo(true);
                                         }}
+                                        hitSlop={ICON_HIT_SLOP}
                                     >
-                                        <Typography
-                                            variant="caption1"
-                                            color="gray40"
-                                        >
-                                            고스트
-                                        </Typography>
                                         <InfoIcon color={darkTheme.ui07} />
                                     </TouchableOpacity>
                                 }
