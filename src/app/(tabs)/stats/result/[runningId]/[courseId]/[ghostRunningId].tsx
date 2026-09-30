@@ -18,7 +18,6 @@ import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
 import { Button } from "@/src/design-system/atoms/Button";
 import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { darkTheme } from "@/src/design-system/themes/dark";
-import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import ReplayRecoder from "@/src/features/replay/ReplayRecoder";
 import CourseRegisterModal from "@/src/features/result/components/CourseRegisterModal";
@@ -258,7 +257,6 @@ export default function Result() {
                                     theme="ui02"
                                 />
                             }
-                            style={{ gap: spacing[16] }}
                         >
                             <StatRow
                                 color="gray20"

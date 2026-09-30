@@ -20,7 +20,7 @@ export const CourseInfoSection = ({
 }) => {
     return (
         <View style={styles.courseInfoSection}>
-            <Section style={styles.courseInfoSectionContent}>
+            <Section>
                 <View style={styles.courseInfoSectionTitle}>
                     <View style={styles.courseInfoSectionTitleText}>
                         <Typography variant="subhead1" color="gray20">
@@ -75,8 +75,5 @@ const styles = StyleSheet.create({
     },
     courseInfoSectionStats: {
         gap: 20,
-    },
-    courseInfoSectionContent: {
-        gap: spacing[16],
     },
 });

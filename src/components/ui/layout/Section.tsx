@@ -75,7 +75,7 @@ export default function Section({
                     <Divider direction="horizontal" />
                 </View>
             )}
-            <View style={[style]}>{children}</View>
+            <View style={[styles.content, style]}>{children}</View>
         </View>
     );
 }
@@ -88,6 +88,14 @@ const styles = StyleSheet.create({
         padding: sectionPadding,
         gap: sectionPadding,
         borderRadius: radius.base,
+    },
+    // 줄 사이도 사방 여백과 같은 값이다.
+    //
+    // 부르는 쪽이 저마다 적고 있었고 16 과 20 이 섞여 있었다.
+    // 16 인 섹션은 줄 사이가 가장자리 여백보다 좁아 내용이 다닥다닥 붙어 보였다.
+    // 기본값을 여기서 주고, 정말 다른 값이 필요한 곳만 style 로 덮어쓴다.
+    content: {
+        gap: sectionPadding,
     },
     // 선은 제목에 딸린 밑줄이라 바짝 붙인다.
     // 10 은 4px 규칙 밖의 값이었다.

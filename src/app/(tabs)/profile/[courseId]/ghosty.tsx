@@ -89,7 +89,6 @@ export default function Ghosty() {
                     titleColor="white"
                     titleVariant="sectionhead"
                     containerStyle={styles.planContainer}
-                    style={styles.planStyle}
                     centerTitle
                 >
                     <PlanSummary
@@ -253,9 +252,6 @@ const styles = StyleSheet.create({
     },
     planContainer: {
         width: "100%",
-    },
-    planStyle: {
-        gap: spacing[20],
     },
     planInterval: {
         paddingBottom: spacing[20],
