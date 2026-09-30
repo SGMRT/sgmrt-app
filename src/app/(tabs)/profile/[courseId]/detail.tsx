@@ -1,7 +1,8 @@
 import { ChevronIcon, InfoIcon } from "@/assets/svgs/svgs";
 import { getCourse, getRunsByCourse } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
-import StyledChart from "@/src/components/chart/StyledChart";
+import StyledChart, { ChartEmpty } from "@/src/components/chart/StyledChart";
+import { hasAltitude } from "@/src/components/chart/hasAltitude";
 import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhostRow";
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
 import ResultCorseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
@@ -194,9 +195,7 @@ export default function Result() {
                                 }}
                                 stats={courseAverageStats}
                             />
-                            {course?.telemetries.filter(
-                                (telemetry) => telemetry.alt
-                            ).length > 0 && (
+                            {hasAltitude(course?.telemetries) ? (
                                 <StyledChart
                                     label={"고도"}
                                     data={course?.telemetries ?? []}
@@ -208,6 +207,11 @@ export default function Result() {
                                         chartPointIndex.value = payload.index;
                                     }}
                                     expandable
+                                />
+                            ) : (
+                                <ChartEmpty
+                                    label="고도"
+                                    message="고도가 기록되지 않았어요"
                                 />
                             )}
                         </Section>

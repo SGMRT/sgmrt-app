@@ -7,7 +7,8 @@ import {
     RunComperisonResponse,
 } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
-import StyledChart from "@/src/components/chart/StyledChart";
+import StyledChart, { ChartEmpty } from "@/src/components/chart/StyledChart";
+import { hasAltitude } from "@/src/components/chart/hasAltitude";
 import ResultCourseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot from "@/src/components/share/RunShot";
 import { ShareBottomSheet } from "@/src/components/share/ShareBottomSheet";
@@ -268,39 +269,49 @@ export default function Result() {
                                         : courseStats
                                 }
                             />
-                            <StyledChart
-                                label={
-                                    displayMode === "pace" ? "페이스" : "고도"
-                                }
-                                data={runData.telemetries}
-                                xKey="dist"
-                                yKeys={
-                                    displayMode === "pace" ? ["pace"] : ["alt"]
-                                }
-                                invertYAxis={displayMode === "pace"}
-                                showToolTip={true}
-                                onPointChange={(payload) => {
-                                    if (!resultTrackRef.current.graphOpen) {
-                                        resultTrackRef.current.graphOpen = true;
-                                        trackAmplitude(
-                                            "run_detail_view_movement",
-                                            { action: "graph_point_click" }
-                                        );
+                            {displayMode === "course" &&
+                            !hasAltitude(runData.telemetries) ? (
+                                <ChartEmpty
+                                    label="고도"
+                                    message="고도가 기록되지 않았어요"
+                                />
+                            ) : (
+                                <StyledChart
+                                    label={
+                                        displayMode === "pace"
+                                            ? "페이스"
+                                            : "고도"
                                     }
-                                    isChartActive.value = payload.isActive;
-                                    chartPointIndex.value = payload.index;
-                                }}
-                                onExpand={() => {
-                                    if (!resultTrackRef.current.graphOpen) {
-                                        resultTrackRef.current.graphOpen = true;
-                                        trackAmplitude(
-                                            "run_detail_view_movement",
-                                            { action: "graph_open" }
-                                        );
+                                    data={runData.telemetries}
+                                    xKey="dist"
+                                    yKeys={
+                                        displayMode === "pace" ? ["pace"] : ["alt"]
                                     }
-                                }}
-                                expandable
-                            />
+                                    invertYAxis={displayMode === "pace"}
+                                    showToolTip={true}
+                                    onPointChange={(payload) => {
+                                        if (!resultTrackRef.current.graphOpen) {
+                                            resultTrackRef.current.graphOpen = true;
+                                            trackAmplitude(
+                                                "run_detail_view_movement",
+                                                { action: "graph_point_click" }
+                                            );
+                                        }
+                                        isChartActive.value = payload.isActive;
+                                        chartPointIndex.value = payload.index;
+                                    }}
+                                    onExpand={() => {
+                                        if (!resultTrackRef.current.graphOpen) {
+                                            resultTrackRef.current.graphOpen = true;
+                                            trackAmplitude(
+                                                "run_detail_view_movement",
+                                                { action: "graph_open" }
+                                            );
+                                        }
+                                    }}
+                                    expandable
+                                />
+                            )}
                         </Section>
 
                         {runningMode !== "GHOST" && (

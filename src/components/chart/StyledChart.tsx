@@ -211,6 +211,12 @@ const styles = StyleSheet.create({
         height: 20,
         alignSelf: "center",
     },
+    // 접힌 차트와 같은 높이라 값이 생겼을 때 카드가 덜컥 늘어나지 않는다
+    emptyContainer: {
+        height: 70,
+        justifyContent: "center",
+        alignItems: "center",
+    },
     /**
      * 차트가 무엇을 그리고 있는지 적어 두는 이름표.
      *
@@ -235,5 +241,37 @@ const styles = StyleSheet.create({
         marginLeft: spacing[8],
     },
 });
+
+/**
+ * 그릴 값이 없을 때 차트 자리에 놓이는 안내.
+ *
+ * 자리를 통째로 비우면 원래 없는 기능인지 내 기록만 없는 것인지 알 수 없다.
+ * 차트가 있던 자리를 그대로 두고 왜 비었는지 적는다.
+ *
+ * 이름표와 판은 차트와 같은 것을 쓴다. 값이 있을 때와 없을 때
+ * 카드의 면과 모서리가 달라지지 않아야 같은 자리로 읽힌다.
+ */
+export function ChartEmpty({
+    label,
+    message,
+}: {
+    label: string;
+    message: string;
+}) {
+    return (
+        <View>
+            <View style={styles.labelTab}>
+                <Typography variant="body3" color="gray20">
+                    {label}
+                </Typography>
+            </View>
+            <View style={[styles.container, styles.emptyContainer]}>
+                <Typography variant="body3" color="gray40">
+                    {message}
+                </Typography>
+            </View>
+        </View>
+    );
+}
 
 export default StyledChart;
