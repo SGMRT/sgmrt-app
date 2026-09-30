@@ -15,9 +15,17 @@ interface LoginButtonProps {
     onPress: () => void;
 }
 
+/**
+ * 제휴사별 버튼 면.
+ *
+ * 애플은 ui03 이다. 예전에는 ui02 였는데, 그 값은 주 행동 버튼의 비활성 면과
+ * 같아서 누를 수 있을 때와 없을 때가 구분되지 않았다.
+ * 한 단계 올리면 비활성(ui02)보다 밝아 "지금 누를 수 있다" 가 드러나고,
+ * 검은 화면에서 카카오 노란 면 아래 놓이는 자리에도 맞는다.
+ */
 const THEME: Record<LoginButtonProps["provider"], ButtonTheme> = {
     kakao: "kakao",
-    apple: "ui02",
+    apple: "ui03",
 };
 
 const LoginButton = ({

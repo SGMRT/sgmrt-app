@@ -91,7 +91,6 @@ export const FilterBar = ({
                     disabled={!canDelete}
                     size="medium"
                     theme="secondary"
-                    variant="line"
                     style={styles.deleteButton}
                 />
             )}

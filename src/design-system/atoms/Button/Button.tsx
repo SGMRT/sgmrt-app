@@ -4,12 +4,10 @@
 //
 // Size    : small(40) / medium(48) / large(56)
 // Theme   : ui01 / ui01P / ui02 / ui02P / ui03 / primary / primaryO / secondary
-// Variant : filled(면) / line(외곽선)
 //
-// 면을 채운 버튼이 한 화면에 여러 개 있으면 무엇이 주된 행동인지 흐려진다.
-// 주 행동만 면을 채우고, 보조 행동은 line 으로 낮춘다.
-// 고른 상태(selected)는 면 밝기가 아니라 테두리로 나타낸다.
-// 밝기는 위계를 뜻하고 테두리는 상태를 뜻하도록 역할을 갈라 두는 것이다.
+// 버튼은 모두 면으로 짓는다. 테두리만 있는 라인 버튼은 쓰지 않는다.
+// 위계는 면의 밝기가 나타낸다. 주 행동은 Primary, 보조 행동은 회색 면이다.
+// 고른 상태(selected)도 면으로 나타낸다.
 //
 // 고름 표시에 Primary 를 쓰지 않는다. Primary 는 주된 행동 몫이라,
 // 보조 영역에서 같이 쓰면 화면에 강조가 둘이 되어 서로 힘을 깎는다.
@@ -188,14 +186,11 @@ const THEME: Record<
     },
 };
 
-export type ButtonVariant = "filled" | "line";
-
 interface ButtonProps {
     title: string;
     onPress?: () => void;
     size?: ButtonSize;
     theme?: ButtonTheme;
-    variant?: ButtonVariant;
     /**
      * 고른 상태. 테두리로 표시한다.
      * 값을 주면 이 버튼이 선택지 묶음의 하나로 취급되어,
@@ -249,7 +244,6 @@ export function Button({
     onPress,
     size = "large",
     theme = "ui01",
-    variant = "filled",
     selected,
     leading,
     trailing,
@@ -262,9 +256,6 @@ export function Button({
     const s = SIZE[size];
     const t = THEME[theme];
 
-    // line 은 면을 비우고 테두리만 남긴다.
-    // selected 는 어느 변형에서든 테두리를 Primary 로 덮어써 상태를 드러낸다.
-    const line = variant === "line";
     // selected 를 넘겼다면 선택지 묶음의 하나다
     const inGroup = selected !== undefined;
 
@@ -284,18 +275,6 @@ export function Button({
         ? darkTheme.uiDisabledUpFg
         : darkTheme.uiDisabledFg;
 
-    // 선택지 묶음에서는 고르지 않은 쪽도 테두리 자리를 잡아 둔다.
-    // 고른 쪽만 테두리가 생기면 두 버튼의 내용 상자가 2px 달라진다.
-    // 자리를 투명으로 비워 두면 배경이 비쳐 면이 그만큼 작아 보이므로
-    // 제 면과 같은 색으로 칠해 보이지 않게 둔다.
-    const borderColor = disabled
-        ? line
-            ? disabledBg
-            : undefined
-        : line
-          ? darkTheme.ui02
-          : undefined;
-
     // 고르지 않은 쪽 글자를 비활성(ui05)과 같은 값으로 두면
     // 면까지 같은 #383838 이라 두 상태가 완전히 겹쳐 못 누르는 것처럼 보인다.
     // 한 단계 올려 "누를 수 있지만 지금 안 골랐다" 로 읽히게 한다.
@@ -305,17 +284,13 @@ export function Button({
           ? selected
               ? SELECTED_FG
               : darkTheme.ui07
-          : line
-            ? darkTheme.ui10
-            : t.fg;
+          : t.fg;
 
-    const backgroundColor = line
-        ? "transparent"
-        : disabled
-          ? disabledBg
-          : selected
-            ? SELECTED_BG
-            : t.bg;
+    const backgroundColor = disabled
+        ? disabledBg
+        : selected
+          ? SELECTED_BG
+          : t.bg;
 
     // 누르는 동안의 면.
     //
@@ -323,13 +298,10 @@ export function Button({
     // 선택지처럼 여러 칸이 붙어 있으면 어느 칸을 눌렀는지도 알 수 없다.
     // 면이 한 단계 움직이면 그 자리가 눈에 남는다.
     //
-    // line 은 면이 비어 있으므로 누를 때만 1뎁스가 들어온다.
     // 고른 쪽은 흰 면이라 위로 올라갈 자리가 없어 한 단계 내려온다.
-    const pressedBackgroundColor = line
-        ? darkTheme.ui01
-        : selected
-          ? darkTheme.ui10Pressed
-          : t.pressedBg;
+    const pressedBackgroundColor = selected
+        ? darkTheme.ui10Pressed
+        : t.pressedBg;
 
     const reduceMotion = useReducedMotion();
 
@@ -343,7 +315,6 @@ export function Button({
     // 움직임이 아니라 색이라 모션을 줄인 기기에서도 남기되 더 짧게 끝낸다.
     const bg = useSharedValue(backgroundColor);
     const fg = useSharedValue(textColor);
-    const bd = useSharedValue(borderColor ?? "transparent");
 
     useEffect(() => {
         const ms = reduceMotion ? duration.fast : duration.normal;
@@ -352,15 +323,10 @@ export function Button({
             easing: easing.out,
         });
         fg.value = withTiming(textColor, { duration: ms, easing: easing.out });
-        bd.value = withTiming(borderColor ?? "transparent", {
-            duration: ms,
-            easing: easing.out,
-        });
-    }, [backgroundColor, textColor, borderColor, reduceMotion, bg, fg, bd]);
+    }, [backgroundColor, textColor, reduceMotion, bg, fg]);
 
     const surfaceStyle = useAnimatedStyle(() => ({
         backgroundColor: bg.value,
-        borderColor: bd.value,
     }));
     const labelColorStyle = useAnimatedStyle(() => ({ color: fg.value }));
 
@@ -393,7 +359,6 @@ export function Button({
                         borderRadius: s.radius,
                         paddingHorizontal: s.paddingHorizontal,
                         gap: s.gap,
-                        borderWidth: borderColor ? 1 : 0,
                     },
                     surfaceStyle,
                 ]}

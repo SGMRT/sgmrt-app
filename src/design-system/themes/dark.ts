@@ -64,9 +64,19 @@ export const darkTheme: SemanticColors = {
      * 대신 제 면을 잃고 배경 높이로 내려앉게 한다.
      * 면을 가진 다른 비활성과 달리 면이 사라지는 것으로 딸려 있음이 읽힌다.
      */
-    uiDisabled: grey[90],
+    // 면을 한 단계씩 내렸다.
+    //
+    // 예전에는 uiDisabled 가 grey[90], uiDisabledUp 이 grey[80] 이었다.
+    // 그런데 그 둘은 보조 버튼이 쓰는 ui02·ui03 과 값이 똑같다.
+    // 버튼을 모두 면으로 구성하기로 하면서, 누를 수 있는 보조 버튼과
+    // 못 누르는 버튼의 면이 완전히 같아졌다.
+    //
+    // 한 단계 내려 갈라 둔다. 보조 버튼(ui02 #383838)보다 어두운 #222222 가
+    // 작은 조작의 비활성이고, 주 행동의 비활성은 #383838 이다.
+    // 넓은 면이 같은 색이라도 어둡게 읽히는 것은 그대로라 두 단계를 유지한다.
+    uiDisabled: grey[95],
     uiDisabledFg: grey[60],
-    uiDisabledUp: grey[80],
+    uiDisabledUp: grey[90],
     uiDisabledUpFg: grey[50],
 
     /**

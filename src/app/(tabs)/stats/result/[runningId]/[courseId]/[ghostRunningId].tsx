@@ -246,7 +246,7 @@ export default function Result() {
                             titleVariant="sectionhead"
                             titleRightChildren={
                                 /* 섹션 제목 줄에 놓인 작은 조작이라 small 을 쓴다.
-                                   보여 줄 내용을 바꾸는 보조 행동이므로 line 이다. */
+                                   보여 줄 내용을 바꾸는 보조 행동이라 회색 면이다. */
                                 <Button
                                     title={
                                         displayMode === "pace"
@@ -255,7 +255,7 @@ export default function Result() {
                                     }
                                     onPress={changeDisplayMode}
                                     size="small"
-                                    variant="line"
+                                    theme="ui02"
                                 />
                             }
                             style={{ gap: spacing[16] }}
