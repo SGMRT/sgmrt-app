@@ -13,12 +13,11 @@ import ResultCourseMap, { mapCardStyle } from "@/src/components/result/ResultCou
 import RunShot from "@/src/components/share/RunShot";
 import { ShareBottomSheet } from "@/src/components/share/ShareBottomSheet";
 import { ShareVariant } from "@/src/components/share/types";
-import { Header, LoadingLayer, ScrollButton, Section, StatRow, TAB_BAR_HEIGHT, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
-import {
-    SegmentOption,
-    SegmentedControl,
-} from "@/src/design-system/molecules/SegmentedControl";
+import { Header, LoadingLayer, ScrollButton, Section, StatGrid, StatRow, TAB_BAR_HEIGHT, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
 import BottomAgreementButton, { BOTTOM_ACTION_HEIGHT } from "@/src/components/sign/BottomAgreementButton";
+import { RunChartSheet } from "@/src/features/result/components/RunChartSheet";
+import { SplitSection } from "@/src/features/result/components/SplitSection";
+import { Button } from "@/src/design-system/atoms/Button";
 import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
@@ -48,20 +47,12 @@ import {
 
 export type { ShareVariantWithVideo } from "@/src/features/result/hooks/useResultShare";
 
-type DisplayMode = "pace" | "course";
-
-/** 결과 화면에서 보여 줄 두 갈래. */
-const DISPLAY_MODE_TABS: SegmentOption<DisplayMode>[] = [
-    { key: "pace", title: "내 페이스" },
-    { key: "course", title: "코스 정보" },
-];
 
 export default function Result() {
     const { runningId, courseId, ghostRunningId } = useLocalSearchParams();
     const { bottom } = useSafeAreaInsets();
     const router = useRouter();
 
-    const [displayMode, setDisplayMode] = useState<DisplayMode>("pace");
     const [isTabBar, setIsTabBar] = useState(false);
     const [recordTitle, setRecordTitle] = useState("");
 
@@ -107,8 +98,16 @@ export default function Result() {
     });
 
     // Custom hooks
-    const { paceStats, courseStats, runningStats, captureStats } =
-        useResultStats(runData ?? undefined);
+    const {
+        recordStats,
+        intensityStats,
+        terrainStats,
+        runningStats,
+        captureStats,
+    } = useResultStats(runData ?? undefined);
+
+    /** 그래프를 모아 보여 주는 시트 */
+    const chartSheetRef = useRef<BottomSheetModal>(null);
 
     const {
         runShotVariant,
@@ -131,24 +130,6 @@ export default function Result() {
     const isChartActive = useSharedValue(false);
     const chartPointIndex = useSharedValue(0);
 
-    /**
-     * 보여 줄 갈래를 고른다.
-     *
-     * 예전에는 버튼 하나로 번갈아 바꿨다. 그러면 제목은 지금 보는 것을 쓰고
-     * 버튼은 아직 안 보는 것을 써서, 둘을 다 읽어야 어디에 있는지 알 수 있었다.
-     * 또 고르기 전에는 다른 갈래가 있다는 것조차 보이지 않았다.
-     * 탭은 둘을 같이 세워 두고 고른 쪽만 밑줄로 가리킨다.
-     */
-    const selectDisplayMode = (mode: DisplayMode) => {
-        if (mode === displayMode) return;
-        if (!resultTrackRef.current.infoChange) {
-            resultTrackRef.current.infoChange = true;
-            trackAmplitude("run_detail_view_movement", {
-                action: "change_button_click",
-            });
-        }
-        setDisplayMode(mode);
-    };
 
     const DisplaySlideToAction = useMemo(() => {
         if (courseId === "-1" && ghostRunningId === "-1") {
@@ -232,13 +213,56 @@ export default function Result() {
                             </Pressable>
                         </View>
 
+                        {/* 기록 — 얼마나 달렸나.
+                            달리고 나서 입으로 말하는 세 가지다.
+                            거리는 이 기록이 무엇이었는지를 한 값으로 말하므로
+                            격자에 섞지 않고 혼자 큰 숫자로 세운다. */}
+                        <Section>
+                            <View style={styles.heroDistance}>
+                                <Typography variant="hero" color="white">
+                                    {runData.recordInfo.distance.toFixed(2)}
+                                </Typography>
+                                <Typography variant="subhead1" color="gray40">
+                                    킬로미터
+                                </Typography>
+                            </View>
+                            {/* 거리와 한 묶음이라 다른 섹션보다 한 단계 크다 */}
+                            <StatGrid
+                                stats={recordStats}
+                                columns={2}
+                                variant="display1"
+                            />
+                        </Section>
+
+                        {/* 운동 강도 — 얼마나 힘들었나 */}
+                        <Section
+                            title="운동 강도"
+                            titleColor="white"
+                            titleVariant="sectionhead"
+                        >
+                            <StatGrid stats={intensityStats} />
+                        </Section>
+
+                        {/* 고도 — 어떤 길이었나.
+                            바로 아래 지도가 이어지므로 길 이야기가 붙어 간다. */}
+                        <Section
+                            title="고도"
+                            titleColor="white"
+                            titleVariant="sectionhead"
+                        >
+                            <StatGrid stats={terrainStats} columns={2} />
+                        </Section>
+
+                        {/* 구간 기록 — 평균 하나로는 어떻게 달렸는지 알 수 없다 */}
+                        <SplitSection telemetries={runData.telemetries} />
+
                         {/* 코스 지도 파트 */}
                         <View style={styles.mapContainer}>
                             <ResultCourseMap
                                 telemetries={runData.telemetries ?? []}
                                 isChartActive={isChartActive}
                                 chartPointIndex={chartPointIndex}
-                                yKey={displayMode === "pace" ? "pace" : "alt"}
+                                yKey="pace"
                             />
                             {courseId !== "-1" && course?.name && (
                                 <TouchableOpacity
@@ -257,75 +281,14 @@ export default function Result() {
                             )}
                         </View>
 
-                        {/* 내 페이스 및 코스 정보 파트 */}
-                        {/* 제목 자리를 택일이 대신한다.
-                            이 카드는 한 가지를 보여 주는 곳이 아니라 두 갈래 중
-                            하나를 고르는 곳이라, 머리에 와야 할 것은 지금 보는
-                            것의 이름이 아니라 고를 수 있는 것들이다.
-
-                            밑줄 탭이 아니라 세그먼트다. 밑줄은 화면이 갈린다는
-                            뜻이라 카드 안에 두면 카드 안에 또 하나의 화면 머리가
-                            생긴다. 제 테두리를 가진 한 덩어리여야 "이 카드 안에서만
-                            바뀐다" 는 범위가 읽힌다. */}
-                        <Section>
-                            <SegmentedControl
-                                options={DISPLAY_MODE_TABS}
-                                selected={displayMode}
-                                onSelect={selectDisplayMode}
-                            />
-                            <StatRow
-                                color="gray20"
-                                style={{ gap: spacing[20] }}
-                                stats={
-                                    displayMode === "pace"
-                                        ? paceStats
-                                        : courseStats
-                                }
-                            />
-                            {displayMode === "course" &&
-                            !hasAltitude(runData.telemetries) ? (
-                                <ChartEmpty
-                                    label="고도"
-                                    message="고도가 기록되지 않았어요"
-                                />
-                            ) : (
-                                <StyledChart
-                                    label={
-                                        displayMode === "pace"
-                                            ? "페이스"
-                                            : "고도"
-                                    }
-                                    data={runData.telemetries}
-                                    xKey="dist"
-                                    yKeys={
-                                        displayMode === "pace" ? ["pace"] : ["alt"]
-                                    }
-                                    invertYAxis={displayMode === "pace"}
-                                    showToolTip={true}
-                                    onPointChange={(payload) => {
-                                        if (!resultTrackRef.current.graphOpen) {
-                                            resultTrackRef.current.graphOpen = true;
-                                            trackAmplitude(
-                                                "run_detail_view_movement",
-                                                { action: "graph_point_click" }
-                                            );
-                                        }
-                                        isChartActive.value = payload.isActive;
-                                        chartPointIndex.value = payload.index;
-                                    }}
-                                    onExpand={() => {
-                                        if (!resultTrackRef.current.graphOpen) {
-                                            resultTrackRef.current.graphOpen = true;
-                                            trackAmplitude(
-                                                "run_detail_view_movement",
-                                                { action: "graph_open" }
-                                            );
-                                        }
-                                    }}
-                                    expandable
-                                />
-                            )}
-                        </Section>
+                        {/* 그래프는 자세히 들여다보는 것이라 따로 연다 */}
+                        <Button
+                            title="기록 자세히 보기"
+                            onPress={() => chartSheetRef.current?.present()}
+                            size="medium"
+                            theme="ui01"
+                            block
+                        />
 
                         {runningMode !== "GHOST" && (
                             <Section
@@ -358,6 +321,24 @@ export default function Result() {
                     bottomInset={
                         isTabBar ? TAB_BAR_HEIGHT : BOTTOM_ACTION_HEIGHT
                     }
+                />
+
+                <RunChartSheet
+                    sheetRef={chartSheetRef}
+                    telemetries={runData.telemetries}
+                    isChartActive={isChartActive}
+                    chartPointIndex={chartPointIndex}
+                    bottomInset={
+                        isTabBar ? TAB_BAR_HEIGHT : BOTTOM_ACTION_HEIGHT
+                    }
+                    onPointTrack={() => {
+                        if (!resultTrackRef.current.graphOpen) {
+                            resultTrackRef.current.graphOpen = true;
+                            trackAmplitude("run_detail_view_movement", {
+                                action: "graph_point_click",
+                            });
+                        }
+                    }}
                 />
 
                 <CourseRegisterModal
@@ -425,6 +406,11 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
+    },
+    // 단위는 숫자 아래에 붙인다. 옆에 두면 60 짜리 숫자의 밑선에 맞추느라
+    // 단위가 떠 보이고, 숫자가 길어지면 줄바꿈 자리를 두고 다툰다.
+    heroDistance: {
+        gap: spacing[4],
     },
     content: {
         backgroundColor: darkTheme.uiBackground,

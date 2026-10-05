@@ -3,6 +3,9 @@ import { darkTheme } from "@/src/design-system/themes/dark";
 import { core } from "@/src/design-system/tokens/colors";
 
 export type TypographyVariant =
+    | "hero"
+    | "statValue"
+    | "statUnit"
     | "display1"
     | "display2"
     | "headline"
@@ -73,6 +76,46 @@ export function Typography({
 }
 
 export const typographyStyles = StyleSheet.create({
+    /**
+     * 화면에서 가장 큰 숫자.
+     *
+     * 그 화면이 무엇에 대한 것인지를 한 값으로 말하는 자리다.
+     * 결과 화면의 달린 거리, 달리는 중의 경과 시간이 여기 든다.
+     *
+     * 60 은 이미 네 곳(러닝 두 화면, 카운트다운, 코스 상세)에 손으로 적혀
+     * 있었고 공유 이미지용 변형에만 이름이 있었다. 화면 안에서도 쓰도록 이름을 준다.
+     * 줄 높이는 공유용(90)보다 좁다. 공유 이미지는 포스터라 여유를 두지만
+     * 화면에서는 그만큼 뜨면 숫자가 혼자 떠 있는 것처럼 보인다.
+     */
+    hero: {
+        fontFamily: "SpoqaHanSansNeo-Bold",
+        fontSize: 60,
+        lineHeight: 72,
+        letterSpacing: -0.82,
+    },
+    /**
+     * 수치 한 칸의 값과 단위.
+     *
+     * 수치는 읽는 사람이 눈으로 훑는 것이라 제목보다 커야 한다.
+     * subhead1(18 Medium)로 두면 바로 위 섹션 제목(20)보다 작아,
+     * 정작 보러 온 숫자가 제목에 눌린다.
+     *
+     * 단위는 값보다 두 단계 작다. 같은 크기로 두면 "42" 와 "kcal" 이
+     * 한 덩어리로 읽혀 숫자가 몇 자리인지 한눈에 들어오지 않는다.
+     * 굵기도 내려 값만 도드라지게 한다.
+     */
+    statValue: {
+        fontFamily: "SpoqaHanSansNeo-Bold",
+        fontSize: 26,
+        lineHeight: 34,
+        letterSpacing: -0.6,
+    },
+    statUnit: {
+        fontFamily: "SpoqaHanSansNeo-Medium",
+        fontSize: 15,
+        lineHeight: 34,
+        letterSpacing: -0.6,
+    },
     display1: {
         fontFamily: "SpoqaHanSansNeo-Medium",
         fontSize: 28,
