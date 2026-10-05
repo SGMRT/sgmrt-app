@@ -347,7 +347,7 @@ export default function Result() {
                         >
                             <StyledChart
                                 label="페이스"
-                                showLabel={false}
+                                bare
                                 data={runData.telemetries}
                                 xKey="dist"
                                 yKeys={["pace"]}
@@ -370,7 +370,7 @@ export default function Result() {
                             {hasAltitude(runData.telemetries) ? (
                                 <StyledChart
                                     label="고도"
-                                    showLabel={false}
+                                    bare
                                     data={runData.telemetries}
                                     xKey="dist"
                                     yKeys={["alt"]}
@@ -393,7 +393,7 @@ export default function Result() {
                             {hasBpm(runData.telemetries) ? (
                                 <StyledChart
                                     label="심박수"
-                                    showLabel={false}
+                                    bare
                                     data={runData.telemetries}
                                     xKey="dist"
                                     yKeys={["bpm"]}

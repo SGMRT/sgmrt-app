@@ -21,7 +21,18 @@ interface StyledChartProps {
     data: any[];
     xKey: string;
     yKeys: string[];
-    showLabel?: boolean;
+    /**
+     * 차트가 카드에 혼자 담겨 있다.
+     *
+     * 이름표와 제 면을 둘 다 내려놓는다. 둘은 늘 같이 간다 — 카드가
+     * 이름을 말하고 있으면 이름표는 같은 말이 두 번 적히는 것이고,
+     * 카드가 이미 면을 가지고 있으면 차트의 면은 카드 안의 카드가 된다.
+     *
+     * 끄지 않는 자리는 차트가 카드의 한 부분일 때다. 코스 상세의
+     * "코스 정보" 카드에는 수치와 고도 차트가 함께 들어 있어, 거기서는
+     * 이름표가 무엇을 그린 그림인지 밝히고 면이 그 그림의 경계를 말한다.
+     */
+    bare?: boolean;
     showToolTip?: boolean;
     invertYAxis?: boolean;
     expandable?: boolean;
@@ -41,7 +52,7 @@ const StyledChart = ({
     data,
     xKey,
     yKeys,
-    showLabel = true,
+    bare = false,
     showToolTip = false,
     invertYAxis = false,
     expandable = false,
@@ -93,14 +104,14 @@ const StyledChart = ({
 
     return (
         <View>
-            {showLabel && (
+            {!bare && (
                 <View style={styles.labelTab}>
                     <Typography variant="body3" color="gray20">
                         {label}
                     </Typography>
                 </View>
             )}
-            <View style={styles.container}>
+            <View style={bare ? undefined : styles.container}>
                 <Animated.View style={animatedChartContainerStyle}>
                     <CartesianChart
                         chartPressState={showToolTip ? state : undefined}
@@ -275,14 +286,19 @@ export function ChartEmptyMessage({
 }) {
     return (
         <View>
-            {label && (
+            {label ? (
                 <View style={styles.labelTab}>
                     <Typography variant="body3" color="gray20">
                         {label}
                     </Typography>
                 </View>
-            )}
-            <View style={[styles.container, styles.emptyContainer]}>
+            ) : null}
+            <View
+                style={[
+                    label ? styles.container : undefined,
+                    styles.emptyContainer,
+                ]}
+            >
                 <Typography variant="body3" color="gray40">
                     {message}
                 </Typography>
