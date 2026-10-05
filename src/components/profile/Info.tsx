@@ -19,6 +19,7 @@ import * as Application from "expo-application";
 import * as Notifications from "expo-notifications";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import {
     Alert,
     Linking,
@@ -42,10 +43,14 @@ export const Info = ({
     setModalType,
     modalRef,
     scrollViewRef,
+    onScroll,
+    scrollEventThrottle,
 }: {
     setModalType: (type: "logout" | "withdraw") => void;
     modalRef: React.RefObject<BottomSheetModal | null>;
     scrollViewRef: React.RefObject<ScrollView | null>;
+    onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+    scrollEventThrottle?: number;
 }) => {
     const router = useRouter();
     const { bottom } = useSafeAreaInsets();
@@ -230,6 +235,8 @@ export const Info = ({
         <>
             <ScrollView
                 ref={scrollViewRef}
+                onScroll={onScroll}
+                scrollEventThrottle={scrollEventThrottle}
                 contentContainerStyle={{
                     marginHorizontal: spacing[16],
                     marginTop: spacing[20],

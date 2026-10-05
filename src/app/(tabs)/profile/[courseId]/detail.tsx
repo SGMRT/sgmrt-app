@@ -1,4 +1,4 @@
-import { ChevronIcon, InfoIcon } from "@/assets/svgs/svgs";
+import { ChevronIcon } from "@/assets/svgs/svgs";
 import { getCourse, getRunsByCourse } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
 import StyledChart, { ChartEmpty } from "@/src/components/chart/StyledChart";
@@ -7,7 +7,7 @@ import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhost
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
 import ResultCorseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot, { RunShotHandle } from "@/src/components/share/RunShot";
-import { Header, ICON_HIT_SLOP, ScrollButton, Section, ShareButton, StatRow, TabBar, Typography, UserCount } from "@/src/components/ui";
+import { Header, ICON_HIT_SLOP, ScrollButton, Section, ShareButton, HintIcon, StatRow, TAB_BAR_HEIGHT, TabBar, Typography, UserCount, useScrollTopButton } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { devLog } from "@/src/utils/devLog";
@@ -25,6 +25,7 @@ export default function Result() {
     const { courseId } = useLocalSearchParams();
 
     const scrollViewRef = useRef<ScrollView>(null);
+    const scrollTop = useScrollTopButton();
     const router = useRouter();
 
     const [showInfo, setShowInfo] = useState(false);
@@ -119,6 +120,8 @@ export default function Result() {
                     />
                     <ScrollView
                         ref={scrollViewRef}
+                        onScroll={scrollTop.onScroll}
+                        scrollEventThrottle={scrollTop.scrollEventThrottle}
                         contentContainerStyle={styles.content}
                         keyboardShouldPersistTaps="handled"
                     >
@@ -229,7 +232,7 @@ export default function Result() {
                                         }}
                                         hitSlop={ICON_HIT_SLOP}
                                     >
-                                        <InfoIcon color={darkTheme.ui07} />
+                                        <HintIcon />
                                     </TouchableOpacity>
                                 }
                             >
@@ -266,6 +269,7 @@ export default function Result() {
                         )}
                     </ScrollView>
                     <ScrollButton
+                        visible={scrollTop.visible}
                         onPress={() => {
                             scrollViewRef.current?.scrollTo({
                                 y: 0,
@@ -298,7 +302,7 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        paddingBottom: spacing[48],
+        paddingBottom: TAB_BAR_HEIGHT,
     },
     titleInputContainer: {
         flexDirection: "row",

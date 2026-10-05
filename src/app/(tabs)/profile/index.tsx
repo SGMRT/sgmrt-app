@@ -8,6 +8,7 @@ import {
     ButtonWithMap,
     Header,
     ScrollButton,
+    useScrollTopButton,
     TAB_BAR_HEIGHT,
     TabBar,
     Typography,
@@ -43,6 +44,7 @@ export default function ProfileScreen() {
     );
     const [isDeleteMode, setIsDeleteMode] = useState(false);
     const scrollViewRef = useRef<ScrollView>(null);
+    const scrollTop = useScrollTopButton();
     const { bottom } = useSafeAreaInsets();
 
     const onPressSignButton = useCallback(
@@ -104,6 +106,8 @@ export default function ProfileScreen() {
                         setModalType={setModalType}
                         modalRef={bottomSheetRef}
                         scrollViewRef={scrollViewRef}
+                        onScroll={scrollTop.onScroll}
+                        scrollEventThrottle={scrollTop.scrollEventThrottle}
                     />
                 )}
                 {selectedTab === "course" && (
@@ -152,6 +156,7 @@ export default function ProfileScreen() {
 
             {selectedTab === "info" && (
                 <ScrollButton
+                    visible={scrollTop.visible}
                     onPress={() => {
                         scrollViewRef.current?.scrollTo({
                             y: 0,

@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { GoRunCalendar } from "../calendar/GoRunCalendar";
-import { BottomModal, DualFilter, EmptyListView, FilterBar, ScrollButton, Section } from "@/src/components/ui";
+import { BottomModal, DualFilter, EmptyListView, FilterBar, ScrollButton, Section, TAB_BAR_HEIGHT, useScrollTopButton } from "@/src/components/ui";
 import { RunHistoryItem } from "./RunHistoryItem";
 import { RunHistoryGalleryItem } from "./RunHistoryGalleryItem";
 import { screenGutter, sectionGap } from "@/src/design-system/tokens/layout";
@@ -58,6 +58,7 @@ export const HistoryWithFilter = ({
         "date" | "filter" | "view"
     >("date");
     const bottomSheetRef = useRef<BottomSheetModal>(null);
+    const scrollTop = useScrollTopButton();
     const scrollViewRef = useRef<any>(null);
 
     const dateGroups: FilteredData = useMemo(() => {
@@ -151,11 +152,13 @@ export const HistoryWithFilter = ({
             />
             <FlashList
                 ref={scrollViewRef}
+                onScroll={scrollTop.onScroll}
+                scrollEventThrottle={scrollTop.scrollEventThrottle}
                 data={displayData.data}
                 style={{ paddingHorizontal: screenGutter }}
                 contentContainerStyle={{
                     // 탭 바를 비켜 가는 값이라 간격 스케일 대상이 아니다
-                    paddingBottom: 100,
+                    paddingBottom: TAB_BAR_HEIGHT,
                 }}
                 ListEmptyComponent={
                     <Section>
@@ -257,6 +260,7 @@ export const HistoryWithFilter = ({
                 onEndReachedThreshold={0.5}
             />
             <ScrollButton
+                visible={scrollTop.visible}
                 onPress={() => {
                     scrollViewRef.current?.scrollTo({
                         y: 0,
@@ -264,7 +268,7 @@ export const HistoryWithFilter = ({
                     });
                 }}
             />
-            <BottomModal bottomSheetRef={bottomSheetRef}>
+            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={TAB_BAR_HEIGHT}>
                 {bottomSheetType === "date" && (
                     <GoRunCalendar
                         period={searchPeriod}

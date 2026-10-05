@@ -8,6 +8,7 @@ import {
     RadioButton,
     Section,
     showToast,
+    TAB_BAR_HEIGHT,
     Typography,
     UserCount,
 } from "@/src/components/ui";
@@ -22,7 +23,7 @@ import { Alert, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GoRunCalendar } from "../calendar/GoRunCalendar";
 import { CourseGalleryItem } from "./CourseListView";
-import { screenGutter, sectionGap } from "@/src/design-system/tokens/layout";
+import { screenGutter, sectionGap, sectionPadding } from "@/src/design-system/tokens/layout";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { Divider } from "@/src/design-system/atoms/Divider";
@@ -270,12 +271,9 @@ export const CoursesWithFilter = ({
                         titleVariant="headline"
                         containerStyle={
                             displayData.data.length - 1 !== index
-                                ? { marginBottom: 20 }
-                                : {}
+                                ? { marginBottom: sectionPadding }
+                                : undefined
                         }
-                        style={{
-                            gap: 20,
-                        }}
                     >
                         {item.data.map((course) =>
                             selectedView === "list" ? (
@@ -306,9 +304,7 @@ export const CoursesWithFilter = ({
                                     courseName={course.name}
                                     distance={course.distance / 1000}
                                     elevation={course.elevationGain ?? 0}
-                                    index={index}
                                     userCount={course.totalRunsCount}
-                                    maxLength={item.data.length}
                                     imageUrl={course.thumbnailUrl}
                                     isSelected={
                                         course.id === selectedCourse?.id
@@ -337,7 +333,7 @@ export const CoursesWithFilter = ({
                 onEndReached={hasNextPage ? fetchNextPage : undefined}
                 onEndReachedThreshold={0.5}
             />
-            <BottomModal bottomSheetRef={bottomSheetRef}>
+            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={TAB_BAR_HEIGHT}>
                 {bottomSheetType === "date" && (
                     <GoRunCalendar
                         period={searchPeriod}

@@ -2,7 +2,7 @@ import { getNoticesAll, Notice } from "@/src/apis";
 import localEvent from "@/src/components/notice/localEvent.json";
 import { NoticePreviewList } from "@/src/components/notice/NoticePreviewList";
 import { NoticePageHeader } from "@/src/components/notice/ui/NoticePageHeader";
-import { ScrollButton, TabBar } from "@/src/components/ui";
+import { ScrollButton, TAB_BAR_HEIGHT, TabBar, useScrollTopButton } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { FlashListRef } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -10,7 +10,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { spacing } from "@/src/design-system/tokens/spacing";
 const PAGE_SIZE = 10;
 
 export default function NoticePage() {
@@ -78,6 +77,8 @@ export default function NoticePage() {
         });
     }, [selectedTab]);
 
+    const scrollTop = useScrollTopButton();
+
     const handleEndReached = useCallback(() => {
         if (hasNextPage && !isFetchingNextPage) {
             fetchNextPage();
@@ -95,8 +96,13 @@ export default function NoticePage() {
                 ref={listRef}
                 onEndReached={handleEndReached}
                 isFetchingNextPage={isFetchingNextPage}
+                onScroll={scrollTop.onScroll}
+                scrollEventThrottle={scrollTop.scrollEventThrottle}
             />
-            <ScrollButton onPress={handleScrollToTop} />
+            <ScrollButton
+                visible={scrollTop.visible}
+                onPress={handleScrollToTop}
+            />
             <TabBar />
         </SafeAreaView>
     );
@@ -106,6 +112,6 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        paddingBottom: spacing[48],
+        paddingBottom: TAB_BAR_HEIGHT,
     },
 });
