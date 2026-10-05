@@ -90,7 +90,10 @@ export default function ButtonWithIcon({
                     </>
                 ) : iconType === "flag" ? (
                     <>
-                        <Flag2Icon />
+                        {/* 아이콘이 제 색을 들고 있던 때는 여기에 넘길 것이
+                            없었다. 색을 밖에서 주게 되면서 나란히 선
+                            QuitIcon·SaveIcon 과 같은 꼴이 됐다. */}
+                        <Flag2Icon color={core.white} />
                         <Typography variant="mini2" color="white">
                             코스 미리보기
                         </Typography>

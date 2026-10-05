@@ -15,24 +15,11 @@ import type { ViewStyle } from "react-native";
 import {
     runGradient,
     runGradientBloom,
-    runGradientCore,
     runGradientBorder,
-    runGradientInnerGlow,
-    runGradientShadedBorder,
     runGradientSheen,
 } from "../tokens/gradient";
 
 interface RunSurfaceProps {
-    /**
-     * 가운데를 어둡게 눌러 앉힌다.
-     *
-     * 흰 글리프가 앉는 자리에만 켠다. 검은 글자가 앉는 넓은 버튼에서 켜면
-     * 이번에는 그 글자가 사라진다. 바닥의 밝기는 그 위에 무엇이 앉느냐가 정한다.
-     *
-     * 켜면 흰 번짐과 윗빛은 그리지 않는다. 가운데를 어둡게 하려는데
-     * 같은 자리를 밝히는 겹을 함께 두면 서로 상쇄돼 둘 다 흐려진다.
-     */
-    shaded?: boolean;
     /** 부르는 쪽 상자의 모서리. 면이 그 상자를 꽉 채우므로 같은 값이어야 한다. */
     radius: number;
     /**
@@ -44,11 +31,7 @@ interface RunSurfaceProps {
     pressTintStyle?: AnimatedStyle<ViewStyle>;
 }
 
-export function RunSurface({
-    radius,
-    shaded = false,
-    pressTintStyle,
-}: RunSurfaceProps) {
+export function RunSurface({ radius, pressTintStyle }: RunSurfaceProps) {
     return (
         <>
             {/* 흐르는 면과 그 위의 빛, 누름의 막을 한 상자 안에서 자른다.
@@ -68,66 +51,42 @@ export function RunSurface({
                     end={runGradient.end}
                     style={StyleSheet.absoluteFill}
                 />
-                {/* 둥글게 번지는 겹. 가운데가 밝은 빛이거나, 가운데가 어두운 그늘이다.
+                {/* 가운데가 밝은 둥근 빛.
                     expo-linear-gradient 는 선형만 그릴 수 있어 SVG 로 그린다. */}
-                {(() => {
-                    const g = shaded ? runGradientCore : runGradientBloom;
-                    const id = shaded ? "runCore" : "runBloom";
-                    return (
-                        <Svg style={StyleSheet.absoluteFill}>
-                            <Defs>
-                                <RadialGradient
-                                    id={id}
-                                    cx={g.center.x}
-                                    cy={g.center.y}
-                                    rx={g.radius.x}
-                                    ry={g.radius.y}
-                                >
-                                    {g.stops.map((s) => (
-                                        <Stop
-                                            key={s.offset}
-                                            offset={s.offset}
-                                            stopColor={g.color}
-                                            stopOpacity={s.opacity}
-                                        />
-                                    ))}
-                                </RadialGradient>
-                            </Defs>
-                            <Rect
-                                x="0"
-                                y="0"
-                                width="100%"
-                                height="100%"
-                                fill={`url(#${id})`}
-                            />
-                        </Svg>
-                    );
-                })()}
-                {/* 위에서 받는 빛. 상자의 위쪽 절반만 덮는다.
-                    가운데를 눌러 앉히는 면에는 두지 않는다. */}
-                {!shaded && (
-                    <LinearGradient
-                        colors={runGradientSheen.colors}
-                        start={runGradientSheen.start}
-                        end={runGradientSheen.end}
-                        style={styles.sheen}
+                <Svg style={StyleSheet.absoluteFill}>
+                    <Defs>
+                        <RadialGradient
+                            id="runBloom"
+                            cx={runGradientBloom.center.x}
+                            cy={runGradientBloom.center.y}
+                            rx={runGradientBloom.radius.x}
+                            ry={runGradientBloom.radius.y}
+                        >
+                            {runGradientBloom.stops.map((s) => (
+                                <Stop
+                                    key={s.offset}
+                                    offset={s.offset}
+                                    stopColor={runGradientBloom.color}
+                                    stopOpacity={s.opacity}
+                                />
+                            ))}
+                        </RadialGradient>
+                    </Defs>
+                    <Rect
+                        x="0"
+                        y="0"
+                        width="100%"
+                        height="100%"
+                        fill="url(#runBloom)"
                     />
-                )}
-                {/* 안쪽 가장자리에 고이는 Primary 빛.
-                    눌러 앉힌 면에만 둔다. 밝은 면에서는 빛이 면보다
-                    어둡지 않아 번지는 것이 아니라 때처럼 보인다.
-
-                    자르는 상자 **안**에 둔다. 안쪽으로 번지는 빛이므로
-                    잘릴 것이 없고, 모서리를 따라 고여야 한다. */}
-                {shaded && (
-                    <View
-                        style={[
-                            StyleSheet.absoluteFill,
-                            { boxShadow: runGradientInnerGlow },
-                        ]}
-                        pointerEvents="none"
-                    />
-                )}
+                </Svg>
+                {/* 위에서 받는 빛. 상자의 위쪽 절반만 덮는다. */}
+                <LinearGradient
+                    colors={runGradientSheen.colors}
+                    start={runGradientSheen.start}
+                    end={runGradientSheen.end}
+                    style={styles.sheen}
+                />
                 {pressTintStyle && (
                     <Animated.View
                         style={[
@@ -146,9 +105,7 @@ export function RunSurface({
                     {
                         borderRadius: radius,
                         borderWidth: 1,
-                        borderColor: shaded
-                            ? runGradientShadedBorder
-                            : runGradientBorder,
+                        borderColor: runGradientBorder,
                     },
                 ]}
                 pointerEvents="none"

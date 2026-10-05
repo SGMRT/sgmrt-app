@@ -24,9 +24,9 @@ import {
     pressScale,
     spring,
 } from "@/src/design-system/tokens/motion";
-import { RunSurface } from "@/src/design-system/atoms/RunSurface";
+import { core } from "@/src/design-system/tokens/colors";
 import {
-    runGradientGlow,
+    runGlowPool,
     runGradientPressTint,
 } from "@/src/design-system/tokens/gradient";
 
@@ -101,16 +101,16 @@ export function TabBarAction({
     /**
      * 아이콘 색.
      *
-     * 시작 버튼의 글리프는 Primary 다. 이 버튼 하나만 Primary 를 글리프에
-     * 쓰는 까닭은, 탭 바에서 Primary 가 "지금 보고 있는 탭" 을 뜻하기
-     * 때문이다. 같은 색을 쓰되 켜고 꺼지지 않는 자리에 두면, 그 색이
-     * 가리키는 것이 상태가 아니라 이 앱이 시키는 한 가지 일이 된다.
+     * 시작 버튼의 면이 Primary 단색이므로 글리프는 검정이다. 밝은 면 위의
+     * 글자를 검정으로 두는 것은 이 앱의 Button 이 Primary 면에서 이미
+     * 쓰고 있는 방식이다.
      *
-     * 라임 면 위의 라임 글리프는 대비가 1:1 이라 보이지 않지만, 그 면은
-     * 가운데를 눌러 앉혀(`shaded`) 글리프가 앉는 자리가 거의 검다.
-     * 색이 아니라 바닥을 바꿔 읽히게 한 것이다.
+     * 한때 면을 어둡게 눌러 앉히고 글리프를 Primary 로 둔 적이 있다.
+     * 대비는 좋았으나 버튼이 "라임 버튼" 이 아니라 "검은 버튼에 라임
+     * 테가 둘린 것" 으로 읽혔다. 가장 중요한 조작은 제 색을 면으로
+     * 가져야 멀리서도 찾을 수 있다.
      */
-    const iconColor = isRun ? darkTheme.primary : darkTheme.ui09;
+    const iconColor = isRun ? core.black : darkTheme.ui09;
 
     return (
         <Animated.View
@@ -127,10 +127,16 @@ export function TabBarAction({
             >
                 {isRun ? (
                     <View style={styles.runSurface}>
-                        <RunSurface
-                            radius={floatingStart.height / 2}
-                            shaded
-                            pressTintStyle={pressTintStyle}
+                        {/* 누르면 면 전체가 고르게 어두워진다.
+                            이 막은 면을 자르는 상자 안에 있어야 모서리
+                            바깥으로 네모나게 비어져 나오지 않는다. */}
+                        <Animated.View
+                            style={[
+                                StyleSheet.absoluteFill,
+                                styles.pressTint,
+                                pressTintStyle,
+                            ]}
+                            pointerEvents="none"
                         />
                         <Icon
                             color={iconColor}
@@ -230,21 +236,36 @@ const styles = StyleSheet.create({
         borderRadius: radius.full,
         boxShadow: floatingShadow,
     },
-    // 얹히는 버튼은 탭과 다른 모양이라야 "줄 안의 한 칸" 으로 읽히지 않는다
+    // 탭과 다른 모양이라야 "줄 안의 한 칸" 으로 읽히지 않는다.
+    // 빛은 자르지 않는 이 바깥 뷰가 드리운다 — 안쪽이 겸하면
+    // iOS 에서 overflow: hidden 이 번짐까지 함께 잘라낸다.
     runShadow: {
         width: floatingStart.width,
         height: floatingStart.height,
         borderRadius: radius.full,
-        boxShadow: runGradientGlow,
+        boxShadow: runGlowPool,
     },
     hit: {
         flex: 1,
     },
-    // 흐르는 면은 제 모서리를 RunSurface 가 자른다
+    /**
+     * Primary 단색 면.
+     *
+     * 한때 그라디언트가 흐르고 가운데가 어두웠다. 면이 여러 밝기를 가지면
+     * 그 자체로 눈길을 끌지만, 탭 바 한가운데에서 늘 서 있는 버튼에는
+     * 과했다. 단색이면 멀리서도 색 하나로 찾아지고, 가까이서 봐도
+     * 다른 것과 겨루지 않는다.
+     */
     runSurface: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
+        backgroundColor: core.primary,
+        borderRadius: radius.full,
+        overflow: "hidden",
+    },
+    pressTint: {
+        backgroundColor: core.black,
     },
     surface: {
         flex: 1,

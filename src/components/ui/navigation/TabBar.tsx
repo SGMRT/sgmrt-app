@@ -1,4 +1,4 @@
-import { FlagIcon, MapIcon, ProfileIcon, StatsIcon } from "@/assets/svgs/svgs";
+import { Flag2Icon, MapIcon, ProfileIcon, StatsIcon } from "@/assets/svgs/svgs";
 import Svg, {
     Defs,
     RadialGradient,
@@ -7,6 +7,7 @@ import Svg, {
     SvgProps,
 } from "react-native-svg";
 import { darkTheme } from "@/src/design-system/themes/dark";
+import { core } from "@/src/design-system/tokens/colors";
 import { radius } from "@/src/design-system/tokens/radius";
 import { screenGutter } from "@/src/design-system/tokens/layout";
 import { spacing } from "@/src/design-system/tokens/spacing";
@@ -75,19 +76,33 @@ const ICON_SIZE = 24;
  * 알약 밖으로 나가야 하고, 그러면 알약의 실루엣도 함께 번진다.
  */
 const SPOTLIGHT_SIZE = 48;
-const SPOTLIGHT_COLOR = "#E2FF00";
+/**
+ * 빛도 고른 탭과 같은 흰색이다.
+ *
+ * 라임이었다. 고른 탭이 라임이던 때는 아이콘과 빛이 같은 색이라
+ * 아이콘이 제 빛을 내는 것으로 보였다. 고른 탭이 흰색이 되자 라임 빛은
+ * 흰 아이콘 뒤에 깔린 **다른 색**이 되어, 아이콘 가장자리가 노랗게 물들었다.
+ *
+ * 이제 라임은 가운데 시작 버튼 하나만 쓴다. 탭 바에서 색이 뜻하는 것이
+ * 하나로 줄어든다 — 라임은 "달린다", 흰색은 "지금 여기".
+ */
+const SPOTLIGHT_COLOR = "#FFFFFF";
 /**
  * 가운데에서 바깥으로 가며 옅어지는 차례.
  *
  * 처음 세 칸이 가파르고 뒤로 갈수록 완만하다. 고르게 떨어뜨리면
  * 가장자리가 어디인지 눈에 잡혀 다시 원이 된다.
+ *
+ * 흰색으로 바꾸며 봉우리를 0.16 에서 0.12 로 내렸다. 흰빛은 어두운 유리
+ * 위에서 라임보다 세게 들어와, 같은 알파로 두면 빛이 아니라 얼룩이 된다.
+ * 비율은 그대로 두고 전체를 0.75 배 했다.
  */
 const SPOTLIGHT_STOPS = [
-    { offset: 0, opacity: 0.16 },
-    { offset: 0.2, opacity: 0.115 },
-    { offset: 0.4, opacity: 0.065 },
-    { offset: 0.62, opacity: 0.028 },
-    { offset: 0.82, opacity: 0.008 },
+    { offset: 0, opacity: 0.12 },
+    { offset: 0.2, opacity: 0.085 },
+    { offset: 0.4, opacity: 0.048 },
+    { offset: 0.62, opacity: 0.021 },
+    { offset: 0.82, opacity: 0.006 },
     { offset: 1, opacity: 0 },
 ] as const;
 
@@ -191,7 +206,11 @@ export default memo(function TabBar({ style }: TabBarProps) {
                 <View style={styles.tabGroup}>
                     {leftTabs.map(renderTab)}
                     <Tab
-                        icon={FlagIcon}
+                        /* 선으로 그린 깃발이다. `FlagIcon` 은 깃폭이 통째로
+                           채워져 있어, 윤곽만 그린 다른 세 탭과 결이 달랐다.
+                           고른 탭을 색으로 나타내는 줄에서 혼자 면을 가지면
+                           꺼져 있을 때도 켜진 것처럼 무겁게 보인다. */
+                        icon={Flag2Icon}
                         label="코스"
                         /* 목록은 지도 위에만 있다. 지도를 떠나면 꺼진 것으로
                            보여야, 다른 화면에서 켜진 탭이 둘이 되지 않는다. */
@@ -326,15 +345,19 @@ function Tab({
                             />
                         </Svg>
                     )}
+                    {/* 고른 탭은 흰색, 나머지는 한 단계 물러선 회색이다.
+                        예전에는 고른 탭이 라임이었다. 가운데 시작 버튼이
+                        라임 단색이 되면서 같은 색이 한 줄에 둘이 되었고,
+                        "지금 여기" 와 "달린다" 가 색으로는 갈리지 않았다. */}
                     <Icon
-                        color={isActive ? darkTheme.primary : darkTheme.ui07}
+                        color={isActive ? core.white : darkTheme.ui06}
                         width={ICON_SIZE}
                         height={ICON_SIZE}
                     />
                 </View>
                 <Typography
                     variant="mini"
-                    color={isActive ? "primary" : "gray40"}
+                    color={isActive ? "white" : "gray50"}
                 >
                     {label}
                 </Typography>
