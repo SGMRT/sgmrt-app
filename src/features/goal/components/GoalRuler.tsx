@@ -112,11 +112,21 @@ export function GoalRuler({ value, onChange, min, max }: GoalRulerProps) {
                     clamp: [0, maxOffset],
                     deceleration: 0.992,
                 },
-                () => {
+                (finished) => {
+                    // 미끄러지는 도중에 다시 잡으면 이 자리가 호출되는데,
+                    // 그때 스냅을 걸면 손가락이 끄는 값과 스냅이 서로 당긴다.
+                    // 끝까지 미끄러진 경우에만 앉힌다.
+                    if (!finished) return;
                     // 값은 정수 킬로미터라 눈금 사이에서 멈추면 안 된다
                     offset.value = withSpring(
                         Math.round(offset.value / PITCH) * PITCH,
-                        { damping: 20, stiffness: 200 }
+                        {
+                            damping: 20,
+                            stiffness: 200,
+                            // 눈금을 지나쳤다 돌아오면 값이 한 칸 올랐다
+                            // 내려가 보여, 어디에 앉는지가 흔들린다
+                            overshootClamping: true,
+                        }
                     );
                 }
             );
@@ -135,8 +145,22 @@ export function GoalRuler({ value, onChange, min, max }: GoalRulerProps) {
      */
     const pad = width > 0 ? Math.ceil(width / 2 / PITCH) + 1 : 0;
 
+    /**
+     * 눈금이 커서와 정확히 겹치게 한다.
+     *
+     * 눈금은 제 칸(`PITCH`) 한가운데에 서고 커서는 화면 한가운데에 선다.
+     * 칸의 왼쪽 끝을 화면 가운데에 맞추면 눈금은 늘 **반 칸(6)만큼 오른쪽**에
+     * 서게 된다. 손으로 풀어 보면 값이 무엇이든 어긋남이 +6 으로 같다.
+     *
+     * 그 반 칸을 빼면 모든 값에서 눈금 중심과 커서 중심이 같아진다.
+     */
     const stripStyle = useAnimatedStyle(() => ({
-        transform: [{ translateX: width / 2 - offset.value - pad * PITCH }],
+        transform: [
+            {
+                translateX:
+                    width / 2 - offset.value - pad * PITCH - PITCH / 2,
+            },
+        ],
     }));
 
     const ticks = [];
