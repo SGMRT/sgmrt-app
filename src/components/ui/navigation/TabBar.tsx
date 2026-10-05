@@ -5,6 +5,7 @@ import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { usePathname, useRouter } from "expo-router";
 import { ComponentType, memo } from "react";
+import { BlurView } from "expo-blur";
 import {
     Pressable,
     StyleProp,
@@ -27,6 +28,31 @@ import {
 
 /** 탭 한 칸의 높이. 아이콘을 누르는 면적이다. */
 const TAB_HEIGHT = 64;
+
+/**
+ * 블러의 세기와 그 위에 까는 면.
+ *
+ * 블러만 걸면 밝은 내용이 지나갈 때 아이콘이 묻힌다.
+ * 화면 배경색을 옅게 깔아 바닥을 지키되, 뒤가 비치는 정도는 남긴다.
+ * 위쪽 TopBlurView 가 4 를 쓰는데 그쪽은 그라데이션이 같이 깔려 있어
+ * 더 약해도 된다. 여기는 아이콘을 받쳐야 해서 조금 더 준다.
+ */
+const BLUR_INTENSITY = 24;
+const TAB_BAR_SURFACE = "rgba(17, 17, 17, 0.72)";
+
+/**
+ * 고른 탭 뒤에 까는 빛.
+ *
+ * 처음에는 44 짜리 원을 옅게 깔았는데, 옅어도 테두리가 또렷해
+ * 빛이 아니라 알약 배지로 읽혔다. 빛은 가장자리가 없어야 한다.
+ *
+ * 원은 작게 두고(24) 번짐을 그림자가 맡는다. 그림자는 바깥으로 갈수록
+ * 옅어지므로 경계가 생기지 않는다. 원 자체는 거의 투명해서
+ * 아이콘 뒤에 깔린 바닥이 아니라 아이콘이 내는 빛으로 보인다.
+ */
+const SPOTLIGHT_SIZE = 24;
+const SPOTLIGHT_COLOR = "rgba(226, 255, 0, 0.10)";
+const SPOTLIGHT_GLOW = "0px 0px 14px 0px rgba(226, 255, 0, 0.30)";
 /** 아래쪽 여백. 두 변형이 같이 쓴다. */
 const TAB_BAR_PADDING_BOTTOM = spacing[6];
 /**
@@ -72,7 +98,17 @@ export default memo(function TabBar({
     ];
 
     return (
-        <View
+        /* 뒤가 비치게 둔다.
+           불투명한 띠로 두면 아래로 흐르는 내용이 줄 끝에서 뚝 사라져,
+           더 있는지 다 본 것인지 알 수 없다. 비쳐 보이면 "아래로 더 있다" 가
+           스스로 드러난다.
+
+           면 색은 그대로 쓰되 투명도를 둔다. 블러만으로는 밝은 내용이
+           지나갈 때 아이콘이 묻히므로, 옅은 면을 깔아 글자와 아이콘의
+           바닥을 지켜 준다. */
+        <BlurView
+            intensity={BLUR_INTENSITY}
+            tint="dark"
             style={[
                 styles.container,
                 position === "bottom" && styles.bottom,
@@ -91,7 +127,7 @@ export default memo(function TabBar({
                     />
                 );
             })}
-        </View>
+        </BlurView>
     );
 });
 
@@ -136,6 +172,14 @@ function Tab({
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
         >
+            {/* 고른 탭 뒤에 은은한 빛을 깐다.
+                색만으로도 어느 탭인지 알 수 있지만, 이 줄은 늘 떠 있어
+                눈이 익어 버린다. 빛이 아이콘을 바닥에서 들어올려
+                훑을 때 먼저 걸린다.
+
+                번짐은 그림자가 맡는다. 면으로 깔면 알약 버튼이 되어
+                "고른 상태" 가 아니라 "누를 것" 으로 읽힌다. */}
+            {isActive && <View style={styles.spotlight} pointerEvents="none" />}
             <Animated.View style={animatedStyle}>
                 <Icon
                     color={isActive ? darkTheme.primary : darkTheme.ui07}
@@ -154,11 +198,20 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
+    spotlight: {
+        position: "absolute",
+        width: SPOTLIGHT_SIZE,
+        height: SPOTLIGHT_SIZE,
+        borderRadius: radius.full,
+        backgroundColor: SPOTLIGHT_COLOR,
+        boxShadow: SPOTLIGHT_GLOW,
+    },
     container: {
         paddingBottom: TAB_BAR_PADDING_BOTTOM,
         flexDirection: "row",
         width: "100%",
-        backgroundColor: darkTheme.uiBackground,
+        backgroundColor: TAB_BAR_SURFACE,
+        overflow: "hidden",
         justifyContent: "space-between",
         alignItems: "center",
 
