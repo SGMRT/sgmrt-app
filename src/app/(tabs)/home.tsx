@@ -22,6 +22,7 @@ export default function Home() {
     const { height: windowHeight, width: windowWidth } = useWindowDimensions();
 
     const mapBottomSheetRef = useRef<BottomSheetModal>(null);
+
     const [showOnboarding, setShowOnboarding] = useState(false);
 
     // 코스 시트는 "고스트와 러닝" 이라는 주 행동을 달고 열린다.
@@ -80,7 +81,7 @@ export default function Home() {
                 onRefreshableChange={setRefreshable}
                 onCourseSheetChange={setCourseSheetOpen}
             />
-            {!courseSheetOpen && <TabBar topRound={false} />}
+            {!courseSheetOpen && <TabBar />}
 
             <Confetti
                 ref={confettiRef}
