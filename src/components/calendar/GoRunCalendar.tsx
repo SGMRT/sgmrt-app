@@ -233,7 +233,13 @@ export const GoRunCalendar = ({
     }, [markedDates, runSet]);
 
     return (
-        <Section containerStyle={{ marginBottom: spacing[28], marginHorizontal: screenGutter }}>
+        // 달을 옮기면 줄이 다섯에서 여섯으로 늘거나 줄어 카드 높이가 바뀐다.
+        // 그 사이를 이어 준다. 목록 안이 아니라 시트 안에 혼자 선 카드라
+        // 다시 쓰이며 튈 일이 없다.
+        <Section
+            animateHeight
+            containerStyle={{ marginBottom: spacing[28], marginHorizontal: screenGutter }}
+        >
             <Calendar
                 current={initialDate}
                 onMonthChange={(d) => {

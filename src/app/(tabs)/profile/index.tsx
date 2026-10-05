@@ -9,7 +9,7 @@ import {
     Header,
     ScrollButton,
     useScrollTopButton,
-    TAB_BAR_HEIGHT,
+    useTabBarHeight,
     TabBar,
     Typography,
     showToast,
@@ -46,6 +46,7 @@ export default function ProfileScreen() {
     const scrollViewRef = useRef<ScrollView>(null);
     const scrollTop = useScrollTopButton();
     const { bottom } = useSafeAreaInsets();
+    const tabBarHeight = useTabBarHeight();
 
     const onPressSignButton = useCallback(
         async (modalType: "logout" | "withdraw") => {
@@ -79,6 +80,10 @@ export default function ProfileScreen() {
     );
     return (
         <View style={styles.container}>
+            {/* 탭 바만큼 자리를 비우지 않는다.
+                비워 두면 유리 뒤에 아무것도 없어 알약이 그냥 어두운 띠로 보인다.
+                내용은 알약 밑으로 흘러가고, 끝까지 읽을 수 있도록
+                스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다. */}
             <SafeAreaView style={styles.safeAreaView}>
                 {/* Header */}
                 <View>
@@ -188,7 +193,6 @@ const styles = StyleSheet.create({
     safeAreaView: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        marginBottom: TAB_BAR_HEIGHT,
     },
     handle: {
         paddingTop: spacing[12],
@@ -196,6 +200,9 @@ const styles = StyleSheet.create({
     },
     modalContainer: {
         gap: spacing[32],
+        // 시트가 떠 있는 카드가 되어 아래 가장자리가 보인다.
+        // 주 행동이 그 선에 닿지 않도록 카드가 제 여백을 갖는다.
+        paddingBottom: spacing[28],
     },
     modalContent: {
         gap: spacing[16],

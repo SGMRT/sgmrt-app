@@ -8,7 +8,7 @@ import {
     RadioButton,
     Section,
     showToast,
-    TAB_BAR_HEIGHT,
+    useTabBarHeight,
     Typography,
     UserCount,
 } from "@/src/components/ui";
@@ -26,6 +26,7 @@ import { CourseGalleryItem } from "./CourseListView";
 import { screenGutter, sectionGap, sectionPadding } from "@/src/design-system/tokens/layout";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
+import { floatingGap } from "@/src/design-system/tokens/floating";
 import { Divider } from "@/src/design-system/atoms/Divider";
 
 type CoursesWithFilterProps = {
@@ -97,6 +98,7 @@ export const CoursesWithFilter = ({
     const bottomSheetRef = useRef<BottomSheetModal>(null);
     const router = useRouter();
     const { bottom } = useSafeAreaInsets();
+    const tabBarHeight = useTabBarHeight();
 
     const toggleDeleteSelection = (courseId: number) => {
         setSelectedForDelete((prev) => {
@@ -255,6 +257,9 @@ export const CoursesWithFilter = ({
             />
             <FlashList
                 style={{ paddingHorizontal: screenGutter }}
+                // 목록은 탭 바 밑으로 흘러간다. 마지막 줄까지 읽으려면
+                // 가려지는 높이만큼을 제 아래 여백으로 가져야 한다
+                contentContainerStyle={{ paddingBottom: tabBarHeight }}
                 data={displayData.data}
                 ListEmptyComponent={
                     <Section>
@@ -333,7 +338,7 @@ export const CoursesWithFilter = ({
                 onEndReached={hasNextPage ? fetchNextPage : undefined}
                 onEndReachedThreshold={0.5}
             />
-            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={TAB_BAR_HEIGHT}>
+            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={tabBarHeight + floatingGap}>
                 {bottomSheetType === "date" && (
                     <GoRunCalendar
                         period={searchPeriod}

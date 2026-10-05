@@ -126,6 +126,8 @@ const PreviewScreen = ({ courseId }: { courseId: number }) => {
             </Section>
             <BottomAgreementButton
                 isActive
+                // 러닝을 시작하는 버튼이라 면이 흐른다
+                theme="run"
                 title="이 코스로 러닝"
                 onPress={() => {
                     router.push(`/run/${courseId}/-1`);

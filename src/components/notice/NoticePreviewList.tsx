@@ -1,6 +1,7 @@
 import { Notice } from "@/src/apis";
 import { FlashList, FlashListRef } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
+import { useTabBarHeight } from "@/src/components/ui";
 import { forwardRef } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -29,6 +30,7 @@ export const NoticePreviewList = forwardRef<FlashListRef<Notice>, Props>(
         ref
     ) => {
         const router = useRouter();
+        const tabBarHeight = useTabBarHeight();
         return (
             <FlashList
                 ref={ref}
@@ -36,7 +38,10 @@ export const NoticePreviewList = forwardRef<FlashListRef<Notice>, Props>(
                 onScroll={onScroll}
                 scrollEventThrottle={scrollEventThrottle}
                 keyExtractor={(item) => String(item.id)}
-                contentContainerStyle={styles.contentContainer}
+                contentContainerStyle={[
+                    styles.contentContainer,
+                    { paddingBottom: tabBarHeight },
+                ]}
                 // 카드끼리 쌓일 때의 간격은 화면마다 같다
                 ItemSeparatorComponent={() => (
                     <View style={{ height: spacing[12] }} />

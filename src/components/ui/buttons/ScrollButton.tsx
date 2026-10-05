@@ -11,7 +11,7 @@ import { screenGutter } from "@/src/design-system/tokens/layout";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { duration, easing, pressScale } from "@/src/design-system/tokens/motion";
-import { TAB_BAR_HEIGHT } from "../navigation/TabBar";
+import { useTabBarHeight } from "../navigation/TabBar";
 import { useEffect } from "react";
 
 interface ScrollButtonProps {
@@ -31,6 +31,9 @@ interface ScrollButtonProps {
      * 어림한 값인데 탭 바는 그 값이었던 적이 없고, 탭 바가 없는 화면에서도
      * 똑같이 더해져 버튼이 허공에 떠 있었다.
      * 무엇을 비켜 가는지를 받아 그 위에 한 칸(16)만 띄운다.
+     *
+     * 넘기지 않으면 탭 바를 비켜 간다. 탭 바 높이는 기기마다 다르므로
+     * 기본값을 매개변수 자리에 적지 못하고 안에서 꺼낸다.
      */
     bottomInset?: number;
 }
@@ -39,8 +42,10 @@ export default function ScrollButton({
     onPress,
     visible = true,
     position = "bottom-right",
-    bottomInset = TAB_BAR_HEIGHT,
+    bottomInset,
 }: ScrollButtonProps) {
+    const tabBarHeight = useTabBarHeight();
+    const inset = bottomInset ?? tabBarHeight;
     const reduceMotion = useReducedMotion();
     const shown = useSharedValue(visible ? 1 : 0);
     const scale = useSharedValue(1);
@@ -78,7 +83,7 @@ export default function ScrollButton({
                 position === "bottom-left"
                     ? { left: screenGutter }
                     : { right: screenGutter },
-                { bottom: bottomInset + spacing[16] },
+                { bottom: inset + spacing[16] },
                 animatedStyle,
             ]}
         >

@@ -2,7 +2,7 @@ import { getNoticesAll, Notice } from "@/src/apis";
 import localEvent from "@/src/components/notice/localEvent.json";
 import { NoticePreviewList } from "@/src/components/notice/NoticePreviewList";
 import { NoticePageHeader } from "@/src/components/notice/ui/NoticePageHeader";
-import { ScrollButton, TAB_BAR_HEIGHT, TabBar, useScrollTopButton } from "@/src/components/ui";
+import { ScrollButton, useTabBarHeight, TabBar, useScrollTopButton } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { FlashListRef } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -78,6 +78,7 @@ export default function NoticePage() {
     }, [selectedTab]);
 
     const scrollTop = useScrollTopButton();
+    const tabBarHeight = useTabBarHeight();
 
     const handleEndReached = useCallback(() => {
         if (hasNextPage && !isFetchingNextPage) {
@@ -86,7 +87,9 @@ export default function NoticePage() {
     }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView
+            style={styles.container}
+        >
             <NoticePageHeader
                 selectedTab={selectedTab}
                 onTabPress={handleTabPress}
@@ -112,6 +115,5 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        paddingBottom: TAB_BAR_HEIGHT,
     },
 });

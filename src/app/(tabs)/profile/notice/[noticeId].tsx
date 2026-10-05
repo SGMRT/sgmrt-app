@@ -1,6 +1,6 @@
 import { getNotice, Notice } from "@/src/apis";
 import localEvent from "@/src/components/notice/localEvent.json";
-import { Header, TAB_BAR_HEIGHT, TabBar, Typography } from "@/src/components/ui";
+import { Header, useTabBarHeight, TabBar, Typography } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
@@ -17,6 +17,7 @@ import { Divider } from "@/src/design-system/atoms/Divider";
 
 export default function NoticeDetailPage() {
     const { noticeId } = useLocalSearchParams();
+    const tabBarHeight = useTabBarHeight();
     const { data } = useQuery({
         queryKey: ["notice", noticeId],
         queryFn: () => {
@@ -63,13 +64,20 @@ export default function NoticeDetailPage() {
     }, [data?.content]);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView
+            style={styles.container}
+        >
             <Header
                 titleText={formattedDate}
                 hasBackButton={true}
                 onBack={onBack}
             />
-            <ScrollView contentContainerStyle={styles.contentContainer}>
+            <ScrollView
+                contentContainerStyle={[
+                    styles.contentContainer,
+                    { paddingBottom: tabBarHeight },
+                ]}
+            >
                 <View style={styles.titleContainer}>
                     <Typography variant="headline" color="white">
                         {data?.title}
@@ -116,7 +124,6 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        paddingBottom: TAB_BAR_HEIGHT,
     },
     contentContainer: {
         gap: spacing[20],

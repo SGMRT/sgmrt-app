@@ -7,11 +7,12 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { GoRunCalendar } from "../calendar/GoRunCalendar";
-import { BottomModal, DualFilter, EmptyListView, FilterBar, ScrollButton, Section, TAB_BAR_HEIGHT, useScrollTopButton } from "@/src/components/ui";
+import { BottomModal, DualFilter, EmptyListView, FilterBar, ScrollButton, Section, useTabBarHeight, useScrollTopButton } from "@/src/components/ui";
 import { RunHistoryItem } from "./RunHistoryItem";
 import { RunHistoryGalleryItem } from "./RunHistoryGalleryItem";
 import { screenGutter, sectionGap } from "@/src/design-system/tokens/layout";
 import { spacing } from "@/src/design-system/tokens/spacing";
+import { floatingGap } from "@/src/design-system/tokens/floating";
 
 type HistoryWithFilterProps = {
     data: RunResponse[];
@@ -47,6 +48,7 @@ export const HistoryWithFilter = ({
     selectedFilter: "date" | "course";
     setSelectedFilter: (type: "date" | "course") => void;
 }) => {
+    const tabBarHeight = useTabBarHeight();
     const [selectedView, setSelectedView] = useState<"list" | "gallery">(
         "list"
     );
@@ -158,7 +160,7 @@ export const HistoryWithFilter = ({
                 style={{ paddingHorizontal: screenGutter }}
                 contentContainerStyle={{
                     // 탭 바를 비켜 가는 값이라 간격 스케일 대상이 아니다
-                    paddingBottom: TAB_BAR_HEIGHT,
+                    paddingBottom: tabBarHeight,
                 }}
                 ListEmptyComponent={
                     <Section>
@@ -268,7 +270,7 @@ export const HistoryWithFilter = ({
                     });
                 }}
             />
-            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={TAB_BAR_HEIGHT}>
+            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={tabBarHeight + floatingGap}>
                 {bottomSheetType === "date" && (
                     <GoRunCalendar
                         period={searchPeriod}

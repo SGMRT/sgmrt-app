@@ -8,11 +8,19 @@ import {
     View,
     ViewStyle,
 } from "react-native";
+import Animated, {
+    LinearTransition,
+    useReducedMotion,
+} from "react-native-reanimated";
 import { Typography, TypographyColor, TypographyVariant } from "../display/Typography";
 import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { sectionPadding } from "@/src/design-system/tokens/layout";
 import { Divider } from "@/src/design-system/atoms/Divider";
+import {
+    duration as motionDuration,
+    easing,
+} from "@/src/design-system/tokens/motion";
 
 interface SectionProps {
     children: React.ReactNode;
@@ -26,6 +34,19 @@ interface SectionProps {
     onClickInfo?: () => void;
     onPress?: () => void;
     centerTitle?: boolean;
+    /**
+     * 내용이 바뀌어 높이가 달라질 때 그 사이를 잇는다.
+     *
+     * 달력에서 달을 옮기면 줄이 다섯에서 여섯으로 늘고, 카드가 한 프레임에
+     * 폭 커진다. 그러면 바뀐 것이 "줄 하나가 늘었다" 가 아니라 "카드가
+     * 다른 것으로 갈렸다" 로 읽힌다. 높이를 이어 주면 늘어난 자리가 보인다.
+     *
+     * 기본값이 꺼짐인 것은 목록 때문이다. FlatList 는 화면 밖으로 나간 줄을
+     * 다시 써서 다른 내용을 담는데, 그때도 높이는 "바뀐" 것이라 애니메이션이
+     * 걸린다. 스크롤하는 내내 카드들이 저 혼자 늘었다 줄게 된다.
+     * 목록 밖에서, 높이가 실제로 바뀌는 자리에만 켠다.
+     */
+    animateHeight?: boolean;
 }
 
 export default function Section({
@@ -40,9 +61,21 @@ export default function Section({
     onClickInfo,
     onPress,
     centerTitle = false,
+    animateHeight = false,
 }: SectionProps) {
+    const reduceMotion = useReducedMotion();
+
     return (
-        <View style={[styles.container, title ? styles.titled : null, containerStyle]}>
+        <Animated.View
+            layout={
+                animateHeight && !reduceMotion
+                    ? LinearTransition.duration(motionDuration.normal).easing(
+                          easing.inOut,
+                      )
+                    : undefined
+            }
+            style={[styles.container, title ? styles.titled : null, containerStyle]}
+        >
             {title && (
                 <View style={styles.titleContainer}>
                     <View style={styles.title}>
@@ -77,7 +110,7 @@ export default function Section({
                 </View>
             )}
             <View style={[styles.content, style]}>{children}</View>
-        </View>
+        </Animated.View>
     );
 }
 

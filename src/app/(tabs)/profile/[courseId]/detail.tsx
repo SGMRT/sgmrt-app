@@ -7,7 +7,7 @@ import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhost
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
 import ResultCorseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot, { RunShotHandle } from "@/src/components/share/RunShot";
-import { Header, ICON_HIT_SLOP, ScrollButton, Section, ShareButton, HintIcon, StatRow, TAB_BAR_HEIGHT, TabBar, Typography, UserCount, useScrollTopButton } from "@/src/components/ui";
+import { Header, ICON_HIT_SLOP, ScrollButton, Section, ShareButton, HintIcon, StatRow, useTabBarHeight, TabBar, Typography, UserCount, useScrollTopButton } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { devLog } from "@/src/utils/devLog";
@@ -27,6 +27,7 @@ export default function Result() {
     const scrollViewRef = useRef<ScrollView>(null);
     const scrollTop = useScrollTopButton();
     const router = useRouter();
+    const tabBarHeight = useTabBarHeight();
 
     const [showInfo, setShowInfo] = useState(false);
 
@@ -113,7 +114,9 @@ export default function Result() {
     return (
         course && (
             <>
-                <SafeAreaView style={styles.container}>
+                <SafeAreaView
+                    style={styles.container}
+                >
                     <Header
                         titleText={getDate(course?.createdAt ?? 0)}
                         onBack={onBack}
@@ -122,7 +125,10 @@ export default function Result() {
                         ref={scrollViewRef}
                         onScroll={scrollTop.onScroll}
                         scrollEventThrottle={scrollTop.scrollEventThrottle}
-                        contentContainerStyle={styles.content}
+                        contentContainerStyle={[
+                            styles.content,
+                            { paddingBottom: tabBarHeight },
+                        ]}
                         keyboardShouldPersistTaps="handled"
                     >
                         {/* 제목 파트 */}
@@ -302,7 +308,6 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        paddingBottom: TAB_BAR_HEIGHT,
     },
     titleInputContainer: {
         flexDirection: "row",

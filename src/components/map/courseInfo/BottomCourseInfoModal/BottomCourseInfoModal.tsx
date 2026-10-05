@@ -222,6 +222,8 @@ export default function BottomCourseInfoModal({
 
             <ButtonWithMap
                 iconType="flag"
+                /* 러닝을 시작하는 버튼이라 면이 흐른다 */
+                theme="run"
                 title={buttonTitle}
                 onPress={handleRunButtonPress}
                 onPressIcon={handlePreviewPress}

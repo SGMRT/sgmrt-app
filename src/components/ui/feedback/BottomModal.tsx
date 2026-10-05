@@ -10,6 +10,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { radius } from "@/src/design-system/tokens/radius";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
+import {
+    floatingGap,
+    floatingHandleBand,
+    floatingHandleBar,
+    floatingRim,
+    floatingShadow,
+} from "@/src/design-system/tokens/floating";
 
 interface BottomModalProps {
     bottomSheetRef?: React.RefObject<BottomSheetModal | null>;
@@ -59,7 +66,8 @@ export default function BottomModal({
         <>
             <BottomSheetModal
                 ref={bottomSheetRef}
-                bottomInset={bottomInset ?? bottom}
+                style={styles.floating}
+                bottomInset={bottomInset ?? bottom + floatingGap}
                 enablePanDownToClose={canClose}
                 backgroundStyle={styles.container}
                 handleStyle={[styles.handle, handleStyle]}
@@ -86,20 +94,56 @@ export default function BottomModal({
 }
 
 const styles = StyleSheet.create({
+    /**
+     * 시트는 화면 폭을 꽉 채운다.
+     *
+     * 한때 좌우를 알약과 같은 16 으로 뗐었다. 떠 있는 알약과 규칙을 맞추려던
+     * 것인데, 시트 안의 내용이 제 가장자리 여백(16)을 또 가지고 있어
+     * 글자가 양쪽에서 32 씩 밀려 들어왔다. 코스 이름이 두 줄로 접히고
+     * 화살표가 줄 밖으로 밀려난 것이 그 때문이다.
+     *
+     * 폭을 채우면 내용이 쓰는 자리가 넓어지고, 떠 있다는 것은 아래쪽이
+     * 탭 바 위에서 멈추는 것과 둥근 모서리가 말한다.
+     */
+    floating: {
+        boxShadow: floatingShadow,
+    },
+    /**
+     * 네 모서리가 모두 둥글다.
+     *
+     * 위만 둥근 것은 화면 바닥에서 올라오는 면의 모양이다.
+     * 떠 있는 면은 아래도 가장자리를 가지므로 네 변이 같아야 한 장으로 읽힌다.
+     */
     container: {
         flex: 1,
         backgroundColor: darkTheme.uiBackground,
-        borderTopStartRadius: radius["2xl"],
-        borderTopEndRadius: radius["2xl"],
+        borderWidth: 1,
+        borderColor: floatingRim,
+        borderRadius: radius["2xl"],
+        /**
+         * 면이 손잡이 띠만큼 내려와서 시작한다.
+         *
+         * gorhom 은 손잡이를 시트 안쪽 맨 위에 그린다. 면을 그만큼 내리면
+         * 손잡이가 놓인 자리에는 면이 없어, 손잡이가 시트 위에 떠 있는 것으로
+         * 보인다. 손잡이를 밖으로 옮기는 것이 아니라 면을 비키게 하는 것이다.
+         */
+        marginTop: floatingHandleBand,
     },
+    /**
+     * 손잡이가 놓이는 띠.
+     *
+     * 아래 여백 20 은 손잡이와 첫 내용 사이였다. 손잡이가 시트 밖으로
+     * 나가면서 그 사이는 시트가 제 안쪽 여백으로 갖는 몫이 됐다.
+     */
     handle: {
-        paddingTop: spacing[8],
-        paddingBottom: 20,
+        height: floatingHandleBand,
+        paddingTop: (floatingHandleBand - floatingHandleBar.height) / 2,
+        paddingBottom: 0,
     },
     handleIndicator: {
         backgroundColor: darkTheme.ui07,
-        width: 50,
-        height: 5,
+        width: floatingHandleBar.width,
+        height: floatingHandleBar.height,
         borderRadius: radius.full,
     },
 });

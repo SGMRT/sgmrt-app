@@ -121,7 +121,8 @@ export { UserCount } from "./display/UserCount"
 // ============================================
 // Navigation
 // ============================================
-export { default as TabBar, TAB_BAR_HEIGHT, TAB_BAR_HEIGHT_FLAT } from "./navigation/TabBar"
+export { default as TabBar, useTabBarHeight } from "./navigation/TabBar"
+export { TabBarAction } from "./navigation/TabBarAction"
 
 // ============================================
 // Misc

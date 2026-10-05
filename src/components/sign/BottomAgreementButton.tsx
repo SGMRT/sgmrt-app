@@ -1,4 +1,4 @@
-import { Button } from "@/src/design-system/atoms/Button";
+import { Button, ButtonTheme } from "@/src/design-system/atoms/Button";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { StyleSheet, View } from "react-native";
 import { spacing } from "@/src/design-system/tokens/spacing";
@@ -14,6 +14,13 @@ export const BOTTOM_ACTION_HEIGHT = spacing[12] * 2 + 56;
 
 interface BottomAgreementButtonProps {
     isActive: boolean;
+    /**
+     * 면의 테마. 기본은 Primary 다.
+     *
+     * 러닝을 시작하는 버튼만 `run` 을 쓴다. 이 컴포넌트 자체는 "화면 맨 아래
+     * 주 행동" 이라는 자리를 뜻할 뿐이고, 그 행동이 무엇인지는 부르는 쪽이 안다.
+     */
+    theme?: ButtonTheme;
     canPress?: boolean;
     title?: string;
     onPress: () => void;
@@ -36,6 +43,7 @@ export default function BottomAgreementButton({
     title = "동의하기",
     onPress,
     topStroke = false,
+    theme = "primary",
 }: BottomAgreementButtonProps) {
     return (
         <View style={[styles.container, topStroke && styles.topStroke]}>
@@ -43,7 +51,7 @@ export default function BottomAgreementButton({
                 title={title}
                 onPress={onPress}
                 size="large"
-                theme="primary"
+                theme={theme}
                 disabled={!isActive || !canPress}
                 block
             />

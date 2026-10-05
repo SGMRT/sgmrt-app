@@ -31,7 +31,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProfileNoticeSection } from "../notice/ui/ProfileNoticeSection";
 import { CadenceAssistGuide } from "../onboarding/CadenceAssistGuide";
-import { ListSectionContainer, ListSectionItem, Typography, showToast } from "@/src/components/ui";
+import { ListSectionContainer, ListSectionItem, Typography, showToast, useTabBarHeight } from "@/src/components/ui";
 import { Button } from "@/src/design-system/atoms/Button";
 import { Control } from "@/src/design-system/atoms/Control";
 import { SplitAction } from "@/src/design-system/molecules/SplitAction";
@@ -52,6 +52,7 @@ export const Info = ({
     onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
     scrollEventThrottle?: number;
 }) => {
+    const tabBarHeight = useTabBarHeight();
     const router = useRouter();
     const { bottom } = useSafeAreaInsets();
     const queryClient = useQueryClient();
@@ -240,7 +241,9 @@ export const Info = ({
                 contentContainerStyle={{
                     marginHorizontal: spacing[16],
                     marginTop: spacing[20],
-                    paddingBottom: spacing[8],
+                    // 내용이 탭 바 밑으로 흘러가므로, 마지막 줄까지 읽으려면
+                    // 가려지는 높이만큼을 스크롤이 제 아래 여백으로 가져야 한다
+                    paddingBottom: spacing[8] + tabBarHeight,
                     // 섹션끼리는 바짝 붙인다.
                     // 각 섹션이 사방 20 을 가지므로 사이까지 20 을 두면
                     // 가장자리 여백이 두 번 겹쳐 섹션이 서로 멀어진다.

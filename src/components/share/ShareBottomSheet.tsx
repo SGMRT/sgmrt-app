@@ -17,7 +17,6 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomModal, Section, Typography } from "@/src/components/ui";
 import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
 import { radius } from "@/src/design-system/tokens/radius";
@@ -45,7 +44,6 @@ export const ShareBottomSheet = ({
     onSelect,
     onShare,
 }: ShareBottomSheetProps) => {
-    const { bottom } = useSafeAreaInsets();
     const maxHeight = Dimensions.get("window").height - 250;
 
     const handlePress = (index: number) => {
@@ -54,7 +52,6 @@ export const ShareBottomSheet = ({
 
     return (
         <BottomModal
-            bottomInset={bottom}
             backdrop
             backdropOpacity={0.1}
             canClose

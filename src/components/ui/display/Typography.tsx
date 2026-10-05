@@ -110,10 +110,18 @@ export const typographyStyles = StyleSheet.create({
         lineHeight: 34,
         letterSpacing: -0.6,
     },
+    /**
+     * 단위는 제 크기에 맞는 줄 높이를 갖는다.
+     *
+     * 예전에는 값과 같은 34 였다. 값(26)보다 글자가 작은데 줄 높이가 같으니
+     * 글자가 제 상자 한가운데에 떠, 밑선을 맞추려 해도 맞출 자리가 없었다.
+     * 20 은 값의 비율(26/34)을 그대로 가져온 것이다. 이 상자는 값의 상자 안에
+     * 들어오므로 줄 높이를 줄여도 수치가 차지하는 높이는 달라지지 않는다.
+     */
     statUnit: {
         fontFamily: "SpoqaHanSansNeo-Medium",
         fontSize: 15,
-        lineHeight: 34,
+        lineHeight: 20,
         letterSpacing: -0.6,
     },
     display1: {

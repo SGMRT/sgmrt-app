@@ -43,7 +43,12 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 import { darkTheme } from "../../themes/dark";
+import { RunSurface } from "../RunSurface";
 import { brand } from "../../tokens/colors";
+import {
+    runGradientGlow,
+    runGradientPressTint,
+} from "../../tokens/gradient";
 import { duration, easing, pressScale } from "../../tokens/motion";
 import { radius } from "../../tokens/radius";
 import { spacing } from "../../tokens/spacing";
@@ -60,7 +65,14 @@ export type ButtonTheme =
     | "primary"
     | "primaryO"
     | "secondary"
-    | "kakao";
+    | "kakao"
+    /**
+     * 러닝을 시작하는 버튼.
+     *
+     * 면이 한 색이 아니라 흐른다. 사다리 밖이라 아무 데나 쓰면 안 되고,
+     * "지금부터 달린다" 를 뜻하는 자리에만 둔다. 까닭은 tokens/gradient 에 적었다.
+     */
+    | "run";
 
 /**
  * 크기별 치수. 높이와 모서리는 피그마 실측값이다.
@@ -184,6 +196,14 @@ const THEME: Record<
         fg: brand.kakao.fg,
         onLight: true,
     },
+    // 면은 RunSurface 가 그린다. 여기 색은 그 면이 깔리기 전 한 프레임과
+    // 못 누르는 상태에서만 보인다. 글자색과 굵기 규칙은 primary 와 같다.
+    run: {
+        bg: "transparent",
+        pressedBg: "transparent",
+        fg: darkTheme.uiBackground,
+        onLight: true,
+    },
 };
 
 interface ButtonProps {
@@ -303,6 +323,11 @@ export function Button({
         ? darkTheme.ui10Pressed
         : t.pressedBg;
 
+    // 흐르는 면은 사다리 밖이라, 못 누르는 상태에서는 걷어내고
+    // 다른 버튼과 같은 비활성 면으로 돌아간다. 못 누르는 주 행동이
+    // 화면에서 가장 화려하면 무엇을 눌러야 하는지 잘못 알린다.
+    const isRun = theme === "run" && !disabled;
+
     const reduceMotion = useReducedMotion();
 
     const scale = useSharedValue(1);
@@ -330,9 +355,19 @@ export function Button({
     }));
     const labelColorStyle = useAnimatedStyle(() => ({ color: fg.value }));
 
+    // 흐르는 면은 색을 한 단계 올릴 자리가 없다. 면 전체를 고르게 눌러 어둡게 한다.
+    const pressTint = useSharedValue(0);
+    const pressTintStyle = useAnimatedStyle(() => ({ opacity: pressTint.value }));
+
     const press = (to: number, down: boolean) => {
         if (disabled) return;
         if (!noScale) scale.value = withTiming(to, { duration: duration.fast });
+        if (isRun) {
+            pressTint.value = withTiming(down ? runGradientPressTint : 0, {
+                duration: duration.press,
+                easing: easing.out,
+            });
+        }
         // 색은 누름을 끈 버튼에서도 바뀐다.
         // 눌렸다는 사실은 크기가 아니라 상태로 알려야 한다.
         bg.value = withTiming(down ? pressedBackgroundColor : backgroundColor, {
@@ -345,7 +380,13 @@ export function Button({
         // 바깥에서 준 style 은 레이아웃(flex, margin 등)을 담으므로
         // Pressable 이 아니라 이 컨테이너에 얹어야 폭이 제대로 늘어난다
         <Animated.View
-            style={[block ? styles.block : null, style, animatedStyle]}
+            style={[
+                block ? styles.block : null,
+                // 빛은 상자 바깥으로 번져야 하므로 자르지 않는 이 바깥 뷰가 맡는다.
+                isRun ? { borderRadius: s.radius, boxShadow: runGradientGlow } : null,
+                style,
+                animatedStyle,
+            ]}
         >
             <AnimatedPressable
                 onPress={disabled ? undefined : onPress}
@@ -363,6 +404,12 @@ export function Button({
                     surfaceStyle,
                 ]}
             >
+                {isRun && (
+                    <RunSurface
+                        radius={s.radius}
+                        pressTintStyle={pressTintStyle}
+                    />
+                )}
                 {leading}
                 <Animated.Text
                     style={[

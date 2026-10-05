@@ -13,7 +13,7 @@ import ResultCourseMap, { mapCardStyle } from "@/src/components/result/ResultCou
 import RunShot from "@/src/components/share/RunShot";
 import { ShareBottomSheet } from "@/src/components/share/ShareBottomSheet";
 import { ShareVariant } from "@/src/components/share/types";
-import { Header, LoadingLayer, ScrollButton, Section, StatGrid, StatRow, TAB_BAR_HEIGHT, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
+import { Header, LoadingLayer, ScrollButton, Section, StatGrid, StatRow, useTabBarHeight, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
 import BottomAgreementButton, { BOTTOM_ACTION_HEIGHT } from "@/src/components/sign/BottomAgreementButton";
 import { RunChartSheet } from "@/src/features/result/components/RunChartSheet";
 import { SplitSection } from "@/src/features/result/components/SplitSection";
@@ -51,6 +51,7 @@ export type { ShareVariantWithVideo } from "@/src/features/result/hooks/useResul
 export default function Result() {
     const { runningId, courseId, ghostRunningId } = useLocalSearchParams();
     const { bottom } = useSafeAreaInsets();
+    const tabBarHeight = useTabBarHeight();
     const router = useRouter();
 
     const [isTabBar, setIsTabBar] = useState(false);
@@ -177,7 +178,12 @@ export default function Result() {
                         ref={scrollViewRef}
                         onScroll={scrollTop.onScroll}
                         scrollEventThrottle={scrollTop.scrollEventThrottle}
-                        contentContainerStyle={styles.content}
+                        // 탭 바가 설 때는 내용이 그 밑으로 흘러가되
+                        // 끝까지 읽을 수 있도록 그만큼 아래를 더 갖는다
+                        contentContainerStyle={[
+                            styles.content,
+                            isTabBar && { paddingBottom: tabBarHeight },
+                        ]}
                         keyboardShouldPersistTaps="handled"
                         onScrollEndDrag={() => {
                             if (!resultTrackRef.current.viewScroll) {
@@ -309,7 +315,6 @@ export default function Result() {
                         )}
                     </ScrollView>
 
-                    {isTabBar && <View style={{ height: TAB_BAR_HEIGHT }} />}
                     {DisplaySlideToAction}
                 </SafeAreaView>
 
@@ -319,7 +324,7 @@ export default function Result() {
                         scrollViewRef.current?.scrollTo({ y: 0, animated: true })
                     }
                     bottomInset={
-                        isTabBar ? TAB_BAR_HEIGHT : BOTTOM_ACTION_HEIGHT
+                        isTabBar ? tabBarHeight : BOTTOM_ACTION_HEIGHT
                     }
                 />
 
@@ -329,7 +334,7 @@ export default function Result() {
                     isChartActive={isChartActive}
                     chartPointIndex={chartPointIndex}
                     bottomInset={
-                        isTabBar ? TAB_BAR_HEIGHT : BOTTOM_ACTION_HEIGHT
+                        isTabBar ? tabBarHeight : BOTTOM_ACTION_HEIGHT
                     }
                     onPointTrack={() => {
                         if (!resultTrackRef.current.graphOpen) {
