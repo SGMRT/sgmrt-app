@@ -1,5 +1,7 @@
 import { ChevronIcon } from "@/assets/svgs/svgs";
 import { ProgressBar, Typography } from "@/src/components/ui";
+import { BloomSurface } from "@/src/design-system/atoms/BloomSurface";
+import { GlassEdge } from "@/src/design-system/atoms/GlassEdge";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import {
     floatingGlassBlur,
@@ -99,6 +101,25 @@ export function WeeklyGoalCard({
                     tint="dark"
                     style={styles.card}
                 >
+                    {/* 기록 카드와 같은 번짐이다. 거기서는 달린 시각이 색을
+                        정하지만 여기서는 Primary 로 고정이다. 이 카드는
+                        기록이 아니라 **달리라는 권유**이고, 달리는 일을
+                        뜻하는 색은 이 앱에서 하나뿐이다.
+
+                        세기는 기록 카드(0.18)보다 낮은 0.13 이다. 라임은
+                        명도가 높아 같은 알파로도 더 멀리 번지고, 이 카드는
+                        지도 위에 떠 있어 뒤가 밝을 수 있다.
+
+                        유리 안쪽에 깔린다. 바깥에 두면 블러가 번짐까지
+                        흐려 색이 탁해진다. */}
+                    <BloomSurface
+                        color={darkTheme.primary}
+                        peak={0.13}
+                        mid={0.045}
+                    />
+                    {/* 가장자리의 빛. 기록 카드와 같은 선이다. */}
+                    <GlassEdge radius={radius.base} />
+
                     {isEmpty ? (
                         /* 목표를 아직 안 걸었을 때.
                            한 줄로 둔다. 비어 있는 것을 세 줄로 말하면
