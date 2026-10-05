@@ -15,8 +15,10 @@ export const ListBottomSheetHandle = () => {
                 animatedIndex={animatedIndex}
                 animatedPosition={animatedPosition}
             />
+            {/* 시트 안 카드가 같은 제목을 또 달고 있어 한 번 더 말했다.
+                제목은 시트가 갖고, 카드는 내용만 담는다. */}
             <Typography variant="subhead1" color="gray40">
-                목록
+                내 주변 코스
             </Typography>
         </View>
     );
