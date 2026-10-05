@@ -11,7 +11,8 @@
  */
 
 // 시간 관련
-export { getDate, getRunName, getRunTime } from "./time"
+export { getDate, getRunName, getRunTime, getTimeOfDay } from "./time"
+export type { TimeOfDay } from "./time"
 
 // 페이스 관련
 export { getFormattedPace, getPace } from "./pace"

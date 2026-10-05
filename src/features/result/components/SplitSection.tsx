@@ -20,6 +20,11 @@ import {
  *
  * 줄 사이에 선을 두지 않는다. 숫자가 세로로 줄을 맞추고 있어 칸이 이미 갈리고,
  * 선을 더하면 표가 되어 값보다 격자가 먼저 눈에 들어온다.
+ *
+ * 숫자는 다른 섹션(`statValue`, 26)보다 한 단계 작은 `statValueCompact`(20)
+ * 다. 줄마다 서넛씩 되풀이되는 자리라 같은 크기로 두면 구간표가 화면을
+ * 메워, 정작 보러 온 거리와 평균 페이스보다 먼저 눈에 들어온다.
+ * 구간은 평균을 거드는 것이지 주인이 아니다.
  */
 interface SplitSectionProps {
     telemetries: Telemetry[];
@@ -69,14 +74,14 @@ export const SplitSection = ({ telemetries }: SplitSectionProps) => {
                                 : split.index}
                         </Typography>
                         <Typography
-                            variant="statValue"
+                            variant="statValueCompact"
                             color="white"
                             style={styles.cell}
                         >
                             {getRunTime(split.durationSec, "HH:MM:SS_IF_HH_EXISTS")}
                         </Typography>
                         <Typography
-                            variant="statValue"
+                            variant="statValueCompact"
                             color="white"
                             style={styles.cell}
                         >
@@ -84,7 +89,7 @@ export const SplitSection = ({ telemetries }: SplitSectionProps) => {
                         </Typography>
                         {hasBpm && (
                             <Typography
-                                variant="statValue"
+                                variant="statValueCompact"
                                 color="white"
                                 style={styles.cell}
                             >

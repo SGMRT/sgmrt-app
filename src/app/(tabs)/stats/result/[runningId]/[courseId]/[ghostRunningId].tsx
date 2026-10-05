@@ -9,29 +9,30 @@ import {
 import { CourseDetailResponse } from "@/src/apis/types/course";
 import StyledChart, { ChartEmpty } from "@/src/components/chart/StyledChart";
 import { hasAltitude } from "@/src/components/chart/hasAltitude";
+import { hasBpm } from "@/src/components/chart/hasBpm";
 import ResultCourseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot from "@/src/components/share/RunShot";
 import { ShareBottomSheet } from "@/src/components/share/ShareBottomSheet";
 import { ShareVariant } from "@/src/components/share/types";
-import { Header, LoadingLayer, ScrollButton, Section, StatGrid, StatRow, useTabBarHeight, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
+import { Header, LoadingLayer, ScrollButton, Section, StatGrid, useTabBarHeight, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
 import BottomAgreementButton, { BOTTOM_ACTION_HEIGHT } from "@/src/components/sign/BottomAgreementButton";
-import { RunChartSheet } from "@/src/features/result/components/RunChartSheet";
 import { SplitSection } from "@/src/features/result/components/SplitSection";
-import { Button } from "@/src/design-system/atoms/Button";
 import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { darkTheme } from "@/src/design-system/themes/dark";
+import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
+import { TimeOfDaySurface } from "@/src/design-system/atoms/TimeOfDaySurface";
 import ReplayRecoder from "@/src/features/replay/ReplayRecoder";
 import CourseRegisterModal from "@/src/features/result/components/CourseRegisterModal";
 import GhostComparisonSection from "@/src/features/result/components/GhostComparisonSection";
 import { useResultShare } from "@/src/features/result/hooks/useResultShare";
 import { useResultStats } from "@/src/features/result/hooks/useResultStats";
-import { getDate } from "@/src/utils/runUtils";
+import { getDate, getTimeOfDay } from "@/src/utils/runUtils/index";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Pressable,
     ScrollView,
@@ -103,12 +104,8 @@ export default function Result() {
         recordStats,
         intensityStats,
         terrainStats,
-        runningStats,
         captureStats,
     } = useResultStats(runData ?? undefined);
-
-    /** 그래프를 모아 보여 주는 시트 */
-    const chartSheetRef = useRef<BottomSheetModal>(null);
 
     const {
         runShotVariant,
@@ -130,6 +127,27 @@ export default function Result() {
     // Chart state
     const isChartActive = useSharedValue(false);
     const chartPointIndex = useSharedValue(0);
+
+    /**
+     * 그래프에서 짚은 점을 지도에 건넨다.
+     *
+     * 그래프가 셋(페이스·고도·심박)이고 가리키는 자리는 하나다. 손잡이를
+     * 그래프마다 두면 어느 그래프를 짚었느냐에 따라 지도가 다른 것을 가리키게
+     * 되고, 실제로는 마지막에 짚은 것만 남아야 한다. 한 곳에서 받는다.
+     */
+    const onChartPoint = useCallback(
+        (payload: { isActive: boolean; index: number }) => {
+            if (!resultTrackRef.current.graphOpen) {
+                resultTrackRef.current.graphOpen = true;
+                trackAmplitude("run_detail_view_movement", {
+                    action: "graph_point_click",
+                });
+            }
+            isChartActive.value = payload.isActive;
+            chartPointIndex.value = payload.index;
+        },
+        [isChartActive, chartPointIndex]
+    );
 
 
     const DisplaySlideToAction = useMemo(() => {
@@ -222,23 +240,45 @@ export default function Result() {
                         {/* 기록 — 얼마나 달렸나.
                             달리고 나서 입으로 말하는 세 가지다.
                             거리는 이 기록이 무엇이었는지를 한 값으로 말하므로
-                            격자에 섞지 않고 혼자 큰 숫자로 세운다. */}
-                        <Section>
-                            <View style={styles.heroDistance}>
-                                <Typography variant="hero" color="white">
-                                    {runData.recordInfo.distance.toFixed(2)}
-                                </Typography>
-                                <Typography variant="subhead1" color="gray40">
-                                    킬로미터
-                                </Typography>
-                            </View>
-                            {/* 거리와 한 묶음이라 다른 섹션보다 한 단계 크다 */}
-                            <StatGrid
-                                stats={recordStats}
-                                columns={2}
-                                variant="display1"
+                            격자에 섞지 않고 혼자 큰 숫자로 세운다.
+
+                            이 카드에만 시간대의 빛을 깐다. 러닝 이름이
+                            "수요일 아침 러닝" 이라 적힐 뿐 화면은 언제 달렸든
+                            같은 회색이었다. 빛이 글자를 읽기 전에 그날이
+                            어느 때였는지 말한다.
+
+                            자르는 일은 바깥 뷰가 맡는다. 빛이 카드를 꽉 채우고
+                            모서리까지 가므로, 자르지 않으면 둥근 구석 바깥으로
+                            네모난 빛이 삐져나온다. */}
+                        <View style={styles.heroCard}>
+                            {/* 빛은 내용 **뒤**에 깔린다. 위에 얹었더니 반대쪽
+                                구석의 그늘이 흰 숫자까지 덮어, 60pt 짜리
+                                "0.54" 가 흰색이 아니라 회색으로 읽혔다.
+                                카드의 바탕색은 이 바깥 틀이 들고, 가운데
+                                `Section` 은 면 없이 내용만 얹는다. */}
+                            <TimeOfDaySurface
+                                timeOfDay={getTimeOfDay(runData.startedAt)}
                             />
-                        </Section>
+                            <Section containerStyle={styles.heroCardSurface}>
+                                <View style={styles.heroDistance}>
+                                    <Typography variant="hero" color="white">
+                                        {runData.recordInfo.distance.toFixed(2)}
+                                    </Typography>
+                                    <Typography
+                                        variant="subhead1"
+                                        color="gray40"
+                                    >
+                                        킬로미터
+                                    </Typography>
+                                </View>
+                                {/* 거리와 한 묶음이라 다른 섹션보다 한 단계 크다 */}
+                                <StatGrid
+                                    stats={recordStats}
+                                    columns={2}
+                                    variant="display1"
+                                />
+                            </Section>
+                        </View>
 
                         {/* 운동 강도 — 얼마나 힘들었나 */}
                         <Section
@@ -287,27 +327,57 @@ export default function Result() {
                             )}
                         </View>
 
-                        {/* 그래프는 자세히 들여다보는 것이라 따로 연다 */}
-                        <Button
-                            title="기록 자세히 보기"
-                            onPress={() => chartSheetRef.current?.present()}
-                            size="medium"
-                            theme="ui01"
-                            block
+                        {/* 그래프는 지도 바로 아래에 편다.
+                            한때 "기록 자세히 보기" 를 눌러야 열리는 시트에
+                            들어 있었다. 그래프는 달리고 나서 가장 궁금한 것
+                            중 하나인데, 한 번 더 눌러야 나오면 거기 있다는
+                            것조차 모르는 사람이 생긴다. 게다가 지도와 그래프는
+                            같은 길을 두 가지로 그린 것이라 떨어뜨려 놓으면
+                            어느 지점이 어디인지 이어 보기 어렵다.
+
+                            점을 짚으면 위 지도의 표시가 따라 움직인다.
+                            셋이 같은 손잡이(`onChartPoint`)를 쓰므로
+                            어느 그래프를 짚든 지도는 같은 자리를 가리킨다. */}
+                        <StyledChart
+                            label="페이스"
+                            data={runData.telemetries}
+                            xKey="dist"
+                            yKeys={["pace"]}
+                            invertYAxis
+                            showToolTip
+                            onPointChange={onChartPoint}
                         />
 
-                        {runningMode !== "GHOST" && (
-                            <Section
-                                title="내 러닝 정보"
-                                titleColor="white"
-                                titleVariant="sectionhead"
-                            >
-                                <StatRow
-                                    color="gray20"
-                                    style={{ gap: spacing[20] }}
-                                    stats={runningStats}
-                                />
-                            </Section>
+                        {hasAltitude(runData.telemetries) ? (
+                            <StyledChart
+                                label="고도"
+                                data={runData.telemetries}
+                                xKey="dist"
+                                yKeys={["alt"]}
+                                showToolTip
+                                onPointChange={onChartPoint}
+                            />
+                        ) : (
+                            <ChartEmpty
+                                label="고도"
+                                message="고도가 기록되지 않았어요"
+                            />
+                        )}
+
+                        {hasBpm(runData.telemetries) ? (
+                            <StyledChart
+                                label="심박수"
+                                data={runData.telemetries}
+                                xKey="dist"
+                                yKeys={["bpm"]}
+                                showToolTip
+                                onPointChange={onChartPoint}
+                            />
+                        ) : (
+                            <ChartEmpty
+                                label="심박수"
+                                message="심박수가 기록되지 않았어요"
+                            />
                         )}
 
                         {runningMode === "GHOST" && comparison && (
@@ -326,24 +396,6 @@ export default function Result() {
                     bottomInset={
                         isTabBar ? tabBarHeight : BOTTOM_ACTION_HEIGHT
                     }
-                />
-
-                <RunChartSheet
-                    sheetRef={chartSheetRef}
-                    telemetries={runData.telemetries}
-                    isChartActive={isChartActive}
-                    chartPointIndex={chartPointIndex}
-                    bottomInset={
-                        isTabBar ? tabBarHeight : BOTTOM_ACTION_HEIGHT
-                    }
-                    onPointTrack={() => {
-                        if (!resultTrackRef.current.graphOpen) {
-                            resultTrackRef.current.graphOpen = true;
-                            trackAmplitude("run_detail_view_movement", {
-                                action: "graph_point_click",
-                            });
-                        }
-                    }}
                 />
 
                 <CourseRegisterModal
@@ -416,6 +468,23 @@ const styles = StyleSheet.create({
     // 단위가 떠 보이고, 숫자가 길어지면 줄바꿈 자리를 두고 다툰다.
     heroDistance: {
         gap: spacing[4],
+    },
+    /**
+     * 시간대의 빛을 카드 모양대로 자르는 틀.
+     *
+     * 모서리는 `Section` 과 같은 값이라야 한다. 바깥이 더 각지면 빛의
+     * 네 구석이 카드 밖으로 비어져 나오고, 더 둥글면 카드의 구석이 깎인다.
+     */
+    heroCard: {
+        backgroundColor: darkTheme.ui01,
+        borderRadius: radius.base,
+        overflow: "hidden",
+    },
+    // 면과 모서리는 자르는 바깥 틀이 갖는다. 안쪽이 또 바탕색을 가지면
+    // 그 색이 빛을 덮어 카드가 다시 평평한 회색이 된다.
+    heroCardSurface: {
+        backgroundColor: "transparent",
+        borderRadius: 0,
     },
     content: {
         backgroundColor: darkTheme.uiBackground,

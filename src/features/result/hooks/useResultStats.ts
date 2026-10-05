@@ -51,28 +51,6 @@ export function useResultStats(runData: SoloRunGetResponse | undefined) {
         ];
     }, [runData]);
 
-    const runningStats = useMemo<StatItem[]>(() => {
-        return [
-            {
-                description: "시간",
-                value: getRunTime(
-                    runData?.recordInfo.duration ?? 0,
-                    "HH:MM:SS_IF_HH_EXISTS"
-                ),
-            },
-            {
-                description: "케이던스",
-                value: runData?.recordInfo.cadence ?? 0,
-                unit: "spm",
-            },
-            {
-                description: "칼로리",
-                value: runData?.recordInfo.calories ?? 0,
-                unit: "kcal",
-            },
-        ];
-    }, [runData]);
-
     /**
      * 지표를 묻는 질문으로 가른다.
      *
@@ -180,7 +158,6 @@ export function useResultStats(runData: SoloRunGetResponse | undefined) {
     return {
         paceStats,
         courseStats,
-        runningStats,
         recordStats,
         intensityStats,
         terrainStats,

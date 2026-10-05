@@ -57,6 +57,36 @@ export function getDate(date: number): string {
 }
 
 /**
+ * 하루를 다섯으로 나눈 구간.
+ *
+ * 러닝 이름의 "아침"·"저녁" 과, 결과 화면 첫 카드에 까는 빛이 모두 이것을
+ * 따른다. 두 곳이 따로 나누면 제목은 "아침" 인데 색은 오후인 카드가 나온다.
+ */
+export type TimeOfDay = "dawn" | "morning" | "afternoon" | "evening" | "night"
+
+const TIME_OF_DAY_LABEL: Record<TimeOfDay, string> = {
+  dawn: "새벽",
+  morning: "아침",
+  afternoon: "오후",
+  evening: "저녁",
+  night: "야간",
+}
+
+/**
+ * 타임스탬프가 하루의 어느 때인지.
+ * @param date 타임스탬프 (밀리초)
+ */
+export function getTimeOfDay(date: number): TimeOfDay {
+  const hour = new Date(date).getHours()
+
+  if (hour < 6) return "dawn"
+  if (hour < 12) return "morning"
+  if (hour < 17) return "afternoon"
+  if (hour < 21) return "evening"
+  return "night"
+}
+
+/**
  * 타임스탬프로부터 러닝 이름 생성 (요일 + 시간대 + 러닝)
  * @param date 타임스탬프 (밀리초)
  */
@@ -67,14 +97,5 @@ export function getRunName(date: number): string {
     weekday: "long",
   })
 
-  const hour = dateObj.getHours()
-
-  let timeLabel = ""
-  if (hour < 6) timeLabel = "새벽"
-  else if (hour < 12) timeLabel = "아침"
-  else if (hour < 17) timeLabel = "오후"
-  else if (hour < 21) timeLabel = "저녁"
-  else timeLabel = "야간"
-
-  return `${day} ${timeLabel} 러닝`
+  return `${day} ${TIME_OF_DAY_LABEL[getTimeOfDay(date)]} 러닝`
 }
