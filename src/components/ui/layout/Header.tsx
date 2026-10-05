@@ -14,7 +14,7 @@ import { spacing } from "@/src/design-system/tokens/spacing";
  * 4px 규칙 밖 값이기도 했다. 48 로 내려 스케일 위로 올리고 이름을 준다.
  * 이 줄을 비켜 가야 하는 곳은 값을 적지 말고 이것을 가져다 쓴다.
  */
-export const HEADER_HEIGHT = spacing[48];
+export const HEADER_HEIGHT = spacing[40];
 
 /**
  * 아이콘이 손가락에 닿는 자리를 넓히는 값.

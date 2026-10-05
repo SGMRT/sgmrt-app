@@ -3,6 +3,7 @@ import { RunResponse } from "@/src/apis/types/run";
 import { HistoryWithFilter } from "@/src/components/course/HistoryWithFilter";
 import { Header, TabBar, Typography } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
+import { sectionGap } from "@/src/design-system/tokens/layout";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { endOfDay, startOfDay } from "@/src/utils/formatDate";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -25,7 +26,9 @@ export default function Stats() {
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: darkTheme.uiBackground }}>
             <Header titleText="내 기록" hasBackButton={false} />
-            <View style={{ flex: 1, marginTop: spacing[20] }}>
+            {/* 필터 줄은 제목 아래 붙는 조작 줄이다.
+                다른 화면의 탭 줄(8)과 내용 덩어리(20) 사이인 12 를 쓴다. */}
+            <View style={{ flex: 1, marginTop: sectionGap }}>
                 <UserHistory
                     initialCourseId={courseId ? Number(courseId) : null}
                     initialCourseName={courseName ? String(courseName) : null}
