@@ -1,10 +1,36 @@
 import { FilterIcon } from "@/assets/svgs/svgs";
-import colors from "@/src/theme/colors";
-import { Pressable, StyleProp, StyleSheet, ViewStyle } from "react-native";
-import { Typography, TypographyColor, TypographyVariant } from "../display/Typography";
+import { cloneElement, ReactElement } from "react";
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { SvgProps } from "react-native-svg";
 import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { darkTheme } from "@/src/design-system/themes/dark";
+import {
+    Typography,
+    TypographyColor,
+    TypographyVariant,
+    typographyColors,
+} from "../display/Typography";
+
+/**
+ * 칩 안 아이콘의 크기.
+ *
+ * 이 아이콘 묶음이 그려진 캔버스 크기다. 이 값으로 그리면 선 굵기가
+ * 원본 그대로 1.5 가 되어, body2(Regular) 글자의 획 굵기와 맞는다.
+ * 호출부가 크기를 적지 않게 여기서 한 번만 정한다.
+ */
+const ICON_SIZE = { width: 19, height: 18 } as const;
+
+/**
+ * 칩 글자의 크기와 색.
+ *
+ * 기본값이 caption1(12)·gray40 이었는데 필터 줄은 늘 body2(16)·gray20 을
+ * 넘겨 쓰고 있었다. 그래서 값을 넘기지 않은 지도 시트의 칩만 혼자
+ * 글자가 작고 어두웠다. 늘 쓰이던 쪽을 기본값으로 올려,
+ * 아무것도 넘기지 않아도 같은 칩이 나오게 한다.
+ */
+const CHIP_VARIANT: TypographyVariant = "body2";
+const CHIP_COLOR: TypographyColor = "gray20";
 
 interface FilterButtonProps {
     onPress: () => void;
@@ -16,14 +42,14 @@ interface FilterButtonProps {
 
 export const FilterButton = ({
     onPress,
-    variant = "caption1",
-    color = "gray40",
+    variant = CHIP_VARIANT,
+    color = CHIP_COLOR,
     style,
     title,
 }: FilterButtonProps) => {
     return (
         <ButtonWithIcon
-            icon={<FilterIcon color={darkTheme.ui07} />}
+            icon={<FilterIcon />}
             title={title ?? "필터"}
             onPress={onPress}
             variant={variant}
@@ -46,8 +72,8 @@ export const ButtonWithIcon = ({
     icon,
     title,
     onPress,
-    variant = "caption1",
-    color = "gray40",
+    variant = CHIP_VARIANT,
+    color = CHIP_COLOR,
     style,
 }: ButtonWithIconProps) => {
     return (
@@ -64,7 +90,18 @@ export const ButtonWithIcon = ({
                 style,
             ]}
         >
-            {icon ? icon : null}
+            {/* 아이콘은 Text 가 아니라 글자색을 물려받지 못한다.
+                호출부가 저마다 색을 골라 넘기면 같은 줄의 칩끼리 달라지므로,
+                여기서 라벨과 같은 색을 입힌다. */}
+            {icon ? (
+                <View style={{ opacity: 1 }}>
+                    {cloneElement(icon as ReactElement<SvgProps>, {
+                        color: typographyColors[color],
+                        width: ICON_SIZE.width,
+                        height: ICON_SIZE.height,
+                    })}
+                </View>
+            ) : null}
             <Typography variant={variant} color={color}>
                 {title}
             </Typography>

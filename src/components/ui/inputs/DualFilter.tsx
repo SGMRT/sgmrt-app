@@ -2,7 +2,6 @@ import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Button } from "@/src/design-system/atoms/Button";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { Typography } from "../display/Typography";
-import { Divider } from "@/src/design-system/atoms/Divider";
 
 interface DualFilterProps {
     description?: string;
@@ -34,13 +33,13 @@ export const DualFilter = ({
     return (
         <View style={[style, styles.container]}>
             {description && (
+                /* 선은 두지 않는다.
+                   시트 안에는 제목과 선택지 둘뿐이라 가를 것이 없고,
+                   시트 자체가 이미 제 면으로 바깥과 갈려 있다. */
                 <View style={styles.description}>
                     <Typography variant="subhead1" color="white">
                         {description}
                     </Typography>
-                    {/* 세로 중앙 정렬 안이라 방향을 적지 않으면
-                        폭 없는 세로선이 되어 보이지 않는다 */}
-                    <Divider direction="horizontal" />
                 </View>
             )}
             <Button

@@ -1,4 +1,5 @@
-import { AddIcon, InfoIcon } from "@/assets/svgs/svgs";
+import { AddIcon } from "@/assets/svgs/svgs";
+import { HintIcon } from "@/src/components/ui";
 import { Beta, Typography } from "@/src/components/ui";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { BaseGhostRow } from "./BaseGhostRow";
@@ -27,7 +28,7 @@ export const CreateGhostyButton = ({
                             고스티 만들기
                         </Typography>
                         <TouchableOpacity onPress={onClickGuide}>
-                            <InfoIcon color={darkTheme.ui07} />
+                            <HintIcon />
                         </TouchableOpacity>
                     </View>
                     <Typography variant="caption1" color="gray60">

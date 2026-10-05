@@ -52,9 +52,11 @@ function Half({ item }: { item: SplitActionItem }) {
                 pressed ? styles.halfPressed : null,
             ]}
         >
-            {/* 들어가는 길일 뿐 주된 행동이 아니라 굵기를 한 단계 낮춘다.
-                크기는 그대로 두어 읽기는 쉽게 남긴다 */}
-            <Typography variant="body2" color="white">
+            {/* 들어가는 길일 뿐 주된 행동이 아니라 한 단계 낮춘다.
+                흰색은 화면에서 가장 밝아 제목과 같은 자리를 차지했는데,
+                이 줄은 제목이 아니라 눌러서 들어가는 길이다.
+                크기는 그대로 두어 읽기는 쉽게 남긴다. */}
+            <Typography variant="body2" color="gray20">
                 {item.label}
             </Typography>
         </Pressable>

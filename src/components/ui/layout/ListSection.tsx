@@ -1,4 +1,5 @@
-import { ChevronIcon, InfoIcon } from "@/assets/svgs/svgs";
+import { ChevronIcon } from "@/assets/svgs/svgs";
+import { HintIcon } from "../display/HintIcon";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
@@ -58,7 +59,7 @@ const ListSectionItem = ({
                             onPress={onHintPress}
                             hitSlop={spacing[8]}
                         >
-                            <InfoIcon color={darkTheme.ui03} />
+                            <HintIcon />
                         </Pressable>
                     )}
                 </View>

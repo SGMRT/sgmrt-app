@@ -1,4 +1,5 @@
-import { ChevronIcon, InfoIcon } from "@/assets/svgs/svgs";
+import { ChevronIcon } from "@/assets/svgs/svgs";
+import { HintIcon } from "../display/HintIcon";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import {
     StyleProp,
@@ -41,7 +42,7 @@ export default function Section({
     centerTitle = false,
 }: SectionProps) {
     return (
-        <View style={[styles.container, containerStyle]}>
+        <View style={[styles.container, title ? styles.titled : null, containerStyle]}>
             {title && (
                 <View style={styles.titleContainer}>
                     <View style={styles.title}>
@@ -55,7 +56,7 @@ export default function Section({
                             </Typography>
                             {onClickInfo && (
                                 <TouchableOpacity onPress={onClickInfo}>
-                                    <InfoIcon color={darkTheme.ui07} />
+                                    <HintIcon />
                                 </TouchableOpacity>
                             )}
                         </View>
@@ -86,8 +87,33 @@ const styles = StyleSheet.create({
     container: {
         backgroundColor: darkTheme.ui01,
         padding: sectionPadding,
-        gap: sectionPadding,
+        /**
+         * 제목 덩어리와 내용 사이.
+         *
+         * 사방 여백과 같은 20 이었는데, 제목 아래에는 구분선이 붙어 있어
+         * 선과 내용이 20 만으로는 붙어 보였다. 선은 면보다 얇아도
+         * 경계로 읽히므로 제 아래에 더 넓은 자리를 요구한다.
+         *
+         * 28 은 반대로 넓었다. 24 면 사방 여백(20)보다 한 칸 넓어
+         * 선 아래가 열리면서도 카드 안에서 겉돌지 않는다.
+         */
+        gap: spacing[24],
         borderRadius: radius.base,
+    },
+    /**
+     * 제목이 있을 때만 위쪽을 깎는다.
+     *
+     * 글자는 제 글자 크기보다 큰 줄 높이를 갖는다. 제목에 쓰는
+     * subhead1 은 18/27, headline 은 20/30 이라 글자 위에 보이지 않는
+     * 여백이 4~5 씩 깔린다. 그래서 padding 을 20 으로 두어도 눈에는
+     * 25 안팎으로 읽혔고 아래쪽 20 과 짝이 맞지 않았다.
+     * 그 줄 높이 몫만큼 미리 뺀다. 기하학적으로는 16 이지만 눈에는 20 이다.
+     *
+     * 제목이 없으면 깎을 줄 높이도 없다. 보정을 그대로 두면
+     * 위만 16 이고 나머지 세 변이 20 이라 사방이 어긋난다.
+     */
+    titled: {
+        paddingTop: sectionPadding - 4,
     },
     // 줄 사이도 사방 여백과 같은 값이다.
     //
@@ -97,10 +123,16 @@ const styles = StyleSheet.create({
     content: {
         gap: sectionPadding,
     },
-    // 선은 제목에 딸린 밑줄이라 바짝 붙인다.
-    // 10 은 4px 규칙 밖의 값이었다.
+    /**
+     * 제목과 그 아래 밑줄 사이.
+     *
+     * 선은 제목에 딸린 것이라 내용(28)보다는 가깝게 둔다.
+     * 다만 8 은 너무 바짝 붙어 제목이 선에 눌려 보였다.
+     * 글자 아래에도 줄 높이 몫이 7 가까이 깔려 있어, 기하학적으로 12 면
+     * 눈에는 19 쯤으로 읽혀 제목 위쪽(20)과 짝이 맞는다.
+     */
     titleContainer: {
-        gap: spacing[8],
+        gap: spacing[12],
     },
     title: {
         flexDirection: "row",
