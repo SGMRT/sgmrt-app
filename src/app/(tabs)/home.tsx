@@ -24,6 +24,11 @@ export default function Home() {
     const mapBottomSheetRef = useRef<BottomSheetModal>(null);
     const [showOnboarding, setShowOnboarding] = useState(false);
 
+    // 코스 시트는 "고스트와 러닝" 이라는 주 행동을 달고 열린다.
+    // 그동안 탭 바를 숨긴다. 시트가 화면 아래를 맡고 있는데 탭 바까지 서 있으면
+    // 주 행동과 탭이 같은 자리를 두고 겨루고, 실제로 서로 겹쳐 그려졌다.
+    const [courseSheetOpen, setCourseSheetOpen] = useState(false);
+
     const [refreshKey, setRefreshKey] = useState(0);
     const [refreshable, setRefreshable] = useState(false);
 
@@ -73,8 +78,9 @@ export default function Home() {
                 mapBottomSheetRef={mapBottomSheetRef}
                 refreshKey={refreshKey}
                 onRefreshableChange={setRefreshable}
+                onCourseSheetChange={setCourseSheetOpen}
             />
-            <TabBar topRound={false} />
+            {!courseSheetOpen && <TabBar topRound={false} />}
 
             <Confetti
                 ref={confettiRef}

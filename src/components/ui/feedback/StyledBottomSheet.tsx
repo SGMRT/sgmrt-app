@@ -31,6 +31,7 @@ export default function StyledBottomSheet({
     backdropOpacity = 0.4,
     backdrop = false,
     enableDynamicSizing,
+    onChange,
     ...props
 }: StyledBottomSheetProps) {
     const { bottom } = useSafeAreaInsets();
@@ -62,6 +63,7 @@ export default function StyledBottomSheet({
             index={index}
             animatedPosition={animatedPosition}
             enableDynamicSizing={enableDynamicSizing}
+            onChange={onChange}
         >
             <BottomSheetView>{children}</BottomSheetView>
         </BottomSheet>

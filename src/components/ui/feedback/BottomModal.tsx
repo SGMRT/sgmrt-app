@@ -21,6 +21,8 @@ interface BottomModalProps {
     index?: number;
     bottomInset?: number;
     onDismiss?: () => void;
+    /** 열림·닫힘을 바깥에 알린다. -1 이면 닫힌 상태다. */
+    onChange?: (index: number) => void;
     backdrop?: boolean;
     backdropOpacity?: number;
 }
@@ -35,6 +37,7 @@ export default function BottomModal({
     index,
     bottomInset,
     onDismiss,
+    onChange,
     backdrop = true,
     backdropOpacity = 0.4,
 }: BottomModalProps) {
@@ -65,6 +68,7 @@ export default function BottomModal({
                 snapPoints={snapPoints}
                 index={index}
                 onDismiss={onDismiss}
+                onChange={onChange}
                 maxDynamicContentSize={Dimensions.get("window").height - 250}
                 keyboardBehavior="interactive"
                 backdropComponent={backdrop ? renderBackdrop : undefined}
