@@ -5,6 +5,7 @@ import { core } from "@/src/design-system/tokens/colors";
 export type TypographyVariant =
     | "hero"
     | "statValue"
+    | "statValueCompact"
     | "statUnit"
     | "display1"
     | "display2"
@@ -35,6 +36,7 @@ export type TypographyColor =
     | "black"
     | "gray80"
     | "gray60"
+    | "gray50"
     | "gray40"
     | "gray20"
     | "white"
@@ -52,6 +54,7 @@ export const typographyColors: Record<TypographyColor, string> = {
     black: darkTheme.uiBackground,
     gray80: darkTheme.ui02,
     gray60: darkTheme.ui04,
+    gray50: darkTheme.ui06,
     gray40: darkTheme.ui07,
     gray20: darkTheme.ui09,
     white: core.white,
@@ -108,6 +111,24 @@ export const typographyStyles = StyleSheet.create({
         fontFamily: "SpoqaHanSansNeo-Bold",
         fontSize: 26,
         lineHeight: 34,
+        letterSpacing: -0.6,
+    },
+    /**
+     * 표 안에 줄줄이 서는 수치.
+     *
+     * `statValue`(26)는 한 섹션에 두세 개만 서는 크기다. 구간 기록처럼
+     * 줄마다 서넛씩, 줄 수만큼 되풀이되는 자리에 그 크기를 쓰면 숫자가
+     * 화면을 가득 메워, 정작 보러 온 거리와 평균 페이스보다 구간표가
+     * 먼저 눈에 들어온다. 구간은 평균을 **거드는** 것이지 주인이 아니다.
+     *
+     * 20 은 머리글(body2, 16 Regular)보다는 또렷하게 크고 `statValue`
+     * 보다는 한 단계 작다. 굵기는 Bold 그대로 둔다 — 크기를 내리면서
+     * 굵기까지 내리면 표가 통째로 물러나 읽히지 않는다.
+     */
+    statValueCompact: {
+        fontFamily: "SpoqaHanSansNeo-Bold",
+        fontSize: 20,
+        lineHeight: 28,
         letterSpacing: -0.6,
     },
     /**
@@ -278,6 +299,17 @@ export const typographyStyles = StyleSheet.create({
     },
     gray60: {
         color: darkTheme.ui04,
+    },
+    /**
+     * gray40 에서 한 단계 내린 회색.
+     *
+     * 이 표의 이름은 회색 사다리의 칸 번호를 그대로 쓴다(gray40 = grey[40]).
+     * 40 과 60 사이에 이름이 없어, 한 단계만 물러나게 하려면 세 칸을
+     * 건너뛰어야 했다. 탭 바에서 고르지 않은 탭이 그 자리였다 —
+     * gray40 은 고른 탭과 너무 가깝고 gray60 은 읽히지 않을 만큼 어둡다.
+     */
+    gray50: {
+        color: darkTheme.ui06,
     },
     gray40: {
         color: darkTheme.ui07,
