@@ -32,7 +32,7 @@ export const RunHistoryItem = ({
 }: RunHistoryItemProps) => {
     return (
         <TouchableOpacity style={styles.itemContainer} onPress={onShowHistory}>
-            <View style={{ gap: 2 }}>
+            <View style={styles.body}>
                 <View style={styles.nameContainer}>
                     {mode === "GHOST" && (
                         <View style={styles.iconCompactContainer}>
@@ -46,63 +46,48 @@ export const RunHistoryItem = ({
                     <Typography
                         variant="subhead1"
                         color={isSelected ? "white" : "gray20"}
+                        numberOfLines={1}
                     >
                         {name}
                     </Typography>
-                    <TouchableOpacity
-                        onPress={onShowHistory}
-                        style={styles.dateContainer}
-                    >
-                        {courseName && (
-                            <View style={styles.nameContainer}>
-                                <Divider />
-                                <Typography
-                                    variant="caption1"
-                                    color={isSelected ? "gray20" : "gray40"}
-                                >
-                                    {courseName}
-                                </Typography>
-                            </View>
-                        )}
-                        <ChevronIcon
-                            color={
-                                isSelected ? darkTheme.ui09 : darkTheme.ui07
-                            }
-                            width={18}
-                            height={18}
-                        />
-                    </TouchableOpacity>
+                    {courseName && (
+                        <>
+                            <Divider />
+                            <Typography
+                                variant="caption1"
+                                color={isSelected ? "gray20" : "gray40"}
+                                numberOfLines={1}
+                                style={styles.courseName}
+                            >
+                                {courseName}
+                            </Typography>
+                        </>
+                    )}
                 </View>
                 <View style={styles.content}>
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {distance.toFixed(2)}km
-                    </Typography>
-                    <Divider />
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {getRunTime(duration, "HH:MM:SS_IF_HH_EXISTS")}
-                    </Typography>
-                    <Divider />
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {getFormattedPace(averagePace)}
-                    </Typography>
-                    <Divider />
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {cadence}spm
-                    </Typography>
+                    {[
+                        `${distance.toFixed(2)}km`,
+                        getRunTime(duration, "HH:MM:SS_IF_HH_EXISTS"),
+                        getFormattedPace(averagePace),
+                        `${cadence}spm`,
+                    ].map((text) => (
+                        <View key={text} style={styles.stat}>
+                            <Typography
+                                variant="body2"
+                                color={isSelected ? "gray20" : "gray40"}
+                                numberOfLines={1}
+                            >
+                                {text}
+                            </Typography>
+                        </View>
+                    ))}
                 </View>
             </View>
+            <ChevronIcon
+                color={isSelected ? darkTheme.ui09 : darkTheme.ui07}
+                width={18}
+                height={18}
+            />
         </TouchableOpacity>
     );
 };
@@ -110,8 +95,15 @@ export const RunHistoryItem = ({
 const styles = StyleSheet.create({
     itemContainer: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
+        gap: spacing[8],
+    },
+    // 꺾쇠는 줄 오른쪽 끝에 두고 나머지가 남은 폭을 다 쓴다.
+    // 예전에는 꺾쇠가 코스명 바로 뒤에 붙어 줄 가운데쯤에 떠 있었다.
+    // 그러면 "이 코스를 연다" 로 읽히는데 실제로 열리는 것은 이 기록이다.
+    body: {
+        flex: 1,
+        gap: 2,
     },
     nameContainer: {
         flexDirection: "row",
@@ -129,10 +121,18 @@ const styles = StyleSheet.create({
     content: {
         flexDirection: "row",
         alignItems: "center",
-        gap: spacing[8],
     },
-    dateContainer: {
-        flexDirection: "row",
-        alignItems: "center",
+    // 수치를 같은 폭의 칸에 담아 목록을 세로로 훑을 때 줄이 맞게 한다.
+    //
+    // 예전에는 왼쪽에 몰려 있고 오른쪽 3분의 1 이 비어 있었다.
+    // 값 사이의 구분선은 뺐다. 칸이 갈라 주므로 선이 값에서 떨어져
+    // 칸 경계에 뜨기만 한다.
+    stat: {
+        flex: 1,
+    },
+    // 제목과 꺾쇠 사이에 끼어 있었다. 꺾쇠가 오른쪽으로 가면서 생긴 자리를
+    // 다 쓰되, 제목이 길면 코스명이 먼저 줄어들게 한다.
+    courseName: {
+        flexShrink: 1,
     },
 });
