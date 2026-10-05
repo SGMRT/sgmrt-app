@@ -192,12 +192,23 @@ export const GoRunCalendar = ({
             return marked;
         }
 
-        // 구간 마킹
+        // 구간 마킹.
+        //
+        // 띠는 줄마다 끊어져 그려진다. 구간의 처음과 끝만 둥글게 하면
+        // 가운데 줄들은 양 끝이 각진 채로 잘려 보인다.
+        // 줄이 바뀌는 자리(일요일·토요일)와 달이 바뀌는 자리(1일·말일)도
+        // 눈에는 띠의 끝이므로 같이 둥글게 한다.
+        const isLastDayOfMonth = (d: Date) =>
+            new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() ===
+            d.getDate();
+
         let cur = new Date(start);
         while (cur <= end) {
             const k = formatKey(cur);
             marked[k] = {
                 selected: true,
+                startingDay: cur.getDay() === 0 || cur.getDate() === 1,
+                endingDay: cur.getDay() === 6 || isLastDayOfMonth(cur),
             };
             cur.setDate(cur.getDate() + 1);
         }
