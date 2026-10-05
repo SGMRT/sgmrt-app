@@ -38,10 +38,10 @@ export const NoticePreviewList = forwardRef<FlashListRef<Notice>, Props>(
                 onScroll={onScroll}
                 scrollEventThrottle={scrollEventThrottle}
                 keyExtractor={(item) => String(item.id)}
-                contentContainerStyle={[
-                    styles.contentContainer,
-                    { paddingBottom: tabBarHeight },
-                ]}
+                contentContainerStyle={styles.contentContainer}
+                // 목록은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 줄이
+                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
+                style={{ marginBottom: tabBarHeight }}
                 // 카드끼리 쌓일 때의 간격은 화면마다 같다
                 ItemSeparatorComponent={() => (
                     <View style={{ height: spacing[12] }} />

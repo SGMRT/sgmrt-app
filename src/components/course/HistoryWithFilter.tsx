@@ -157,10 +157,12 @@ export const HistoryWithFilter = ({
                 onScroll={scrollTop.onScroll}
                 scrollEventThrottle={scrollTop.scrollEventThrottle}
                 data={displayData.data}
-                style={{ paddingHorizontal: screenGutter }}
-                contentContainerStyle={{
-                    // 탭 바를 비켜 가는 값이라 간격 스케일 대상이 아니다
-                    paddingBottom: tabBarHeight,
+                // 목록은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 줄이
+                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
+                // 탭 바를 비켜 가는 값이라 간격 스케일 대상이 아니다.
+                style={{
+                    paddingHorizontal: screenGutter,
+                    marginBottom: tabBarHeight,
                 }}
                 ListEmptyComponent={
                     <Section>

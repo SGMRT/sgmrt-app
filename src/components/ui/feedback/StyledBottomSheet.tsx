@@ -40,6 +40,18 @@ export default function StyledBottomSheet({
     ...props
 }: StyledBottomSheetProps) {
     const { bottom } = useSafeAreaInsets();
+    const sheetBottom = bottomInset ?? bottom + 56;
+    /**
+     * 딤드는 시트가 멈추는 자리에서 함께 끝난다.
+     *
+     * 세이프에어리어(34)까지만 비켜 있었다. 시트는 `bottomInset` 에서
+     * 멈추는데 딤드는 그보다 아래까지 내려가, 그 사이에 서 있는 탭 바가
+     * 덮였다. 화면에서 재어 보니 시작 버튼이 (226,255,1) 에서
+     * (136,153,1) 로 떨어져, 라임이 탁한 올리브색으로 보였다.
+     *
+     * 시트가 자리를 비켜 준 것은 탭 바를 가리지 않겠다는 뜻이다.
+     * 딤드도 같은 선에서 멈춰야 그 뜻이 지켜진다.
+     */
     const renderBackdrop = useCallback(
         (props: any) => (
             <BottomSheetBackdrop
@@ -48,10 +60,10 @@ export default function StyledBottomSheet({
                 disappearsOnIndex={-1}
                 pressBehavior="close"
                 opacity={backdropOpacity}
-                style={{ marginBottom: bottom }}
+                style={{ marginBottom: sheetBottom }}
             />
         ),
-        [bottom, backdropOpacity]
+        [sheetBottom, backdropOpacity]
     );
     return (
         <BottomSheet
@@ -59,7 +71,7 @@ export default function StyledBottomSheet({
             ref={ref}
             style={styles.floating}
             backgroundStyle={backgroundStyle ?? styles.container}
-            bottomInset={bottomInset ?? bottom + 56}
+            bottomInset={sheetBottom}
             handleStyle={handleStyle ?? styles.handle}
             handleIndicatorStyle={
                 handleIndicatorStyle ?? styles.handleIndicator

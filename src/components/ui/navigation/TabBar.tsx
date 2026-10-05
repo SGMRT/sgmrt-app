@@ -138,20 +138,42 @@ interface TabBarProps {
  * 화면인지 시트인지는 누르는 사람에게 중요하지 않다.
  */
 const leftTabs = [
-    { name: "stats", label: "기록", icon: StatsIcon, path: "/stats" },
+    { name: "home", label: "지도", icon: MapIcon, path: "/home" },
 ] as const;
 const rightTabs = [
-    { name: "home", label: "지도", icon: MapIcon, path: "/home" },
+    { name: "stats", label: "기록", icon: StatsIcon, path: "/stats" },
     { name: "profile", label: "내 정보", icon: ProfileIcon, path: "/profile" },
 ] as const;
 
 /**
+ * 탭 한 칸의 너비.
+ *
+ * 글자 길이를 따라가지 않는다. 예전에는 칸이 제 글자만큼만 차지해,
+ * `내 정보`(26)가 `기록`(16)보다 넓었고 그만큼 오른쪽 묶음에 남는 자리가
+ * 줄었다. 화면에서 재어 보니 알약 끝에서 바깥 탭까지가 왼쪽 40.5 ·
+ * 오른쪽 41.5, 글자 끝까지로 보면 32 와 28 로 **4pt** 어긋났다.
+ * 가운데 버튼을 사이에 두고 양쪽이 거울처럼 보이는 줄에서는
+ * 그 정도가 "뭔가 안 맞는다" 로 읽힌다.
+ *
+ * 48 은 아이콘(24) 양옆에 12 씩, 가장 긴 라벨(`내 정보`, 26)에도 11 씩
+ * 남는 너비다. 칸이 모두 같으면 라벨이 길어지든 짧아지든 자리는 그대로고,
+ * 글자는 제 칸 안에서 가운데에 선다.
+ */
+const TAB_WIDTH = spacing[48];
+
+/**
  * 시작 버튼이 서는 칸의 너비.
  *
- * 버튼(64) 양옆에 사이를 한 칸씩 둔다. 탭이 버튼에 바짝 붙으면
- * 버튼이 탭 줄의 한 칸처럼 읽혀, 화면을 옮기는 것으로 오해하게 된다.
+ * 버튼 양옆에 두는 사이를 8 이 아니라 12 로 둔다. 8 일 때는 버튼이
+ * 탭들보다 **좁은** 자리를 받고 있었다 — 아이콘끼리는 37.7 을 두고
+ * 떨어져 있는데 버튼은 33.7 밖에 못 받아, 가장 무거운 덩어리가
+ * 가장 적은 공기를 가졌다.
+ *
+ * 12 는 그 둘이 같아지는 값이다. 칸 48, 알약 안쪽 370, 양쪽 두 칸씩이라
+ * 남는 자리가 셋으로 나뉘는데, 그 한 칸(g)과 버튼이 받는 공기가
+ * `24 + g = 65 - 2g` 에서 만난다. g = 13.67 이고 이때 둘 다 37.67 이다.
  */
-const START_SLOT = floatingStart.width + floatingGap * 2;
+const START_SLOT = floatingStart.width + spacing[12] * 2;
 
 export default memo(function TabBar({ style }: TabBarProps) {
     const pathname = usePathname();
@@ -191,7 +213,18 @@ export default memo(function TabBar({ style }: TabBarProps) {
                 pathname.includes(tab.path) &&
                 !(tab.name === "home" && courseSheetOpen)
             }
-            onPress={() => router.navigate(tab.path as any)}
+            /* 지도를 누르면 지도가 보여야 한다.
+               이미 지도 화면에 있는데 그 위에 목록이 덮여 있으면 옮겨 갈
+               곳이 없어 아무 일도 일어나지 않았다. 누른 사람은 탭이 고장
+               난 것으로 받아들인다. 가려져 있던 것을 치우는 것이
+               "그 화면으로 간다" 는 뜻을 지키는 길이다. */
+            onPress={() => {
+                if (tab.name === "home" && isOnMap && courseSheetOpen) {
+                    requestCloseCourses();
+                    return;
+                }
+                router.navigate(tab.path as any);
+            }}
         />
     );
 
@@ -204,7 +237,10 @@ export default memo(function TabBar({ style }: TabBarProps) {
                 블러를 둥글게 자르는 일과 그림자를 드리우는 일을 한 뷰가 겸할 수 없다. */}
             <Pill style={styles.grow}>
                 <View style={styles.tabGroup}>
-                    {leftTabs.map(renderTab)}
+                    {/* 왼쪽은 달리기 전의 두 칸이다 — 코스를 고르거나
+                        지도에서 찾는다. 오른쪽은 달린 뒤의 두 칸이다 —
+                        기록을 보거나 내 정보를 본다. 가운데 시작 버튼을
+                        사이에 두고 왼쪽이 달리기 전, 오른쪽이 달린 뒤다. */}
                     <Tab
                         /* 선으로 그린 깃발이다. `FlagIcon` 은 깃폭이 통째로
                            채워져 있어, 윤곽만 그린 다른 세 탭과 결이 달랐다.
@@ -217,6 +253,7 @@ export default memo(function TabBar({ style }: TabBarProps) {
                         isActive={isOnMap && courseSheetOpen}
                         onPress={onPressCourses}
                     />
+                    {leftTabs.map(renderTab)}
                 </View>
                 {/* 시작 버튼이 앉을 자리. 탭이 그 밑으로 들어가지 않게 비워 둔다. */}
                 <View style={styles.startSlot} />
@@ -355,9 +392,12 @@ function Tab({
                         height={ICON_SIZE}
                     />
                 </View>
+                {/* 칸이 고정이라 라벨이 길어지면 두 줄이 되어 칸 높이가
+                    달라진다. 한 줄로 묶어 두면 길어져도 줄이 흐트러지지 않는다. */}
                 <Typography
                     variant="mini"
                     color={isActive ? "white" : "gray50"}
+                    numberOfLines={1}
                 >
                     {label}
                 </Typography>
@@ -428,9 +468,10 @@ const styles = StyleSheet.create({
         bottom: (floatingBarHeight - floatingStart.height) / 2,
         alignItems: "center",
     },
+    // 칸은 넷 다 같은 너비다. 그래야 가운데 버튼을 사이에 두고
+    // 양쪽이 거울처럼 선다 — 까닭은 TAB_WIDTH 에 적었다.
     tab: {
-        // 칸은 제 아이콘과 글자만큼만 차지한다
-        paddingHorizontal: spacing[8],
+        width: TAB_WIDTH,
         height: "100%",
         justifyContent: "center",
         alignItems: "center",

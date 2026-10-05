@@ -73,10 +73,10 @@ export default function NoticeDetailPage() {
                 onBack={onBack}
             />
             <ScrollView
-                contentContainerStyle={[
-                    styles.contentContainer,
-                    { paddingBottom: tabBarHeight },
-                ]}
+                contentContainerStyle={styles.contentContainer}
+                // 내용은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 내용이
+                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
+                style={{ marginBottom: tabBarHeight }}
             >
                 <View style={styles.titleContainer}>
                     <Typography variant="headline" color="white">

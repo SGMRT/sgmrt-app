@@ -256,10 +256,12 @@ export const CoursesWithFilter = ({
                 isLoading={isDeleting}
             />
             <FlashList
-                style={{ paddingHorizontal: screenGutter }}
-                // 목록은 탭 바 밑으로 흘러간다. 마지막 줄까지 읽으려면
-                // 가려지는 높이만큼을 제 아래 여백으로 가져야 한다
-                contentContainerStyle={{ paddingBottom: tabBarHeight }}
+                // 목록은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 줄이
+                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
+                style={{
+                    paddingHorizontal: screenGutter,
+                    marginBottom: tabBarHeight,
+                }}
                 data={displayData.data}
                 ListEmptyComponent={
                     <Section>
