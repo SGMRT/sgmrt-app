@@ -4,6 +4,14 @@ import { StyleSheet, View } from "react-native";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { screenGutter } from "@/src/design-system/tokens/layout";
 
+/**
+ * 화면 맨 아래 붙는 주 행동 버튼이 차지하는 높이.
+ *
+ * 위아래 여백 12 와 large 버튼 56 을 더한 값이다.
+ * 이 줄 위에 무언가를 띄워야 하는 쪽이 값을 적지 말고 이것을 가져다 쓴다.
+ */
+export const BOTTOM_ACTION_HEIGHT = spacing[12] * 2 + 56;
+
 interface BottomAgreementButtonProps {
     isActive: boolean;
     canPress?: boolean;

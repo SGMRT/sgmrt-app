@@ -29,8 +29,13 @@ import {
 const TAB_HEIGHT = 64;
 /** 아래쪽 여백. 두 변형이 같이 쓴다. */
 const TAB_BAR_PADDING_BOTTOM = spacing[6];
-/** 둥근 윗면을 가진 변형만 위에 더 갖는 여백. */
-const TAB_BAR_PADDING_TOP = spacing[16];
+/**
+ * 둥근 윗면을 가진 변형만 위에 더 갖는 여백.
+ *
+ * 16 일 때는 아이콘 위가 36, 아래가 26 으로 위가 무거웠다.
+ * 8 로 내리면 위 28 아래 26 이 되어 아이콘이 줄 가운데에 앉는다.
+ */
+const TAB_BAR_PADDING_TOP = spacing[8];
 
 /**
  * 탭 바가 화면 아래에서 차지하는 높이.
