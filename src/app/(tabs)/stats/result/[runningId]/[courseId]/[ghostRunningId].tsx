@@ -20,10 +20,9 @@ import { SplitSection } from "@/src/features/result/components/SplitSection";
 import { ChartCard } from "@/src/features/result/components/ChartCard";
 import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { darkTheme } from "@/src/design-system/themes/dark";
-import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
-import { TimeOfDaySurface } from "@/src/design-system/atoms/TimeOfDaySurface";
-import { GlassEdge } from "@/src/design-system/atoms/GlassEdge";
+import { PageBloom } from "@/src/design-system/atoms/PageBloom";
+import { timeOfDayBloom } from "@/src/design-system/tokens/timeOfDay";
 import ReplayRecoder from "@/src/features/replay/ReplayRecoder";
 import CourseRegisterModal from "@/src/features/result/components/CourseRegisterModal";
 import GhostComparisonSection from "@/src/features/result/components/GhostComparisonSection";
@@ -193,6 +192,23 @@ export default function Result() {
         runData && (
             <>
                 <SafeAreaView style={styles.container}>
+                    {/* 화면 위쪽 바닥에 달린 시각의 빛이 고인다.
+                        스크롤과 함께 움직이지 않는다 — 내용은 그 위를
+                        지나가고 빛은 제자리에 머문다. 따라 움직이면
+                        화면의 바닥이 아니라 맨 위 카드에 딸린 것으로
+                        읽히고, 내리는 순간 그 화면이 무엇에 대한
+                        것이었는지도 함께 사라진다.
+
+                        한때 이 빛을 첫 카드에 깔았다. 카드 한 장만
+                        물드니 그 아래로는 언제 달렸든 같은 회색이었고,
+                        색이 기록 전체가 아니라 거리 숫자에만 붙은 것으로
+                        보였다. */}
+                    <PageBloom
+                        color={
+                            timeOfDayBloom[getTimeOfDay(runData.startedAt)]
+                                .color
+                        }
+                    />
                     <Header titleText={getDate(runData.startedAt)} />
                     <ScrollView
                         ref={scrollViewRef}
@@ -244,48 +260,24 @@ export default function Result() {
                             거리는 이 기록이 무엇이었는지를 한 값으로 말하므로
                             격자에 섞지 않고 혼자 큰 숫자로 세운다.
 
-                            이 카드에만 시간대의 빛을 깐다. 러닝 이름이
-                            "수요일 아침 러닝" 이라 적힐 뿐 화면은 언제 달렸든
-                            같은 회색이었다. 빛이 글자를 읽기 전에 그날이
-                            어느 때였는지 말한다.
-
-                            자르는 일은 바깥 뷰가 맡는다. 빛이 카드를 꽉 채우고
-                            모서리까지 가므로, 자르지 않으면 둥근 구석 바깥으로
-                            네모난 빛이 삐져나온다. */}
-                        <View style={styles.heroCard}>
-                            {/* 빛은 내용 **뒤**에 깔린다. 위에 얹었더니 반대쪽
-                                구석의 그늘이 흰 숫자까지 덮어, 60pt 짜리
-                                "0.54" 가 흰색이 아니라 회색으로 읽혔다.
-                                카드의 바탕색은 이 바깥 틀이 들고, 가운데
-                                `Section` 은 면 없이 내용만 얹는다. */}
-                            <TimeOfDaySurface
-                                timeOfDay={getTimeOfDay(runData.startedAt)}
+                            달린 시각의 빛은 이 카드가 아니라 화면 바닥이
+                            갖는다. 카드는 다른 카드와 같은 보통 카드다. */}
+                        <Section glassEdge>
+                            <View style={styles.heroDistance}>
+                                <Typography variant="hero" color="white">
+                                    {runData.recordInfo.distance.toFixed(2)}
+                                </Typography>
+                                <Typography variant="subhead1" color="gray40">
+                                    킬로미터
+                                </Typography>
+                            </View>
+                            {/* 거리와 한 묶음이라 다른 섹션보다 한 단계 크다 */}
+                            <StatGrid
+                                stats={recordStats}
+                                columns={2}
+                                variant="display1"
                             />
-                            {/* 가장자리의 빛은 시간대의 빛 **위에** 얹힌다.
-                                선만 그리는 겹이라 아래에 깔린 빛을 지우지
-                                않는다. 안쪽을 다시 칠해 선을 남기던 때는
-                                그 칠이 시간대의 빛을 통째로 덮었다. */}
-                            <GlassEdge radius={radius.base} />
-                            <Section containerStyle={styles.heroCardSurface}>
-                                <View style={styles.heroDistance}>
-                                    <Typography variant="hero" color="white">
-                                        {runData.recordInfo.distance.toFixed(2)}
-                                    </Typography>
-                                    <Typography
-                                        variant="subhead1"
-                                        color="gray40"
-                                    >
-                                        킬로미터
-                                    </Typography>
-                                </View>
-                                {/* 거리와 한 묶음이라 다른 섹션보다 한 단계 크다 */}
-                                <StatGrid
-                                    stats={recordStats}
-                                    columns={2}
-                                    variant="display1"
-                                />
-                            </Section>
-                        </View>
+                        </Section>
 
                         {/* 운동 강도 — 얼마나 힘들었나 */}
                         <Section
@@ -508,19 +500,16 @@ const styles = StyleSheet.create({
      * 모서리는 `Section` 과 같은 값이라야 한다. 바깥이 더 각지면 빛의
      * 네 구석이 카드 밖으로 비어져 나오고, 더 둥글면 카드의 구석이 깎인다.
      */
-    heroCard: {
-        backgroundColor: darkTheme.ui01,
-        borderRadius: radius.base,
-        overflow: "hidden",
-    },
     // 면과 모서리는 자르는 바깥 틀이 갖는다. 안쪽이 또 바탕색을 가지면
     // 그 색이 빛을 덮어 카드가 다시 평평한 회색이 된다.
-    heroCardSurface: {
-        backgroundColor: "transparent",
-        borderRadius: 0,
-    },
+    /**
+     * 면을 깔지 않는다.
+     *
+     * `uiBackground` 를 깔고 있었는데, 화면 바닥에 깔린 빛(`PageBloom`)을
+     * 그 면이 통째로 덮어 아무것도 보이지 않았다. 바닥색은 화면이
+     * 들고 있으므로 스크롤은 제 면을 가질 까닭이 없다.
+     */
     content: {
-        backgroundColor: darkTheme.uiBackground,
         marginHorizontal: spacing[16],
         marginTop: spacing[20],
         gap: spacing[20],
