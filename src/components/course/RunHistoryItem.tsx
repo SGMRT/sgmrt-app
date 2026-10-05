@@ -1,142 +1,219 @@
-import { GhostIcon, ChevronIcon } from "@/assets/svgs/svgs";
-import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { GhostIcon } from "@/assets/svgs/svgs";
 import { Typography } from "@/src/components/ui";
-import { radius } from "@/src/design-system/tokens/radius";
+import { GlassEdge } from "@/src/design-system/atoms/GlassEdge";
+import { TimeOfDaySurface } from "@/src/design-system/atoms/TimeOfDaySurface";
 import { darkTheme } from "@/src/design-system/themes/dark";
+import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
-import { Divider } from "@/src/design-system/atoms/Divider";
+import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
+import { getTimeOfDay } from "@/src/utils/runUtils/index";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+
+/** 오른쪽에 서는 코스 그림 카드의 한 변. */
+const COURSE_CARD = 84;
 
 export interface RunHistoryItemProps {
     mode: "SOLO" | "GHOST";
     name: string;
     courseName: string | null;
+    /** 달린 시각. 카드에 깔리는 빛의 색을 정한다. */
+    startedAt: number;
+    /** 그날 달린 길의 그림. */
+    imageUrl: string | null;
     distance: number;
     duration: number;
     averagePace: number;
-    cadence: number;
     onShowHistory: () => void;
     isSelected: boolean;
 }
 
+/**
+ * 기록 한 줄.
+ *
+ * 이름이 맨 위에 혼자 선다. 한때 이름과 코스 이름이 한 줄에 나란히 있었는데,
+ * 그러면 "어느 러닝인가" 와 "어디를 달렸나" 가 같은 무게로 읽혀 목록을 훑을 때
+ * 둘을 한 번에 지나치게 된다. 먼저 읽을 것 하나를 위에 두고 나머지를 아래로
+ * 내리면 눈이 한 줄에 한 가지만 받는다.
+ *
+ * 카드에는 달린 시각의 빛이 깔린다. 결과 화면의 첫 카드와 같은 것이다.
+ * 목록을 훑을 때 글자를 읽기 전에 아침 기록과 저녁 기록이 갈린다.
+ *
+ * 오른쪽에는 그날 달린 길의 그림이 카드로 선다. 수치만 적힌 줄에서는
+ * 어느 러닝이 어느 러닝인지 숫자를 읽어야 알 수 있지만, 길의 모양은
+ * 한눈에 다르다.
+ */
 export const RunHistoryItem = ({
     mode,
     name,
     courseName,
+    startedAt,
+    imageUrl,
     distance,
     duration,
     averagePace,
-    cadence,
     onShowHistory,
     isSelected,
 }: RunHistoryItemProps) => {
     return (
-        <TouchableOpacity style={styles.itemContainer} onPress={onShowHistory}>
-            <View style={styles.body}>
-                <View style={styles.nameContainer}>
-                    {mode === "GHOST" && (
-                        <View style={styles.iconCompactContainer}>
-                            <GhostIcon
-                                width={13}
-                                height={8.13}
-                                color={darkTheme.primary}
-                            />
-                        </View>
-                    )}
-                    {/* 줄에서 가장 먼저 읽혀야 하는 것이다.
-                        subhead1(18)은 바로 아래 수치(body2, 16)와 2 밖에
-                        차이가 나지 않아, 이름과 수치가 같은 무게로 읽혔다.
-                        한 단계 올려 어느 러닝인지가 먼저 들어오게 한다. */}
-                    <Typography
-                        variant="headline"
-                        color={isSelected ? "white" : "gray20"}
-                        numberOfLines={1}
-                    >
-                        {name}
-                    </Typography>
+        <Pressable style={styles.card} onPress={onShowHistory}>
+            <TimeOfDaySurface timeOfDay={getTimeOfDay(startedAt)} />
+            <GlassEdge radius={radius.base} />
+
+            <View style={styles.row}>
+                <View style={styles.left}>
+                    <View style={styles.title}>
+                        {mode === "GHOST" && (
+                            <View style={styles.ghost}>
+                                <GhostIcon
+                                    width={13}
+                                    height={8.13}
+                                    color={darkTheme.primary}
+                                />
+                            </View>
+                        )}
+                        <Typography
+                            variant="headline"
+                            color={isSelected ? "white" : "gray20"}
+                            numberOfLines={1}
+                            style={styles.titleText}
+                        >
+                            {name}
+                        </Typography>
+                    </View>
+
                     {courseName && (
-                        <>
-                            <Divider />
-                            <Typography
-                                variant="caption1"
-                                color={isSelected ? "gray20" : "gray40"}
-                                numberOfLines={1}
-                                style={styles.courseName}
-                            >
-                                {courseName}
-                            </Typography>
-                        </>
+                        <Typography
+                            variant="caption1"
+                            color="gray50"
+                            numberOfLines={1}
+                        >
+                            {courseName}
+                        </Typography>
                     )}
+
+                    {/* 이름이 무엇을 달렸는지 말하고, 이 줄이 얼마나 달렸는지
+                        말한다. 이름 아래 설명을 먼저 두고 수치를 그 아래로
+                        내리는 것은, 수치가 이름을 거드는 것이지 이름과
+                        겨루는 것이 아니기 때문이다. */}
+                    <View style={styles.stats}>
+                        <Stat label="거리" value={`${distance.toFixed(2)}km`} />
+                        <Stat
+                            label="시간"
+                            value={getRunTime(
+                                duration,
+                                "HH:MM:SS_IF_HH_EXISTS"
+                            )}
+                        />
+                        <Stat
+                            label="페이스"
+                            value={getFormattedPace(averagePace)}
+                        />
+                    </View>
                 </View>
-                <View style={styles.content}>
-                    {[
-                        `${distance.toFixed(2)}km`,
-                        getRunTime(duration, "HH:MM:SS_IF_HH_EXISTS"),
-                        getFormattedPace(averagePace),
-                        `${cadence}spm`,
-                    ].map((text) => (
-                        <View key={text} style={styles.stat}>
-                            <Typography
-                                variant="body2"
-                                color={isSelected ? "gray20" : "gray40"}
-                                numberOfLines={1}
-                            >
-                                {text}
-                            </Typography>
-                        </View>
-                    ))}
-                </View>
+
+                {/* 길의 그림. 그림이 없는 기록도 있으므로 자리를 비워 두지
+                    않고 아예 세우지 않는다. 빈 네모가 서면 그림이 아직
+                    안 온 것인지 없는 것인지 알 수 없다. */}
+                {imageUrl ? (
+                    <View style={styles.courseCard}>
+                        <Image
+                            source={{ uri: imageUrl }}
+                            style={styles.courseImage}
+                            resizeMode="cover"
+                        />
+                    </View>
+                ) : null}
             </View>
-            <ChevronIcon
-                color={isSelected ? darkTheme.ui09 : darkTheme.ui07}
-                width={18}
-                height={18}
-            />
-        </TouchableOpacity>
+        </Pressable>
     );
 };
 
+/**
+ * 수치 한 칸.
+ *
+ * 이름이 위, 값이 아래다. 값을 먼저 읽고 그것이 무엇인지 되묻는 것보다,
+ * 무엇인지 알고 값을 받는 편이 훑을 때 빠르다.
+ */
+function Stat({ label, value }: { label: string; value: string }) {
+    return (
+        <View style={styles.stat}>
+            <Typography variant="caption1" color="gray50">
+                {label}
+            </Typography>
+            <Typography variant="statValueCompact" color="white">
+                {value}
+            </Typography>
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
-    itemContainer: {
+    card: {
+        backgroundColor: darkTheme.ui01,
+        borderRadius: radius.base,
+        overflow: "hidden",
+    },
+    row: {
         flexDirection: "row",
         alignItems: "center",
-        gap: spacing[8],
+        gap: spacing[16],
+        padding: spacing[16],
     },
-    // 꺾쇠는 줄 오른쪽 끝에 두고 나머지가 남은 폭을 다 쓴다.
-    // 예전에는 꺾쇠가 코스명 바로 뒤에 붙어 줄 가운데쯤에 떠 있었다.
-    // 그러면 "이 코스를 연다" 로 읽히는데 실제로 열리는 것은 이 기록이다.
-    body: {
+    left: {
         flex: 1,
-        gap: 2,
+        gap: spacing[4],
     },
-    nameContainer: {
+    title: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: spacing[6],
     },
-    iconCompactContainer: {
-        width: 22,
-        height: 22,
-        borderRadius: radius.sm,
-        backgroundColor: "rgba(226, 255, 0, 0.2)",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    content: {
-        flexDirection: "row",
-        alignItems: "center",
-    },
-    // 수치를 같은 폭의 칸에 담아 목록을 세로로 훑을 때 줄이 맞게 한다.
-    //
-    // 예전에는 왼쪽에 몰려 있고 오른쪽 3분의 1 이 비어 있었다.
-    // 값 사이의 구분선은 뺐다. 칸이 갈라 주므로 선이 값에서 떨어져
-    // 칸 경계에 뜨기만 한다.
-    stat: {
-        flex: 1,
-    },
-    // 제목과 꺾쇠 사이에 끼어 있었다. 꺾쇠가 오른쪽으로 가면서 생긴 자리를
-    // 다 쓰되, 제목이 길면 코스명이 먼저 줄어들게 한다.
-    courseName: {
+    // 이름이 길어도 고스트 표시를 줄 밖으로 밀어내지 않는다
+    titleText: {
         flexShrink: 1,
+    },
+    ghost: {
+        width: 20,
+        height: 20,
+        borderRadius: radius.sm,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: darkTheme.primaryO,
+    },
+    // 수치는 이름과 설명보다 한 칸 더 떨어진다. 성격이 다른 묶음이다
+    stats: {
+        flexDirection: "row",
+        gap: spacing[16],
+        marginTop: spacing[8],
+    },
+    stat: {
+        gap: spacing[2],
+    },
+    /**
+     * 길의 그림이 담기는 카드.
+     *
+     * 모서리는 바깥 카드(`base`, 12)보다 한 단계 작은 `md`(8)다.
+     * 같은 값으로 두면 안쪽 카드가 바깥 카드의 모서리에 눌려 보인다.
+     */
+    courseCard: {
+        width: COURSE_CARD,
+        height: COURSE_CARD,
+        borderRadius: radius.md,
+        overflow: "hidden",
+        backgroundColor: darkTheme.ui03,
+    },
+    /**
+     * 그림에는 아주 옅은 흰 테두리를 두른다.
+     *
+     * 어두운 그림이 어두운 카드 위에 놓이면 어디까지가 그림인지 사라진다.
+     * 회색이 아니라 흰색을 쓰는 것은, 회색은 아래 깔린 면의 색을 받아
+     * 그림 가장자리의 때처럼 보이기 때문이다.
+     */
+    courseImage: {
+        width: "100%",
+        height: "100%",
+        borderWidth: 1,
+        borderColor: "rgba(255, 255, 255, 0.10)",
+        borderRadius: radius.md,
     },
 });

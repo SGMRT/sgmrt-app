@@ -201,10 +201,11 @@ export const HistoryWithFilter = ({
                                             ? history.courseInfo?.name ?? null
                                             : getDate(history.startedAt)
                                     }
+                                    startedAt={history.startedAt}
+                                    imageUrl={history.screenShotUrl ?? null}
                                     distance={history.recordInfo.distance}
                                     duration={history.recordInfo.duration}
                                     averagePace={history.recordInfo.averagePace}
-                                    cadence={history.recordInfo.cadence}
                                     onShowHistory={() => {
                                         router.push(
                                             `/stats/result/${
