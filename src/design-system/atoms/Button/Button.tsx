@@ -66,7 +66,7 @@ export type ButtonTheme =
  * 크기별 치수. 높이와 모서리는 피그마 실측값이다.
  * 간격과 모서리는 4px 단위 규칙을 따르므로 계산하지 않고 토큰에서 직접 고른다.
  */
-const SIZE: Record<
+export const SIZE: Record<
     ButtonSize,
     {
         height: number;

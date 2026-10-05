@@ -38,6 +38,24 @@ export type TypographyColor =
     | "primary"
     | "red";
 
+/**
+ * 글자색 이름을 실제 색으로 바꾼 표.
+ *
+ * 글자 옆에 서는 아이콘은 글자와 같은 색이어야 한 덩어리로 읽힌다.
+ * 아이콘은 Text 가 아니라 스타일을 물려받지 못하므로,
+ * 같은 이름으로 같은 색을 꺼내 쓸 수 있게 내보낸다.
+ */
+export const typographyColors: Record<TypographyColor, string> = {
+    black: darkTheme.uiBackground,
+    gray80: darkTheme.ui02,
+    gray60: darkTheme.ui04,
+    gray40: darkTheme.ui07,
+    gray20: darkTheme.ui09,
+    white: core.white,
+    primary: darkTheme.primary,
+    red: darkTheme.secondary,
+};
+
 export function Typography({
     children,
     style,

@@ -67,6 +67,7 @@ export { default as ButtonWithMap } from "./buttons/ButtonWithMap"
 export { FilterButton, ButtonWithIcon } from "./buttons/FilterButton"
 export { default as RadioButton } from "./buttons/RadioButton"
 export { default as ScrollButton } from "./buttons/ScrollButton"
+export { useScrollTopButton } from "./buttons/useScrollTopButton"
 export { default as ShareButton } from "./buttons/ShareButton"
 export { ShuffleButton } from "./buttons/ShuffleButton"
 export { default as SlideToAction } from "./buttons/SlideToAction"
@@ -76,7 +77,7 @@ export { default as SlideToDualAction } from "./buttons/SlideToDualAction"
 // Inputs
 // ============================================
 export { DualFilter } from "./inputs/DualFilter"
-export { FilterBar } from "./inputs/FilterBar"
+export { FilterBar, FilterRow } from "./inputs/FilterBar"
 
 // ============================================
 // Layout
@@ -112,6 +113,7 @@ export { TextWithSub } from "./display/TextWithSub"
 export { default as TextWithUnit } from "./display/TextWithUnit"
 export type { TextWithUnitProps } from "./display/TextWithUnit"
 export { Typography } from "./display/Typography"
+export { HintIcon } from "./display/HintIcon"
 export type { TypographyColor } from "./display/Typography"
 export { UserCount } from "./display/UserCount"
 

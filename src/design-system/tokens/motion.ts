@@ -18,6 +18,13 @@ import { Easing } from "react-native-reanimated";
  */
 export const easing = {
     out: Easing.bezier(0.23, 1, 0.32, 1),
+    /**
+     * 화면 안에서 자리를 옮기는 것.
+     *
+     * 나가고 들어오는 것은 ease-out 이지만, 있던 것이 다른 자리로 옮겨 갈 때는
+     * 떠날 때와 닿을 때 모두 느려야 어디에서 어디로 갔는지 눈이 따라간다.
+     */
+    inOut: Easing.bezier(0.77, 0, 0.175, 1),
 } as const;
 
 /** 밀리초 단위 지속 시간 */
