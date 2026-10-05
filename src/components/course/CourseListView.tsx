@@ -15,6 +15,8 @@ import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { floatingGap } from "@/src/design-system/tokens/floating";
 import { Divider } from "@/src/design-system/atoms/Divider";
+import { core } from "@/src/design-system/tokens/colors";
+import { LinearGradient } from "expo-linear-gradient";
 import { Tabs } from "@/src/design-system/molecules/Tabs";
 import { useAuthStore } from "@/src/store/authState";
 
@@ -172,13 +174,18 @@ const CourseListView = ({
                     title={filter === "near" ? "가까운 순" : "인기 순"}
                 />
             </FilterRow>
-            <Section containerStyle={styles.listCard} style={styles.listFill}>
-                <FlatList
+            {/* 코스 카드가 시트 면에 바로 놓인다.
+                예전에는 회색 카드가 목록을 감싸고 그 안에 코스 카드가 또
+                들어 있었다. 코스 카드가 글자 몇 줄짜리 줄이던 때는 그 틀이
+                줄들을 한 묶음으로 보이게 했지만, 카드가 제 그림을 갖게 되면서
+                카드 안에 카드가 되어 어느 것이 고를 대상인지 흐려졌다.
+                틀을 걷으면 좌우로 40 이 돌아와 그림도 그만큼 커진다. */}
+            <FlatList
                     style={styles.listFill}
                     // 줄 사이 간격은 목록이 갖는다. 항목이 제 아래 여백으로
                     // 가지면 마지막 줄만 따로 0 으로 깎아야 하고,
                     // 섹션이 주는 간격과 겹쳐 두 배가 되는 자리가 생긴다.
-                    contentContainerStyle={{ gap: sectionPadding }}
+                    contentContainerStyle={styles.listContent}
                     data={shownCourses}
                     ListEmptyComponent={
                         <EmptyListView
@@ -203,7 +210,6 @@ const CourseListView = ({
                     )}
                     showsVerticalScrollIndicator={false}
                 />
-            </Section>
             <BottomModal
                 bottomSheetRef={sortSheetRef}
                 bottomInset={tabBarHeight + floatingGap}
@@ -224,6 +230,17 @@ const CourseListView = ({
     );
 };
 
+/**
+ * 코스 한 장.
+ *
+ * 썸네일이 카드를 꽉 채우고 글자가 그 위에 얹힌다. 예전에는 120 짜리
+ * 그림이 왼쪽에 있고 오른쪽에 글자가 섰는데, 코스를 고르는 일은 생김새를
+ * 보고 고르는 일이라 그림이 작으면 고를 수가 없었다. 120 안에서는 어떤
+ * 코스는 네모고 어떤 코스는 길쭉하다는 것 말고는 읽히는 것이 없다.
+ *
+ * 그림을 키우면 글자를 놓을 자리가 없어진다. 그래서 글자를 그림 위로
+ * 올리고, 글자가 앉는 아래쪽에만 어둠을 깔아 읽히게 한다.
+ */
 export const CourseGalleryItem = ({
     courseName,
     distance,
@@ -251,61 +268,61 @@ export const CourseGalleryItem = ({
 }) => {
     return (
         <Pressable style={styles.galleryItem} onPress={onClickCourse}>
-            {/* 코스 이미지 */}
-            <View style={styles.imageContainer}>
-                {showLogo && <GhostLabel style={styles.ghostLabel} />}
-                <Image
-                    source={imageUrl ? { uri: imageUrl } : DefaultLogo}
-                    style={styles.image}
-                />
+            <Image
+                source={imageUrl ? { uri: imageUrl } : DefaultLogo}
+                style={StyleSheet.absoluteFill}
+                resizeMode="cover"
+            />
+
+            {/* 글자가 앉는 아래쪽에만 어둠을 깐다.
+                카드 전체를 고르게 어둡게 하면 그림을 키운 뜻이 사라지고,
+                어둠이 없으면 밝은 지도 위에서 흰 글자가 사라진다.
+                위쪽 45% 는 건드리지 않아 코스의 모양이 그대로 보인다. */}
+            <LinearGradient
+                colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.55)", "rgba(0,0,0,0.85)"]}
+                locations={[0.45, 0.75, 1]}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+            />
+
+            {/* 고른 코스는 테두리로 나타낸다.
+                글자 색으로만 나타내던 때는 그림이 커지면서 글자가 카드의
+                한구석이 되어, 어느 것을 골랐는지 한눈에 들어오지 않았다. */}
+            {isSelected && (
+                <View style={styles.selectedRing} pointerEvents="none" />
+            )}
+
+            {/* 위쪽 줄. 왼쪽은 고스티 보유 표시, 오른쪽은 지금 할 수 있는 일. */}
+            <View style={styles.topRow}>
+                {showLogo ? <GhostLabel /> : <View />}
+                {isDeleteMode && onCheck ? (
+                    <Control type="checkFill" status={isChecked} onChange={onCheck} />
+                ) : (
+                    <ChevronIcon color={core.white} />
+                )}
             </View>
-            {/* 코스 정보 */}
-            <View style={styles.contentContainer}>
-                {/* 코스 이름 */}
-                <View style={styles.contentHeader}>
-                    <Typography
-                        variant="subhead1"
-                        color={isSelected ? "white" : "gray20"}
-                        style={styles.contentTitle}
-                    >
-                        {courseName}
+
+            {/* 아래쪽 글자. 이름이 가장 크고 그 아래로 잰 값이 한 줄에 선다. */}
+            <View style={styles.caption}>
+                <Typography
+                    variant="subhead1"
+                    color="white"
+                    numberOfLines={2}
+                    style={styles.captionTitle}
+                >
+                    {courseName}
+                </Typography>
+                <View style={styles.captionMeta}>
+                    <Typography variant="body3" color="gray20">
+                        {distance.toFixed(2)}km
                     </Typography>
-                    {isDeleteMode && onCheck ? (
-                        <Control
-                            type="checkFill"
-                            status={isChecked}
-                            onChange={onCheck}
-                        />
-                    ) : (
-                        <ChevronIcon color={darkTheme.ui07} />
-                    )}
+                    <Divider />
+                    <Typography variant="body3" color="gray20">
+                        고도 {elevation}m
+                    </Typography>
+                    <Divider />
+                    <UserCount userCount={userCount} />
                 </View>
-                {/* 코스 거리, 고도 */}
-                <View>
-                    {/* 코스 거리 */}
-                    <View style={styles.distanceContainer}>
-                        <Typography variant="body1" color="gray40">
-                            거리
-                        </Typography>
-                        <Divider />
-                        <Typography variant="body1" color="gray40">
-                            {distance.toFixed(2)}
-                            km
-                        </Typography>
-                    </View>
-                    {/* 코스 고도 */}
-                    <View style={styles.elevationContainer}>
-                        <Typography variant="body1" color="gray40">
-                            고도
-                        </Typography>
-                        <Divider />
-                        <Typography variant="body1" color="gray40">
-                            {elevation}m
-                        </Typography>
-                    </View>
-                </View>
-                {/* 유저 수 */}
-                <UserCount userCount={userCount} />
             </View>
         </Pressable>
     );
@@ -347,82 +364,67 @@ const styles = StyleSheet.create({
      * 바깥에서 안으로 `flex: 1` 을 이어 줘야 자리가 전해진다.
      */
     /**
-     * 카드가 제 내용만큼만 선다.
+     * 목록이 남는 자리에 맞춰 줄어든다.
      *
-     * `flex: 1` 이던 때는 코스가 한 줄뿐이어도 카드가 시트 바닥까지 늘어나,
-     * 줄 하나 아래로 빈 면이 길게 남았다. 카드는 담은 것의 테두리이므로
-     * 담은 것이 적으면 작아야 한다.
-     *
-     * 대신 `flexShrink` 를 둔다. 늘지는 않되, 목록이 시트보다 길면 남는
-     * 자리까지만 쓰고 그 안에서 스크롤한다. 줄이지 않으면 긴 목록이
-     * 시트 밖으로 넘쳐 다시 탭 바 밑으로 들어간다.
+     * 늘지는 않되, 코스가 시트보다 많으면 남는 자리까지만 쓰고 그 안에서
+     * 스크롤한다. 줄이지 않으면 긴 목록이 시트 밖으로 넘쳐 탭 바 밑으로
+     * 들어간다.
      */
-    listCard: {
-        marginHorizontal: screenGutter,
-        flexShrink: 1,
-    },
     listFill: {
         flexShrink: 1,
     },
-    galleryItem: {
-        flexDirection: "row",
+    listContent: {
         gap: sectionPadding,
-        // 그림과 글자 덩어리의 가운데를 맞춘다.
-        // 글자가 네 줄이라 그림(120)보다 높아, 위를 맞추면 그림 아래만 빈다.
-        alignItems: "center",
-    },
-    imageContainer: {
-        backgroundColor: darkTheme.ui03,
-        width: 120,
-        height: 120,
-        borderRadius: radius.base,
-        alignItems: "center",
-        justifyContent: "center",
-        position: "relative",
-    },
-    image: {
-        width: 120,
-        height: 120,
-        borderRadius: radius.base,
-    },
-    contentContainer: {
-        gap: spacing[4],
-        flex: 1,
-    },
-    contentHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: spacing[8],
+        marginHorizontal: screenGutter,
     },
     /**
-     * 이름이 자리를 양보한다.
+     * 카드 한 장.
      *
-     * 예전에는 줄지 않아, 이름이 길면 제가 쓸 만큼 늘어나 화살표를
-     * 줄 밖으로 밀어냈다. 폭이 넉넉할 때는 드러나지 않다가
-     * 시트가 떠 있는 카드가 되어 32 좁아지자 화살표가 사라졌다.
-     *
-     * 화살표는 "눌러서 들어간다"는 뜻이라 어떤 폭에서도 남아야 한다.
-     * 줄어드는 쪽은 이름이다.
+     * 16:10 이다. 정사각에 가까우면 가로로 긴 코스가 좌우로 남고,
+     * 더 납작하면 둥근 코스가 위아래로 잘린다. 지도에서 흔한 코스 모양이
+     * 가로로 조금 긴 쪽이라 거기에 맞춘다.
      */
-    contentTitle: {
-        flex: 1,
+    galleryItem: {
+        width: "100%",
+        aspectRatio: 16 / 10,
+        borderRadius: radius.base,
+        overflow: "hidden",
+        backgroundColor: darkTheme.ui03,
+        justifyContent: "space-between",
     },
-    distanceContainer: {
+    /**
+     * 고른 코스의 테두리.
+     *
+     * 안쪽에 그린다. 바깥에 두면 카드가 2 커져 목록의 줄이 그 줄만
+     * 어긋나고, 안쪽이면 그림의 가장자리를 1 가릴 뿐이다.
+     */
+    selectedRing: {
+        ...StyleSheet.absoluteFillObject,
+        borderRadius: radius.base,
+        borderWidth: 2,
+        borderColor: darkTheme.primary,
+    },
+    topRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        padding: spacing[12],
+    },
+    caption: {
+        padding: spacing[16],
+        gap: spacing[4],
+    },
+    // 이름이 길면 두 줄까지 간다. 세 줄이면 그림이 글자에 묻힌다.
+    captionTitle: {
+        // 그림 위의 글자는 제 그림자를 가져야 밝은 자리에서도 읽힌다
+        textShadowColor: "rgba(0, 0, 0, 0.5)",
+        textShadowOffset: { width: 0, height: 1 },
+        textShadowRadius: 3,
+    },
+    captionMeta: {
         flexDirection: "row",
         alignItems: "center",
         gap: spacing[8],
-    },
-    elevationContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing[8],
-    },
-    ghostLabel: {
-        position: "absolute",
-        top: spacing[4],
-        left: spacing[4],
-        zIndex: 1,
     },
 });
 

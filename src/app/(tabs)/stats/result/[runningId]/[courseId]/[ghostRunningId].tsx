@@ -7,7 +7,7 @@ import {
     RunComperisonResponse,
 } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
-import StyledChart, { ChartEmpty } from "@/src/components/chart/StyledChart";
+import StyledChart, { ChartEmptyMessage } from "@/src/components/chart/StyledChart";
 import { hasAltitude } from "@/src/components/chart/hasAltitude";
 import { hasBpm } from "@/src/components/chart/hasBpm";
 import ResultCourseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
@@ -17,17 +17,19 @@ import { ShareVariant } from "@/src/components/share/types";
 import { Header, LoadingLayer, ScrollButton, Section, StatGrid, useTabBarHeight, TabBar, Typography, showToast, useScrollTopButton } from "@/src/components/ui";
 import BottomAgreementButton, { BOTTOM_ACTION_HEIGHT } from "@/src/components/sign/BottomAgreementButton";
 import { SplitSection } from "@/src/features/result/components/SplitSection";
+import { ChartCard } from "@/src/features/result/components/ChartCard";
 import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { TimeOfDaySurface } from "@/src/design-system/atoms/TimeOfDaySurface";
+import { GlassEdge } from "@/src/design-system/atoms/GlassEdge";
 import ReplayRecoder from "@/src/features/replay/ReplayRecoder";
 import CourseRegisterModal from "@/src/features/result/components/CourseRegisterModal";
 import GhostComparisonSection from "@/src/features/result/components/GhostComparisonSection";
 import { useResultShare } from "@/src/features/result/hooks/useResultShare";
 import { useResultStats } from "@/src/features/result/hooks/useResultStats";
-import { getDate, getTimeOfDay } from "@/src/utils/runUtils/index";
+import { getDate, getFormattedPace, getTimeOfDay } from "@/src/utils/runUtils/index";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useQuery } from "@tanstack/react-query";
@@ -198,10 +200,10 @@ export default function Result() {
                         scrollEventThrottle={scrollTop.scrollEventThrottle}
                         // 탭 바가 설 때는 내용이 그 밑으로 흘러가되
                         // 끝까지 읽을 수 있도록 그만큼 아래를 더 갖는다
-                        contentContainerStyle={[
-                            styles.content,
-                            isTabBar && { paddingBottom: tabBarHeight },
-                        ]}
+                        contentContainerStyle={styles.content}
+                        // 내용은 탭 바 위에서 끝난다. 안쪽 여백으로 두면
+                        // 내용이 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
+                        style={isTabBar ? { marginBottom: tabBarHeight } : undefined}
                         keyboardShouldPersistTaps="handled"
                         onScrollEndDrag={() => {
                             if (!resultTrackRef.current.viewScroll) {
@@ -259,6 +261,11 @@ export default function Result() {
                             <TimeOfDaySurface
                                 timeOfDay={getTimeOfDay(runData.startedAt)}
                             />
+                            {/* 가장자리의 빛은 시간대의 빛 **위에** 얹힌다.
+                                선만 그리는 겹이라 아래에 깔린 빛을 지우지
+                                않는다. 안쪽을 다시 칠해 선을 남기던 때는
+                                그 칠이 시간대의 빛을 통째로 덮었다. */}
+                            <GlassEdge radius={radius.base} />
                             <Section containerStyle={styles.heroCardSurface}>
                                 <View style={styles.heroDistance}>
                                     <Typography variant="hero" color="white">
@@ -285,6 +292,7 @@ export default function Result() {
                             title="운동 강도"
                             titleColor="white"
                             titleVariant="sectionhead"
+                            glassEdge
                         >
                             <StatGrid stats={intensityStats} />
                         </Section>
@@ -295,6 +303,7 @@ export default function Result() {
                             title="고도"
                             titleColor="white"
                             titleVariant="sectionhead"
+                            glassEdge
                         >
                             <StatGrid stats={terrainStats} columns={2} />
                         </Section>
@@ -338,47 +347,71 @@ export default function Result() {
                             점을 짚으면 위 지도의 표시가 따라 움직인다.
                             셋이 같은 손잡이(`onChartPoint`)를 쓰므로
                             어느 그래프를 짚든 지도는 같은 자리를 가리킨다. */}
-                        <StyledChart
-                            label="페이스"
-                            data={runData.telemetries}
-                            xKey="dist"
-                            yKeys={["pace"]}
-                            invertYAxis
-                            showToolTip
-                            onPointChange={onChartPoint}
-                        />
-
-                        {hasAltitude(runData.telemetries) ? (
+                        <ChartCard
+                            title="페이스"
+                            summary={getFormattedPace(
+                                runData.recordInfo.averagePace
+                            )}
+                        >
                             <StyledChart
-                                label="고도"
+                                label="페이스"
+                                showLabel={false}
                                 data={runData.telemetries}
                                 xKey="dist"
-                                yKeys={["alt"]}
+                                yKeys={["pace"]}
+                                invertYAxis
                                 showToolTip
                                 onPointChange={onChartPoint}
                             />
-                        ) : (
-                            <ChartEmpty
-                                label="고도"
-                                message="고도가 기록되지 않았어요"
-                            />
-                        )}
+                        </ChartCard>
 
-                        {hasBpm(runData.telemetries) ? (
-                            <StyledChart
-                                label="심박수"
-                                data={runData.telemetries}
-                                xKey="dist"
-                                yKeys={["bpm"]}
-                                showToolTip
-                                onPointChange={onChartPoint}
-                            />
-                        ) : (
-                            <ChartEmpty
-                                label="심박수"
-                                message="심박수가 기록되지 않았어요"
-                            />
-                        )}
+                        <ChartCard
+                            title="고도"
+                            summary={
+                                hasAltitude(runData.telemetries)
+                                    ? `${Math.round(
+                                          runData.recordInfo.elevationAverage
+                                      )}m`
+                                    : undefined
+                            }
+                        >
+                            {hasAltitude(runData.telemetries) ? (
+                                <StyledChart
+                                    label="고도"
+                                    showLabel={false}
+                                    data={runData.telemetries}
+                                    xKey="dist"
+                                    yKeys={["alt"]}
+                                    showToolTip
+                                    onPointChange={onChartPoint}
+                                />
+                            ) : (
+                                <ChartEmptyMessage message="고도가 기록되지 않았어요" />
+                            )}
+                        </ChartCard>
+
+                        <ChartCard
+                            title="심박수"
+                            summary={
+                                hasBpm(runData.telemetries)
+                                    ? `${runData.recordInfo.bpm}bpm`
+                                    : undefined
+                            }
+                        >
+                            {hasBpm(runData.telemetries) ? (
+                                <StyledChart
+                                    label="심박수"
+                                    showLabel={false}
+                                    data={runData.telemetries}
+                                    xKey="dist"
+                                    yKeys={["bpm"]}
+                                    showToolTip
+                                    onPointChange={onChartPoint}
+                                />
+                            ) : (
+                                <ChartEmptyMessage message="심박수가 기록되지 않았어요" />
+                            )}
+                        </ChartCard>
 
                         {runningMode === "GHOST" && comparison && (
                             <GhostComparisonSection comparison={comparison} />

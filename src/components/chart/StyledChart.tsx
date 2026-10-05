@@ -251,20 +251,37 @@ const styles = StyleSheet.create({
  * 이름표와 판은 차트와 같은 것을 쓴다. 값이 있을 때와 없을 때
  * 카드의 면과 모서리가 달라지지 않아야 같은 자리로 읽힌다.
  */
-export function ChartEmpty({
-    label,
+/**
+ * 그릴 값이 없을 때 그래프 자리에 적는 까닭.
+ *
+ * 이름표는 더 이상 여기서 달지 않는다. 그래프가 카드(`ChartCard`) 안으로
+ * 들어가면서 이름은 카드의 제목이 됐고, 여기 남는 것은 "왜 비었는가" 한
+ * 줄뿐이다. 자리를 비워 두기만 하면 고장 난 것으로 읽힌다.
+ */
+export function ChartEmptyMessage({
     message,
+    label,
 }: {
-    label: string;
     message: string;
+    /**
+     * 꼬리표. 카드 안에 그래프 말고 다른 것도 들어 있을 때만 단다.
+     *
+     * 그래프 하나만 담는 카드(`ChartCard`)에서는 카드의 제목이 이미 그
+     * 이름을 말하고 있어, 꼬리표를 또 달면 같은 말이 두 번 적힌다.
+     * 코스 상세의 "코스 정보" 카드처럼 여러 가지가 한 카드에 들어 있는
+     * 자리에서는 이 그래프가 무엇인지 따로 밝혀야 한다.
+     */
+    label?: string;
 }) {
     return (
         <View>
-            <View style={styles.labelTab}>
-                <Typography variant="body3" color="gray20">
-                    {label}
-                </Typography>
-            </View>
+            {label && (
+                <View style={styles.labelTab}>
+                    <Typography variant="body3" color="gray20">
+                        {label}
+                    </Typography>
+                </View>
+            )}
             <View style={[styles.container, styles.emptyContainer]}>
                 <Typography variant="body3" color="gray40">
                     {message}

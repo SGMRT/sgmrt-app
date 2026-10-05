@@ -17,6 +17,7 @@ import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { sectionPadding } from "@/src/design-system/tokens/layout";
 import { Divider } from "@/src/design-system/atoms/Divider";
+import { GlassEdge } from "@/src/design-system/atoms/GlassEdge";
 import {
     duration as motionDuration,
     easing,
@@ -47,6 +48,14 @@ interface SectionProps {
      * 목록 밖에서, 높이가 실제로 바뀌는 자리에만 켠다.
      */
     animateHeight?: boolean;
+    /**
+     * 가장자리에 빛이 흐르는 1px 선을 두른다.
+     *
+     * 기본값은 꺼짐이다. 카드가 여럿 쌓인 화면에서 모두 켜면 선이 줄줄이
+     * 늘어서 카드보다 테두리가 먼저 눈에 들어온다. 한 화면에서 카드가
+     * 같은 격으로 나란히 설 때, 그 묶음에만 켠다.
+     */
+    glassEdge?: boolean;
 }
 
 export default function Section({
@@ -62,6 +71,7 @@ export default function Section({
     onPress,
     centerTitle = false,
     animateHeight = false,
+    glassEdge = false,
 }: SectionProps) {
     const reduceMotion = useReducedMotion();
 
@@ -76,6 +86,8 @@ export default function Section({
             }
             style={[styles.container, title ? styles.titled : null, containerStyle]}
         >
+            {/* 가장자리의 빛. 선만 그리므로 뒤에 깔린 것을 지우지 않는다. */}
+            {glassEdge && <GlassEdge radius={radius.base} />}
             {title && (
                 <View style={styles.titleContainer}>
                     <View style={styles.title}>
@@ -133,6 +145,7 @@ const styles = StyleSheet.create({
         gap: spacing[24],
         borderRadius: radius.base,
     },
+
     /**
      * 제목이 있을 때만 위쪽을 깎는다.
      *

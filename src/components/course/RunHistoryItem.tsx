@@ -43,8 +43,12 @@ export const RunHistoryItem = ({
                             />
                         </View>
                     )}
+                    {/* 줄에서 가장 먼저 읽혀야 하는 것이다.
+                        subhead1(18)은 바로 아래 수치(body2, 16)와 2 밖에
+                        차이가 나지 않아, 이름과 수치가 같은 무게로 읽혔다.
+                        한 단계 올려 어느 러닝인지가 먼저 들어오게 한다. */}
                     <Typography
-                        variant="subhead1"
+                        variant="headline"
                         color={isSelected ? "white" : "gray20"}
                         numberOfLines={1}
                     >

@@ -40,7 +40,12 @@ export const SplitSection = ({ telemetries }: SplitSectionProps) => {
     const hasBpm = splits.some((s) => s.bpm !== null);
 
     return (
-        <Section title="구간 기록" titleColor="white" titleVariant="sectionhead">
+        <Section
+            title="구간 기록"
+            titleColor="white"
+            titleVariant="sectionhead"
+            glassEdge
+        >
             <View>
                 <View style={styles.row}>
                     <Typography variant="body2" color="gray40" style={styles.km}>

@@ -1,7 +1,7 @@
 import { ChevronIcon } from "@/assets/svgs/svgs";
 import { getCourse, getRunsByCourse } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
-import StyledChart, { ChartEmpty } from "@/src/components/chart/StyledChart";
+import StyledChart, { ChartEmptyMessage } from "@/src/components/chart/StyledChart";
 import { hasAltitude } from "@/src/components/chart/hasAltitude";
 import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhostRow";
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
@@ -125,10 +125,10 @@ export default function Result() {
                         ref={scrollViewRef}
                         onScroll={scrollTop.onScroll}
                         scrollEventThrottle={scrollTop.scrollEventThrottle}
-                        contentContainerStyle={[
-                            styles.content,
-                            { paddingBottom: tabBarHeight },
-                        ]}
+                        contentContainerStyle={styles.content}
+                        // 내용은 탭 바 위에서 끝난다. 안쪽 여백으로 두면
+                        // 내용이 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
+                        style={{ marginBottom: tabBarHeight }}
                         keyboardShouldPersistTaps="handled"
                     >
                         {/* 제목 파트 */}
@@ -216,7 +216,7 @@ export default function Result() {
                                     expandable
                                 />
                             ) : (
-                                <ChartEmpty
+                                <ChartEmptyMessage
                                     label="고도"
                                     message="고도가 기록되지 않았어요"
                                 />
