@@ -2,6 +2,9 @@ import { ChevronIcon, CloseIcon, FlagIcon } from "@/assets/svgs/svgs";
 import { ProgressRing, Typography } from "@/src/components/ui";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import {
+    floatingGlassBlur,
+    floatingGlassSurface,
+    floatingRim,
     floatingShadow,
 } from "@/src/design-system/tokens/floating";
 import {
@@ -18,6 +21,7 @@ import {
     useWindowDimensions,
     View,
 } from "react-native";
+import { BlurView } from "expo-blur";
 import Animated, {
     interpolate,
     useAnimatedStyle,
@@ -198,7 +202,11 @@ export function WeeklyGoalCard({
                             }킬로미터를 달렸습니다. 목표 바꾸기`
                 }
             >
-                <View style={styles.card}>
+                <BlurView
+                    intensity={floatingGlassBlur}
+                    tint="dark"
+                    style={styles.card}
+                >
 
                     {/* 접혔을 때 보이는 것. 접힌 네모 한가운데에 선다.
                         펼쳐지는 동안에도 왼쪽 위 그 자리에 머물러 있어,
@@ -328,7 +336,7 @@ export function WeeklyGoalCard({
                             )}
                         </View>
                     </View>
-                </View>
+                </BlurView>
             </Pressable>
         </Animated.View>
     );
@@ -355,14 +363,11 @@ const styles = StyleSheet.create({
         ...StyleSheet.absoluteFillObject,
         borderRadius: radius.base,
         overflow: "hidden",
-        /**
-         * 비치지 않는 면이다.
-         *
-         * 지도 위에 떠 있지만 유리로 두지 않는다. 지도는 뒤에 무엇이
-         * 지나갈지 알 수 없어, 비치는 면 위에서는 숫자의 대비가 자리마다
-         * 달라진다. 이 카드는 읽히는 것이 일이므로 바닥을 붙박는다.
-         */
-        backgroundColor: darkTheme.ui01,
+        /** 반투명 유리 면. 탭 바·셔플 버튼과 같은 흐림과 바탕색을 쓴다 */
+        backgroundColor: floatingGlassSurface,
+        /** 탭 바·셔플 버튼과 같은 얇은 테두리로 면의 끝을 잡는다 */
+        borderWidth: 1,
+        borderColor: floatingRim,
     },
     /**
      * 접힌 네모 한가운데.
