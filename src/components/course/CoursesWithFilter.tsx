@@ -1,4 +1,5 @@
 import { deleteCourses } from "@/src/apis";
+import { ALL_TIME_START } from "@/src/components/ui/inputs/FilterBar";
 import { UserCourseInfo } from "@/src/apis/types/course";
 import {
     BottomModal,
@@ -26,7 +27,6 @@ import { CourseGalleryItem } from "./CourseListView";
 import { screenGutter, sectionGap, sectionPadding } from "@/src/design-system/tokens/layout";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
-import { floatingGap } from "@/src/design-system/tokens/floating";
 import { Divider } from "@/src/design-system/atoms/Divider";
 
 type CoursesWithFilterProps = {
@@ -83,9 +83,7 @@ export const CoursesWithFilter = ({
         startDate: Date;
         endDate: Date;
     }>({
-        startDate: startOfDay(
-            new Date(new Date().setDate(new Date().getDate() - 30)),
-        ),
+        startDate: ALL_TIME_START,
         endDate: endOfDay(new Date()),
     });
     const [bottomSheetType, setBottomSheetType] = useState<
@@ -256,12 +254,12 @@ export const CoursesWithFilter = ({
                 isLoading={isDeleting}
             />
             <FlashList
-                // 목록은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 줄이
-                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
-                style={{
-                    paddingHorizontal: screenGutter,
-                    marginBottom: tabBarHeight,
-                }}
+                /* 목록은 알약 밑으로 흘러가고, 마지막 줄까지 읽을 수 있도록
+                   스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                   바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로 깔린다.
+                   까닭은 `useTabBarHeight` 에 적어 두었다. */
+                style={{ paddingHorizontal: screenGutter }}
+                contentContainerStyle={{ paddingBottom: tabBarHeight }}
                 data={displayData.data}
                 ListEmptyComponent={
                     <Section>
@@ -340,7 +338,7 @@ export const CoursesWithFilter = ({
                 onEndReached={hasNextPage ? fetchNextPage : undefined}
                 onEndReachedThreshold={0.5}
             />
-            <BottomModal bottomSheetRef={bottomSheetRef} bottomInset={tabBarHeight + floatingGap}>
+            <BottomModal bottomSheetRef={bottomSheetRef}>
                 {bottomSheetType === "date" && (
                     <GoRunCalendar
                         period={searchPeriod}

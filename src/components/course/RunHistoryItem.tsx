@@ -1,16 +1,13 @@
 import { GhostIcon } from "@/assets/svgs/svgs";
 import { Typography } from "@/src/components/ui";
-import { GlassEdge } from "@/src/design-system/atoms/GlassEdge";
-import { TimeOfDaySurface } from "@/src/design-system/atoms/TimeOfDaySurface";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { radius } from "@/src/design-system/tokens/radius";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
-import { getTimeOfDay } from "@/src/utils/runUtils/index";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
 /** 오른쪽에 서는 코스 그림 카드의 한 변. */
-const COURSE_CARD = 84;
+const COURSE_CARD = 108;
 
 export interface RunHistoryItemProps {
     mode: "SOLO" | "GHOST";
@@ -56,8 +53,6 @@ export const RunHistoryItem = ({
 }: RunHistoryItemProps) => {
     return (
         <Pressable style={styles.card} onPress={onShowHistory}>
-            <TimeOfDaySurface timeOfDay={getTimeOfDay(startedAt)} />
-            <GlassEdge radius={radius.base} />
 
             <View style={styles.row}>
                 <View style={styles.left}>
@@ -71,8 +66,11 @@ export const RunHistoryItem = ({
                                 />
                             </View>
                         )}
+                        {/* 위계: 수치(20 굵게) > 이름(18) > 코스(14) > 이름표(12).
+                            이름이 수치와 같은 20 이라 둘이 서로 앞에 서려
+                            다퉜다. 카드에서 비교하며 읽는 것은 수치다. */}
                         <Typography
-                            variant="headline"
+                            variant="subhead1"
                             color={isSelected ? "white" : "gray20"}
                             numberOfLines={1}
                             style={styles.titleText}
@@ -83,8 +81,8 @@ export const RunHistoryItem = ({
 
                     {courseName && (
                         <Typography
-                            variant="caption1"
-                            color="gray50"
+                            variant="body3"
+                            color="gray40"
                             numberOfLines={1}
                         >
                             {courseName}

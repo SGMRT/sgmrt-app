@@ -56,6 +56,33 @@ interface SectionProps {
      * 같은 격으로 나란히 설 때, 그 묶음에만 켠다.
      */
     glassEdge?: boolean;
+    /**
+     * 카드를 유리로 만든다.
+     *
+     * 불투명한 면을 아주 옅은 비침으로 바꾼다. 화면 바닥의 빛
+     * (`PageBloom`)이 카드를 가로질러 흐르고, 바닥보다 한 단계 밝아
+     * 카드가 있다는 것은 그대로 읽힌다.
+     *
+     * 테두리 선(`glassEdge`)과 함께 쓰지 않는다. 선으로 두르면 재질이
+     * 아니라 윤곽이 먼저 보여, 카드가 유리가 아니라 유리를 그린 그림이
+     * 된다. 끝을 알리는 일은 선이 아니라 밝기 차이가 맡는다.
+     *
+     * **블러를 걸지 않는다.** 한때 `BlurView` 를 깔았다가 걷어냈다.
+     * 이 카드 뒤에 있는 것은 평평한 바닥과 부드러운 그라데이션뿐이라,
+     * 이미 번져 있는 것을 다시 번지게 해도 달라지는 것이 없다. 실제로
+     * 블러를 깐 화면과 평평한 면으로 바꾼 화면을 픽셀로 견주니 차이의
+     * 중앙값이 0, 최대가 3 이었다(표본 8415). 보이지 않는 것에 블러
+     * 레이어 여섯 장을 쓸 까닭이 없다.
+     *
+     * 뒤에 지도처럼 결이 있는 것이 깔리는 자리라면 이야기가 다르다.
+     * 그런 자리(탭 바·목표 카드·셔플 버튼)는 저마다 `BlurView` 를
+     * 직접 쓰고 있다.
+     *
+     * 기본값이 꺼짐인 것은 이 카드가 바닥(`uiBackground`) 위가 아니라
+     * 시트나 다른 카드 위에 설 때도 있기 때문이다. 그런 자리에서는
+     * 비치는 면이 아래 면을 그대로 물려받아 층이 사라진다.
+     */
+    glass?: boolean;
 }
 
 export default function Section({
@@ -72,6 +99,7 @@ export default function Section({
     centerTitle = false,
     animateHeight = false,
     glassEdge = false,
+    glass = false,
 }: SectionProps) {
     const reduceMotion = useReducedMotion();
 
@@ -84,7 +112,12 @@ export default function Section({
                       )
                     : undefined
             }
-            style={[styles.container, title ? styles.titled : null, containerStyle]}
+            style={[
+                styles.container,
+                glass ? styles.glass : null,
+                title ? styles.titled : null,
+                containerStyle,
+            ]}
         >
             {/* 가장자리의 빛. 선만 그리므로 뒤에 깔린 것을 지우지 않는다. */}
             {glassEdge && <GlassEdge radius={radius.base} />}
@@ -144,6 +177,11 @@ const styles = StyleSheet.create({
          */
         gap: spacing[24],
         borderRadius: radius.base,
+    },
+
+    /** 뒤에 깔린 빛이 비치는 면. `glass` 를 켰을 때만 쓴다. */
+    glass: {
+        backgroundColor: darkTheme.ui01Glass,
     },
 
     /**

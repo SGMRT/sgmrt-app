@@ -1,4 +1,5 @@
 import { getRuns, getRunsByCourse } from "@/src/apis";
+import { ALL_TIME_START } from "@/src/components/ui/inputs/FilterBar";
 import { RunResponse } from "@/src/apis/types/run";
 import { HistoryWithFilter } from "@/src/components/course/HistoryWithFilter";
 import { Header, TabBar, Typography } from "@/src/components/ui";
@@ -36,7 +37,6 @@ export default function Stats() {
                     shouldRefresh={false}
                 />
             </View>
-            <TabBar />
         </SafeAreaView>
     );
 }
@@ -68,9 +68,7 @@ const UserHistory = ({
         startDate: Date;
         endDate: Date;
     }>({
-        startDate: startOfDay(
-            new Date(new Date().setDate(new Date().getDate() - 30))
-        ),
+        startDate: ALL_TIME_START,
         endDate: endOfDay(new Date()),
     });
 

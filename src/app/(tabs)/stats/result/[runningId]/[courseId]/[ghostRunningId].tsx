@@ -1,4 +1,5 @@
 import { ChevronIcon, ShareIcon } from "@/assets/svgs/svgs";
+import { useHideTabBar } from "@/src/store/tabBar";
 import {
     getCourse,
     getRun,
@@ -21,14 +22,12 @@ import { ChartCard } from "@/src/features/result/components/ChartCard";
 import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
-import { PageBloom } from "@/src/design-system/atoms/PageBloom";
-import { timeOfDayBloom } from "@/src/design-system/tokens/timeOfDay";
 import ReplayRecoder from "@/src/features/replay/ReplayRecoder";
 import CourseRegisterModal from "@/src/features/result/components/CourseRegisterModal";
 import GhostComparisonSection from "@/src/features/result/components/GhostComparisonSection";
 import { useResultShare } from "@/src/features/result/hooks/useResultShare";
 import { useResultStats } from "@/src/features/result/hooks/useResultStats";
-import { getDate, getFormattedPace, getTimeOfDay } from "@/src/utils/runUtils/index";
+import { getDate, getFormattedPace } from "@/src/utils/runUtils/index";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useQuery } from "@tanstack/react-query";
@@ -57,6 +56,8 @@ export default function Result() {
     const router = useRouter();
 
     const [isTabBar, setIsTabBar] = useState(false);
+    // 아래 버튼 띠를 쓰는 동안에는 탭 바를 감춘다.
+    useHideTabBar(!isTabBar);
     const [recordTitle, setRecordTitle] = useState("");
 
     const bottomSheetRef = useRef<BottomSheetModal>(null);
@@ -166,7 +167,7 @@ export default function Result() {
             }
         }
         setIsTabBar(true);
-        return <TabBar />;
+        return null;
     }, [courseId, ghostRunningId, runData?.courseInfo?.isPublic]);
 
     useEffect(() => {
@@ -192,34 +193,23 @@ export default function Result() {
         runData && (
             <>
                 <SafeAreaView style={styles.container}>
-                    {/* 화면 위쪽 바닥에 달린 시각의 빛이 고인다.
-                        스크롤과 함께 움직이지 않는다 — 내용은 그 위를
-                        지나가고 빛은 제자리에 머문다. 따라 움직이면
-                        화면의 바닥이 아니라 맨 위 카드에 딸린 것으로
-                        읽히고, 내리는 순간 그 화면이 무엇에 대한
-                        것이었는지도 함께 사라진다.
-
-                        한때 이 빛을 첫 카드에 깔았다. 카드 한 장만
-                        물드니 그 아래로는 언제 달렸든 같은 회색이었고,
-                        색이 기록 전체가 아니라 거리 숫자에만 붙은 것으로
-                        보였다. */}
-                    <PageBloom
-                        color={
-                            timeOfDayBloom[getTimeOfDay(runData.startedAt)]
-                                .color
-                        }
-                    />
                     <Header titleText={getDate(runData.startedAt)} />
                     <ScrollView
                         ref={scrollViewRef}
                         onScroll={scrollTop.onScroll}
                         scrollEventThrottle={scrollTop.scrollEventThrottle}
-                        // 탭 바가 설 때는 내용이 그 밑으로 흘러가되
-                        // 끝까지 읽을 수 있도록 그만큼 아래를 더 갖는다
-                        contentContainerStyle={styles.content}
-                        // 내용은 탭 바 위에서 끝난다. 안쪽 여백으로 두면
-                        // 내용이 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
-                        style={isTabBar ? { marginBottom: tabBarHeight } : undefined}
+                        /* 탭 바가 설 때는 내용이 그 밑으로 흘러가되,
+                           끝까지 읽을 수 있도록 그만큼 아래를 더 갖는다.
+
+                           바깥 여백(`marginBottom`)으로 자리를 비워 두면 안
+                           된다. 비운 자리에는 화면 바닥색이 그대로 드러나,
+                           알약 뒤에 아무 내용도 없는 띠 한 장이 깔린다.
+                           유리의 뜻이 사라지고 네비게이션이 제 배경을
+                           가진 것처럼 보인다. */
+                        contentContainerStyle={[
+                            styles.content,
+                            isTabBar && { paddingBottom: tabBarHeight },
+                        ]}
                         keyboardShouldPersistTaps="handled"
                         onScrollEndDrag={() => {
                             if (!resultTrackRef.current.viewScroll) {
@@ -262,7 +252,7 @@ export default function Result() {
 
                             달린 시각의 빛은 이 카드가 아니라 화면 바닥이
                             갖는다. 카드는 다른 카드와 같은 보통 카드다. */}
-                        <Section glassEdge>
+                        <Section glass>
                             <View style={styles.heroDistance}>
                                 <Typography variant="hero" color="white">
                                     {runData.recordInfo.distance.toFixed(2)}
@@ -284,7 +274,7 @@ export default function Result() {
                             title="운동 강도"
                             titleColor="white"
                             titleVariant="sectionhead"
-                            glassEdge
+                            glass
                         >
                             <StatGrid stats={intensityStats} />
                         </Section>
@@ -295,7 +285,7 @@ export default function Result() {
                             title="고도"
                             titleColor="white"
                             titleVariant="sectionhead"
-                            glassEdge
+                            glass
                         >
                             <StatGrid stats={terrainStats} columns={2} />
                         </Section>
@@ -531,6 +521,21 @@ const styles = StyleSheet.create({
     mapContainer: {
         ...mapCardStyle,
         width: "100%",
+        /**
+         * 이 화면의 다른 카드와 같은 유리 면을 쓴다.
+         *
+         * `mapCardStyle` 이 들고 오는 기본값은 불투명한 `ui01` 이다.
+         * 그대로 두면 이 카드만 바닥의 빛을 끊어, 위아래 카드가 모두
+         * 비치는 가운데 이것 하나만 다른 재질로 읽혔다.
+         *
+         * 기본값 쪽을 고치지 않는 까닭은 코스 상세 화면도 같은 값을
+         * 쓰기 때문이다. 그 화면의 카드들은 아직 불투명해서, 기본값을
+         * 바꾸면 어긋남이 그쪽으로 옮겨갈 뿐이다.
+         *
+         * 안에 든 지도 썸네일은 그대로 불투명하다. 그것은 면이 아니라
+         * 내용이고, 유리 카드 안에 사진이 놓인 것과 같다.
+         */
+        backgroundColor: darkTheme.ui01Glass,
     },
     courseLink: {
         flexDirection: "row",

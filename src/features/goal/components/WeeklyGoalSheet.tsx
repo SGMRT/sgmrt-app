@@ -17,7 +17,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 interface WeeklyGoalSheetProps {
     sheetRef: React.RefObject<BottomSheetModal | null>;
-    bottomInset: number;
 }
 
 /**
@@ -27,7 +26,7 @@ interface WeeklyGoalSheetProps {
  * 카드를 보고 "이건 너무 많다/적다" 고 느낀 순간이고, 그때 설정을 찾아
  * 들어가라고 하면 대부분 그냥 지나간다.
  */
-export function WeeklyGoalSheet({ sheetRef, bottomInset }: WeeklyGoalSheetProps) {
+export function WeeklyGoalSheet({ sheetRef }: WeeklyGoalSheetProps) {
     const { targetKm, setTargetKm, clearTarget } = useWeeklyGoal();
 
     /**
@@ -55,7 +54,7 @@ export function WeeklyGoalSheet({ sheetRef, bottomInset }: WeeklyGoalSheetProps)
     };
 
     return (
-        <BottomModal bottomSheetRef={sheetRef} bottomInset={bottomInset}>
+        <BottomModal bottomSheetRef={sheetRef}>
             {/* 제목은 다른 시트와 같은 부품으로 세운다.
                 공유 방식 시트가 `Section` 에 subhead1·가운데 맞춤으로
                 서 있고, 정렬 시트도 같은 크기에 가운데 맞춤이다.

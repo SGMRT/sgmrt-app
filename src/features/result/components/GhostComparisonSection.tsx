@@ -14,6 +14,7 @@ export default function GhostComparisonSection({ comparison }: Props) {
             title="기록 비교"
             titleVariant="sectionhead"
             titleColor="white"
+            glass
             style={{ marginBottom: sectionPadding }}
         >
             <RunningRecord

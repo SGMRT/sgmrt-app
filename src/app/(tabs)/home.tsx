@@ -1,4 +1,5 @@
 import { setTelemetryEnabled } from "@rnmapbox/maps";
+import { useHideTabBar } from "@/src/store/tabBar";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import HomeMap from "@/src/components/map/HomeMap";
@@ -11,7 +12,12 @@ import { WeeklyGoalSheet } from "@/src/features/goal/components/WeeklyGoalSheet"
 import { useWeeklyDistance } from "@/src/features/goal/hooks/useWeeklyDistance";
 import { useWeeklyGoal } from "@/src/store/weeklyGoal";
 import { useCourseSheet } from "@/src/store/courseSheet";
+import {
+    CONTROL_PANEL_HEIGHT,
+    MAP_CONTROL_LIFT,
+} from "@/src/components/map/HomeMap";
 import { floatingGap } from "@/src/design-system/tokens/floating";
+import { screenGutter } from "@/src/design-system/tokens/layout";
 import { mapHeaderHeight } from "@/src/design-system/tokens/layout";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { core } from "@/src/design-system/tokens/colors";
@@ -80,6 +86,8 @@ export default function Home() {
     const listSheetOpen = useCourseSheet((s) => s.isOpen);
 
     const sheetOpen = listSheetOpen || courseSheetOpen;
+    // 코스 시트가 열리면 탭 바는 물러난다. 시트가 그 자리를 덮는다.
+    useHideTabBar(courseSheetOpen);
 
     return (
         <View style={styles.container}>
@@ -104,14 +112,21 @@ export default function Home() {
                         { paddingTop: top + mapHeaderHeight },
                     ]}
                 >
-                    <WeeklyGoalCard
-                        distanceKm={weekly.isLoading ? null : weekly.distanceKm}
-                        targetKm={targetKm}
-                        daysLeft={weekly.daysLeft}
-                        onPress={() => goalSheetRef.current?.present()}
-                    />
+                    {/* 목표는 오른쪽 끝에 붙여 세운다. 접히면 44 로
+                        줄어드는데, 가로로 늘려 두면 그 44 가 줄 가운데에
+                        서서 접은 것이 아니라 다른 자리로 옮겨 간 것처럼
+                        보인다. 한쪽 끝을 붙박아야 그 자리에서 자란다. */}
+                    <View style={styles.topRow}>
+                        <WeeklyGoalCard
+                            distanceKm={
+                                weekly.isLoading ? null : weekly.distanceKm
+                            }
+                            targetKm={targetKm}
+                            daysLeft={weekly.daysLeft}
+                            onPress={() => goalSheetRef.current?.present()}
+                        />
+                    </View>
                     <HomeNotices />
-                    {refreshable && <ShuffleButton onPress={onShuffle} />}
                 </View>
             )}
 
@@ -124,12 +139,27 @@ export default function Home() {
                 onRefreshableChange={setRefreshable}
                 onCourseSheetChange={setCourseSheetOpen}
             />
-            {!courseSheetOpen && <TabBar />}
+            {/* 코스 셔플은 화면 아래 한가운데에 선다.
+                탭 바 한가운데의 시작 버튼과 같은 세로줄이다. 지도를
+                보다가 "다른 코스" 를 찾는 일은 엄지가 닿는 자리에서
+                일어나야 하고, 위쪽 띠에 두면 목표와 자리를 다투며
+                지도의 윗부분을 두 겹으로 가린다.
 
-            <WeeklyGoalSheet
-                sheetRef={goalSheetRef}
-                bottomInset={tabBarHeight + floatingGap}
-            />
+                시트가 올라와 있을 때는 함께 물러난다. 시트 위에 떠
+                있으면 어느 것이 지금 받고 있는 화면인지 알 수 없다. */}
+            {refreshable && !sheetOpen && !courseSheetOpen && (
+                <View
+                    style={[
+                        styles.bottomCenter,
+                        { bottom: tabBarHeight + floatingGap + MAP_CONTROL_LIFT },
+                    ]}
+                    pointerEvents="box-none"
+                >
+                    <ShuffleButton onPress={onShuffle} />
+                </View>
+            )}
+
+            <WeeklyGoalSheet sheetRef={goalSheetRef} />
 
             <Confetti
                 ref={confettiRef}
@@ -170,5 +200,38 @@ const styles = StyleSheet.create({
         right: 0,
         zIndex: 100,
         gap: floatingGap,
+    },
+    /**
+     * 목표가 서는 줄.
+     *
+     * 오른쪽에 붙인다. 접힐 때 한쪽 끝이 붙박여 있어야 그 자리에서
+     * 줄어든 것으로 읽힌다.
+     */
+    topRow: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        paddingHorizontal: screenGutter,
+    },
+    /**
+     * 화면 아래 한가운데에 떠 있는 것이 서는 자리.
+     *
+     * 가로를 꽉 채우고 가운데 정렬만 한다. 버튼의 폭이 글자에 따라
+     * 달라져도 늘 한가운데에 선다.
+     */
+    /**
+     * 셔플 버튼은 왼쪽 위치 버튼과 가운데 줄을 맞춘다.
+     *
+     * 위치 버튼은 지도 조작 줄(`HomeMap` 의 `CONTROL_PANEL_HEIGHT`)에
+     * 선다. 그 줄과 같은 바닥, 같은 높이를 쓰고 그 안에서 세로 가운데에
+     * 두어야 두 버튼의 가운데가 한 줄에 놓인다.
+     */
+    bottomCenter: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        height: CONTROL_PANEL_HEIGHT,
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 100,
     },
 });

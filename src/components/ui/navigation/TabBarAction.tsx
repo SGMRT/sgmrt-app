@@ -138,11 +138,16 @@ export function TabBarAction({
                             ]}
                             pointerEvents="none"
                         />
-                        <Icon
-                            color={iconColor}
-                            width={ICON_SIZE}
-                            height={ICON_SIZE}
-                        />
+                        {/* 재생 삼각형은 무게가 왼쪽 변에 몰려 있어 상자
+                            가운데에 두면 왼쪽으로 쏠려 보인다. 눈으로
+                            가운데에 오도록 오른쪽으로 민다. */}
+                        <View style={styles.playNudge}>
+                            <Icon
+                                color={iconColor}
+                                width={ICON_SIZE}
+                                height={ICON_SIZE}
+                            />
+                        </View>
                     </View>
                 ) : (
                     <BlurView
@@ -256,6 +261,9 @@ const styles = StyleSheet.create({
      * 과했다. 단색이면 멀리서도 색 하나로 찾아지고, 가까이서 봐도
      * 다른 것과 겨루지 않는다.
      */
+    playNudge: {
+        transform: [{ translateX: 1.5 }],
+    },
     runSurface: {
         flex: 1,
         alignItems: "center",

@@ -4,6 +4,8 @@ export interface SemanticColors {
     // UI Background & Surfaces
     uiBackground: string;
     ui01: string;
+    /** 뒤에 깔린 것이 비치는 카드 면 */
+    ui01Glass: string;
     ui02: string;
     ui03: string;
     ui04: string;

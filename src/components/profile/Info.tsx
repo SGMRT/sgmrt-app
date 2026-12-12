@@ -238,13 +238,15 @@ export const Info = ({
                 ref={scrollViewRef}
                 onScroll={onScroll}
                 scrollEventThrottle={scrollEventThrottle}
-                // 내용은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 내용이
-                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
-                style={{ marginBottom: tabBarHeight }}
+                /* 내용은 알약 밑으로 흘러가고, 끝까지 읽을 수 있도록
+                   스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                   바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로
+                   깔린다. 까닭은 `useTabBarHeight` 에 적어 두었다. */
                 contentContainerStyle={{
                     marginHorizontal: spacing[16],
                     marginTop: spacing[20],
-                    paddingBottom: spacing[8],
+                    // 원래 갖던 아래 여백에 탭 바 몫을 더한다
+                    paddingBottom: tabBarHeight + spacing[8],
                     // 섹션끼리는 바짝 붙인다.
                     // 각 섹션이 사방 20 을 가지므로 사이까지 20 을 두면
                     // 가장자리 여백이 두 번 겹쳐 섹션이 서로 멀어진다.

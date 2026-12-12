@@ -38,10 +38,15 @@ export const NoticePreviewList = forwardRef<FlashListRef<Notice>, Props>(
                 onScroll={onScroll}
                 scrollEventThrottle={scrollEventThrottle}
                 keyExtractor={(item) => String(item.id)}
-                contentContainerStyle={styles.contentContainer}
-                // 목록은 탭 바 위에서 끝난다. 안쪽 여백으로 두면 줄이
-                // 유리 뒤로 흘러가 탭 바 뒤에 카드 면이 비친다.
-                style={{ marginBottom: tabBarHeight }}
+                /* 내용은 알약 밑으로 흘러가고, 끝까지 읽을 수 있도록
+                   스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                   바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로
+                   깔린다. 까닭은 `useTabBarHeight` 에 적어 두었다. */
+                contentContainerStyle={[
+                    styles.contentContainer,
+                    // 원래 갖던 아래 여백에 탭 바 몫을 더한다
+                    { paddingBottom: tabBarHeight + spacing[20] },
+                ]}
                 // 카드끼리 쌓일 때의 간격은 화면마다 같다
                 ItemSeparatorComponent={() => (
                     <View style={{ height: spacing[12] }} />

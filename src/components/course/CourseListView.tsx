@@ -13,7 +13,6 @@ import { radius } from "@/src/design-system/tokens/radius";
 import { screenGutter, sectionGap, sectionPadding } from "@/src/design-system/tokens/layout";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
-import { floatingGap } from "@/src/design-system/tokens/floating";
 import { Divider } from "@/src/design-system/atoms/Divider";
 import { core } from "@/src/design-system/tokens/colors";
 import { LinearGradient } from "expo-linear-gradient";
@@ -212,7 +211,6 @@ const CourseListView = ({
                 />
             <BottomModal
                 bottomSheetRef={sortSheetRef}
-                bottomInset={tabBarHeight + floatingGap}
                 onChange={(index) => onSortSheetChange?.(index >= 0)}
                 onDismiss={() => onSortSheetChange?.(false)}
             >
@@ -395,13 +393,16 @@ const styles = StyleSheet.create({
     /**
      * 고른 코스의 테두리.
      *
-     * 안쪽에 그린다. 바깥에 두면 카드가 2 커져 목록의 줄이 그 줄만
-     * 어긋나고, 안쪽이면 그림의 가장자리를 1 가릴 뿐이다.
+     * 안쪽에 그린다. 바깥에 두면 카드가 커져 목록의 줄이 그 줄만
+     * 어긋나고, 안쪽이면 그림의 가장자리를 조금 가릴 뿐이다.
+     *
+     * 굵기는 1 이다. 2 로 두니 라임이 너무 굵어 카드 내용보다 테두리가
+     * 먼저 보였다. 라임은 그 자체로 충분히 눈에 띄어 가는 선으로 된다.
      */
     selectedRing: {
         ...StyleSheet.absoluteFillObject,
         borderRadius: radius.base,
-        borderWidth: 2,
+        borderWidth: 1,
         borderColor: darkTheme.primary,
     },
     topRow: {

@@ -44,7 +44,7 @@ export const SplitSection = ({ telemetries }: SplitSectionProps) => {
             title="구간 기록"
             titleColor="white"
             titleVariant="sectionhead"
-            glassEdge
+            glass
         >
             <View>
                 <View style={styles.row}>

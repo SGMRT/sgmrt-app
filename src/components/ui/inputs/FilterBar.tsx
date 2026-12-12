@@ -34,6 +34,15 @@ interface FilterBarProps {
  * 저마다 View 를 만들어 간격과 가장자리 여백이 조금씩 달라졌다.
  * 줄을 따로 빼 FilterBar 도 이것을 쓴다.
  */
+/**
+ * 기록과 코스를 처음 열 때의 시작일.
+ *
+ * 기본은 최근 30일이었는데, 그보다 오래된 기록은 기간을 직접 고쳐야만
+ * 보였다. 처음에는 전부 보여 주고 좁히는 쪽을 사용자에게 맡긴다.
+ * 이 날짜와 같거나 이른 시작일은 "전체 기간" 으로 표시한다.
+ */
+export const ALL_TIME_START = new Date(2000, 0, 1);
+
 export const FilterRow = ({
     children,
     style,
@@ -68,9 +77,13 @@ export const FilterBar = ({
                 <ButtonWithIcon
                     icon={<CalendarIcon />}
                     // 25.06.21 형식으로 되도록
-                    title={`${formatDate(searchPeriod.startDate)} ~${formatDate(
+                    title={
+                        searchPeriod.startDate <= ALL_TIME_START
+                            ? "전체 기간"
+                            : `${formatDate(searchPeriod.startDate)} ~${formatDate(
                         searchPeriod.endDate,
-                    )}`}
+                    )}`
+                    }
                     onPress={() => onClickFilter("date")}
                 />
             )}

@@ -44,7 +44,9 @@ interface HomeMapProps {
 
 const ZOOM_THRESHOLD = 14.5;
 
-const CONTROL_PANEL_HEIGHT = 48;
+export const CONTROL_PANEL_HEIGHT = 48;
+/** 지도 조작 줄이 탭 바 위 여백(`floatingGap`)에서 더 띄우는 거리. */
+export const MAP_CONTROL_LIFT = 16;
 
 type VisibleBounds = {
     sw: Position;
@@ -126,7 +128,7 @@ export default function HomeMap({
      * 맞췄다. 러닝 시작이 탭 바 한가운데로 옮겨 가면서 맞출 상대가 없어졌지만,
      * 지도가 제 조작을 올려 둘 수 있는 가장 아래라는 뜻은 그대로다.
      */
-    const mapControlBottom = mapBottomStack + spacing[16];
+    const mapControlBottom = mapBottomStack + MAP_CONTROL_LIFT;
 
     const [activeCourse, setActiveCourse] = useState<CourseResponse | null>(
         null

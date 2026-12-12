@@ -105,7 +105,9 @@ export const runGradientGlow = "0px 6px 24px 0px rgba(226, 255, 0, 0.28)";
  * 퍼짐(spread)은 0 이다 — 값을 주면 번짐이 버튼 모양 그대로 한 겹 더
  * 그려져 둥근 웅덩이가 아니라 두 번째 알약이 생긴다.
  */
-export const runGlowPool = "0px 10px 20px 0px rgba(226, 255, 0, 0.18)";
+// 한때 0.18 이었다. 어두운 바닥에서 라임 번짐이 버튼보다 넓게 보여
+// 버튼 아래가 얼룩진 듯했다. 버튼이 놓였다는 것만 알릴 만큼 줄인다.
+export const runGlowPool = "0px 6px 16px 0px rgba(226, 255, 0, 0.12)";
 
 /**
  * 누르는 동안 면 위에 덮는 어둠.

@@ -11,8 +11,8 @@ import { radius } from "@/src/design-system/tokens/radius";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import {
-    floatingGap,
     floatingHandleBand,
+    floatingHandleGap,
     floatingHandleBar,
     floatingRim,
     floatingShadow,
@@ -49,18 +49,14 @@ export default function BottomModal({
     backdropOpacity = 0.4,
 }: BottomModalProps) {
     const { bottom } = useSafeAreaInsets();
-    const sheetBottom = bottomInset ?? bottom + floatingGap;
     /**
-     * 딤드는 시트가 멈추는 자리에서 함께 끝난다.
+     * 시트는 화면 맨 아래까지 내려와 탭 바를 덮는다.
      *
-     * 세이프에어리어(34)까지만 비켜 있었다. 시트는 `bottomInset` 에서
-     * 멈추는데 딤드는 그보다 아래까지 내려가, 그 사이에 서 있는 탭 바가
-     * 덮였다. 화면에서 재어 보니 시작 버튼이 (226,255,1) 에서
-     * (136,153,1) 로 떨어져, 라임이 탁한 올리브색으로 보였다.
-     *
-     * 시트가 자리를 비켜 준 것은 탭 바를 가리지 않겠다는 뜻이다.
-     * 딤드도 같은 선에서 멈춰야 그 뜻이 지켜진다.
+     * 한때 탭 바 위에서 멈춰 탭 바를 가리지 않았는데, 시트가 탭 바보다
+     * 아래 층처럼 보였다. 시트는 지금 하는 일이므로 맨 위 층에 둔다.
+     * 홈 표시줄 자리는 안쪽 아래 여백으로 비켜 준다.
      */
+    const sheetBottom = bottomInset ?? 0;
     const renderBackdrop = useCallback(
         (props: any) => (
             <BottomSheetBackdrop
@@ -69,7 +65,6 @@ export default function BottomModal({
                 disappearsOnIndex={-1}
                 pressBehavior="close"
                 opacity={backdropOpacity}
-                style={{ marginBottom: sheetBottom }}
             />
         ),
         [sheetBottom, backdropOpacity]
@@ -96,6 +91,7 @@ export default function BottomModal({
                 <BottomSheetView
                     style={{
                         justifyContent: "center",
+                        paddingBottom: bottomInset === undefined ? bottom : 0,
                     }}
                 >
                     {children}
@@ -142,7 +138,7 @@ const styles = StyleSheet.create({
      * `StyledBottomSheet` 는 이미 고쳤고 이쪽만 남아 있었다.
      */
     handle: {
-        height: floatingHandleBand,
+        height: floatingHandleBand + floatingHandleGap,
         paddingTop: (floatingHandleBand - floatingHandleBar.height) / 2,
         paddingBottom: 0,
     },

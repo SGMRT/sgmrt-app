@@ -34,7 +34,7 @@ export function ChartCard({ title, summary, children }: ChartCardProps) {
             title={title}
             titleColor="white"
             titleVariant="sectionhead"
-            glassEdge
+            glass
             titleRightChildren={
                 summary ? (
                     <View style={styles.summary}>

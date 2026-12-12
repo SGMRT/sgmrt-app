@@ -40,7 +40,9 @@
  * - Typography: 타이포그래피
  * - StatsIndicator: 통계 표시
  * - ProgressBar: 진행 바
+ * - ProgressRing: 진행 고리
  * - ProgressLing: 진행 링
+ * - SparkleIcon: 도는 반짝임
  * - StatRow: 통계 행
  * - InfoItem: 정보 아이템
  * - TextWithSub: 서브텍스트 포함
@@ -101,10 +103,13 @@ export { showCompactToast, showToast, toastConfig } from "./feedback/toastConfig
 // ============================================
 // Display
 // ============================================
+export { SparkleIcon } from "./display/SparkleIcon"
+export type { SparkleIconHandle } from "./display/SparkleIcon"
 export { default as EmptyListView } from "./display/EmptyListView"
 export { default as InfoItem, InfoFieldTitle } from "./display/InfoItem"
 export { LevelCheck } from "./display/LevelCheck"
 export { ProgressBar } from "./display/ProgressBar"
+export { ProgressRing } from "./display/ProgressRing"
 export { ProgressLing } from "./display/ProgressLing"
 export { default as StatRow } from "./display/StatRow"
 export { default as StatGrid } from "./display/StatGrid"

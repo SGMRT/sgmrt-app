@@ -106,7 +106,6 @@ export default function NoticePage() {
                 visible={scrollTop.visible}
                 onPress={handleScrollToTop}
             />
-            <TabBar />
         </SafeAreaView>
     );
 }

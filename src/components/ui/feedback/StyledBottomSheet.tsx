@@ -11,6 +11,7 @@ import { darkTheme } from "@/src/design-system/themes/dark";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import {
     floatingHandleBand,
+    floatingHandleGap,
     floatingHandleBar,
     floatingRim,
 } from "@/src/design-system/tokens/floating";
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     },
     // 손잡이가 놓이는 띠. 면이 내려온 높이와 같아야 막대가 그 한가운데에 선다
     handle: {
-        height: floatingHandleBand,
+        height: floatingHandleBand + floatingHandleGap,
         paddingTop: (floatingHandleBand - floatingHandleBar.height) / 2,
         paddingBottom: 0,
     },

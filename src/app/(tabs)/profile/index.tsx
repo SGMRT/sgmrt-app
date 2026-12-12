@@ -124,7 +124,6 @@ export default function ProfileScreen() {
                     />
                 )}
             </SafeAreaView>
-            <TabBar />
             <BottomModal
                 bottomSheetRef={bottomSheetRef}
                 canClose={true}

@@ -298,14 +298,16 @@ export default function Run() {
 
             <BottomSheet
                 backgroundStyle={styles.container}
-                bottomInset={bottom + 70}
+                // 시트 면이 화면 맨 아래까지 내려가 아래 버튼 띠 뒤를 받친다.
+                // 버튼 띠 위에서 멈추면 그 사이로 검은 지도가 한 줄 비쳤다.
+                bottomInset={0}
                 handleStyle={styles.handle}
                 handleIndicatorStyle={styles.handleIndicator}
                 snapPoints={[15]}
                 index={1}
                 animatedPosition={heightVal}
             >
-                <BottomSheetView>
+                <BottomSheetView style={{ paddingBottom: bottom + 70 }}>
                     <View style={styles.bottomSheetContent}>
                         <StatsIndicator stats={statsForUI} color="gray20" />
                     </View>

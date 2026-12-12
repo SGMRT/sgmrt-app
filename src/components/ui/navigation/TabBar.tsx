@@ -112,6 +112,19 @@ const SPOTLIGHT_STOPS = [
  * 탭 바는 떠 있어 아래 내용을 가린다. 가려지면 안 되는 내용을 둔 화면은
  * 이만큼 아래를 비워 둔다.
  *
+ * **비우는 자리는 스크롤하는 쪽의 안쪽 여백(`contentContainerStyle` 의
+ * `paddingBottom`)이다.** 바깥 여백(`marginBottom`)이나 고정 높이로
+ * 비우면 안 된다. 그렇게 하면 스크롤 영역이 탭 바 위에서 끝나고, 그
+ * 아래로는 화면 바닥색이 그대로 드러나 **알약 뒤에 아무것도 없는 띠
+ * 한 장**이 깔린다. 유리로 만든 뜻이 사라지고 네비게이션이 제 배경을
+ * 가진 것처럼 보인다.
+ *
+ * 안쪽 여백으로 두면 내용이 알약 밑으로 흘러가고, 유리 너머로 그 내용이
+ * 흐릿하게 비친다. 그것이 이 탭 바가 유리인 까닭이다.
+ *
+ * 화면마다 다르게 정하다가 반대로 적힌 주석이 둘 생겼고, 띠가 자꾸
+ * 되살아났다. 규칙은 여기 하나로 둔다.
+ *
  * 한때 세이프에어리어를 더해 기기마다 달랐다. iOS 독에 맞추면서
  * 바닥에서 17 로 고정됐고, 독이 그러듯 홈 인디케이터와 같은 자리를 쓴다.
  * 훅으로 남겨 두는 것은 부르는 쪽을 고치지 않기 위해서다.
@@ -173,7 +186,9 @@ const TAB_WIDTH = spacing[48];
  * 남는 자리가 셋으로 나뉘는데, 그 한 칸(g)과 버튼이 받는 공기가
  * `24 + g = 65 - 2g` 에서 만난다. g = 13.67 이고 이때 둘 다 37.67 이다.
  */
-const START_SLOT = floatingStart.width + spacing[12] * 2;
+/* 시작 버튼 양옆은 4 만 둔다. 12 일 때는 시작 버튼과 옆 메뉴가 멀어
+   한 줄의 알약이 아니라 버튼 셋이 흩어진 것으로 보였다. */
+const START_SLOT = floatingStart.width + spacing[4] * 2;
 
 export default memo(function TabBar({ style }: TabBarProps) {
     const pathname = usePathname();
@@ -436,6 +451,8 @@ const styles = StyleSheet.create({
          * 끝과 사이가 모두 같은 간격이 된다.
          */
         justifyContent: "space-evenly",
+        // 끝 메뉴(코스, 내 정보)가 알약 가장자리에 붙어 보이지 않게 안쪽을 둔다.
+        paddingHorizontal: spacing[12],
         borderRadius: radius.full,
         overflow: "hidden",
         backgroundColor: floatingGlassSurface,

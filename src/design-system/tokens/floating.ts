@@ -69,6 +69,13 @@ export const floatingRim = "rgba(255, 255, 255, 0.10)";
  * 20 은 손잡이(5)를 가운데 두고 위아래로 7.5 씩 남는 높이다.
  */
 export const floatingHandleBand = spacing[20];
+/**
+ * 손잡이 띠 아래, 내용이 시작되기 전의 여백.
+ *
+ * 띠(20)만 두면 손잡이 아래가 7.5 뿐이라 첫 줄이 손잡이에 붙어 보였다.
+ * 손잡이는 시트를 끄는 손잡이일 뿐 내용의 일부가 아니므로 떼어 둔다.
+ */
+export const floatingHandleGap = spacing[12];
 /** 손잡이 막대의 치수. */
 export const floatingHandleBar = { width: 50, height: 5 };
 
@@ -109,8 +116,11 @@ export const floatingGlassSurface = "rgba(17, 17, 17, 0.55)";
  * 모양과 면이 맡는다. 탭은 아이콘과 글자뿐이고 이것만 제 면을 갖는다.
  */
 export const floatingStart = {
-    width: 72,
-    height: 56,
+    /* 72 × 56 일 때는 알약(72) 높이를 거의 다 채워 위아래 공기가 8 뿐이었고,
+       버튼이 알약 안에 담긴 것이 아니라 알약을 밀고 나온 것처럼 무거웠다.
+       64 × 48 이면 위아래로 12 씩 남아 알약 안에 앉는다. */
+    width: 64,
+    height: 48,
 } as const;
 
 /**
