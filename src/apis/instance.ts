@@ -23,6 +23,38 @@ export function isConnectivityFailure(error: unknown): boolean {
     return typeof code === "string" && CONNECTIVITY_ERROR_CODES.has(code);
 }
 
+const redactBearer = (v?: string) =>
+    v ? v.replace(/Bearer\s+[A-Za-z0-9._-]+/g, "Bearer [REDACTED]") : "";
+
+function setMasked(headers?: any) {
+    if (!headers) return;
+    const raw = headers.Authorization ?? headers.authorization;
+    const masked = redactBearer(raw);
+    if (!masked) return;
+
+    if (typeof headers.set === "function") {
+        headers.set("Authorization", masked);
+    } else {
+        headers.Authorization = masked;
+        if ("authorization" in headers) headers.authorization = masked;
+    }
+}
+
+/**
+ * 호출부로 돌려보낼 오류의 Authorization 헤더를 가린다.
+ * 오류 객체는 errorLog(개발 콘솔)·Sentry로 넘어갈 수 있으니 reject하는 모든 길에서 부른다.
+ * 401 재시도는 같은 cfg로 다시 요청하므로 재시도 전에는 부르지 않는다.
+ */
+function maskAuthorization(error: any) {
+    setMasked(error?.config?.headers);
+    setMasked(error?.response?.config?.headers);
+}
+
+function rejectMasked(error: unknown) {
+    maskAuthorization(error);
+    return Promise.reject(error);
+}
+
 let refreshingPromise: Promise<string> | null = null;
 
 async function refreshAccessToken(): Promise<string> {
@@ -143,13 +175,17 @@ server.interceptors.response.use(
                     cfg.retryCount += 1;
                     return server.request(cfg);
                 } catch (e) {
-                    return Promise.reject(e);
+                    return rejectMasked(e);
                 }
             } else {
                 useAuthStore.getState().logout();
-                return Promise.reject(error);
+                return rejectMasked(error);
             }
         }
+
+        // 여기부터는 재시도하지 않으니 먼저 토큰을 가린다 (Sentry 보고 여부와 무관)
+        setMasked(cfg?.headers);
+        maskAuthorization(error);
 
         if (typeof status === "number" && status >= 400 && status < 500) {
             return Promise.reject(error);
@@ -160,32 +196,6 @@ server.interceptors.response.use(
         }
 
         try {
-            const redactBearer = (v?: string) =>
-                v
-                    ? v.replace(
-                          /Bearer\s+[A-Za-z0-9._-]+/g,
-                          "Bearer [REDACTED]"
-                      )
-                    : "";
-
-            const setMasked = (headers?: any) => {
-                if (!headers) return;
-                const raw = headers.Authorization ?? headers.authorization;
-                const masked = redactBearer(raw);
-                if (!masked) return;
-
-                if (typeof headers.set === "function") {
-                    headers.set("Authorization", masked);
-                } else {
-                    headers.Authorization = masked;
-                    if ("authorization" in headers)
-                        headers.authorization = masked;
-                }
-            };
-
-            setMasked(cfg?.headers);
-            setMasked(error?.config?.headers);
-            setMasked(error?.response?.config?.headers);
 
             const method = cfg?.method?.toUpperCase?.() || "";
             const url = cfg?.url || "";
