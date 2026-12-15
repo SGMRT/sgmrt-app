@@ -3,6 +3,14 @@ import "react-native-gesture-handler/jestSetup";
 
 global.__DEV__ = true;
 
+// jsdom 환경에는 TextEncoder가 없다. Expo SDK 55의 URL 폴리필(expo/src/winter)이
+// 모듈을 불러올 때 TextEncoder를 쓰므로 Node 구현으로 채운다.
+if (typeof global.TextEncoder === "undefined") {
+    const { TextEncoder, TextDecoder } = require("util");
+    global.TextEncoder = TextEncoder;
+    global.TextDecoder = TextDecoder;
+}
+
 // AsyncStorage mock
 jest.mock("@react-native-async-storage/async-storage", () =>
     require("@react-native-async-storage/async-storage/jest/async-storage-mock")

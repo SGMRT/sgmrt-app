@@ -47,8 +47,8 @@ export default function UpdateLoadingOverlay({
         [messages]
     );
 
-    const msgTimer = useRef<number | null>(null);
-    const dotTimer = useRef<number | null>(null);
+    const msgTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+    const dotTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
     useEffect(() => {
         if (!visible) return;

@@ -24,7 +24,7 @@ import { Typography } from "../display/Typography";
 
 export const ShuffleButton = ({ onPress }: { onPress: () => void }) => {
     const pressedRef = useRef(false);
-    const timeoutRef = useRef<number | null>(null);
+    const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const sparkRef = useRef<SparkleIconHandle>(null);
 
     /* 누르는 동안 줄어든다. 여기에는 진동밖에 없어서, 소리를 끄고 쓰는

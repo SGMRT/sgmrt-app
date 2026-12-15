@@ -11,7 +11,6 @@ const config = {
             : "./assets/images/icon.png",
         scheme: "ghostrunner",
         userInterfaceStyle: "automatic",
-        newArchEnabled: true,
         extra: {
             eas: {
                 projectId: "2cb16511-b095-499b-b82f-be1d7afaeea4",
@@ -52,7 +51,6 @@ const config = {
                 foregroundImage: "./assets/images/adaptive-icon.png",
                 backgroundColor: "#e2ff00",
             },
-            edgeToEdgeEnabled: true,
             googleServicesFile:
                 process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
         },
