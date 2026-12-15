@@ -41,6 +41,9 @@ import {
 import { useRecordingMetrics } from "./hooks/useRecordingMetrics";
 import { useReplay } from "./hooks/useReplay";
 import PreviewMap from "./PreviewMap";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 export type ReplayRecorderHandle = {
     startRecording: () => Promise<void>;
@@ -473,7 +476,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
                         });
                     })
                     .catch(() => {
-                        showToast("info", "공유에 실패했습니다", 100);
+                        showToast("error", "공유에 실패했습니다", 100);
                     });
             }
             return path;
@@ -507,7 +510,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
                             saveToFiles: false,
                             failOnCancel: false,
                         }).catch(() => {
-                            showToast("info", "공유에 실패했습니다", 100);
+                            showToast("error", "공유에 실패했습니다", 100);
                         });
                 })
                 .finally(() => onFinish?.());
@@ -542,9 +545,9 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
                 }}
             >
                 <View
-                    style={{ paddingVertical: 24, backgroundColor: "#111111" }}
+                    style={{ paddingVertical: 24, backgroundColor: darkTheme.uiBackground }}
                 >
-                    <View style={{ marginBottom: 10, marginLeft: 16 }}>
+                    <View style={{ marginBottom: spacing[8], marginLeft: 16 }}>
                         <Typography variant="display2" color="white">
                             {name}
                         </Typography>
@@ -557,7 +560,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
                         style={{
                             width,
                             height,
-                            borderRadius: 16,
+                            borderRadius: radius.base,
                             overflow: "hidden",
                             marginHorizontal: 16,
                         }}

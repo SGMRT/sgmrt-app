@@ -6,7 +6,11 @@ import {
     getPacemakerDetail,
 } from "@/src/apis";
 import IntervalTimeline from "@/src/components/chart/interval/IntervalTimeline";
-import { Button, Divider, Header, Section, Typography } from "@/src/components/ui";
+import { Header, Section, Typography } from "@/src/components/ui";
+import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { radius } from "@/src/design-system/tokens/radius";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import { convertToName } from "@/src/features/pacemaker/utils/convertToName";
 import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +25,7 @@ import {
     ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 export default function Ghosty() {
     const { courseId } = useLocalSearchParams();
@@ -84,7 +89,6 @@ export default function Ghosty() {
                     titleColor="white"
                     titleVariant="sectionhead"
                     containerStyle={styles.planContainer}
-                    style={styles.planStyle}
                     centerTitle
                 >
                     <PlanSummary
@@ -115,8 +119,9 @@ export default function Ghosty() {
                     </PlanSection>
                 </Section>
             </ScrollView>
-            <Button
+            <BottomAgreementButton
                 title="고스티와 러닝 시작"
+                isActive
                 onPress={() => {
                     router.push({
                         pathname: "/run/[courseId]/[ghostRunningId]",
@@ -146,20 +151,20 @@ const PlanSummary = ({
     return (
         <PlanSection style={styles.planSummarySection}>
             <PlanItem
-                icon={<FlagIcon />}
+                icon={<FlagIcon color={darkTheme.primary} />}
                 value={distanceKm.toFixed(1).toString()}
                 description="거리(km)"
             />
             <Divider direction="vertical" />
             <PlanItem
-                icon={<TimerIcon />}
+                icon={<TimerIcon color={darkTheme.primary} />}
                 value={getRunTime(Math.floor(estimatedTime * 60), "HH:MM:SS")}
                 description="예상 시간"
             />
 
             <Divider direction="vertical" />
             <PlanItem
-                icon={<VoltIcon />}
+                icon={<VoltIcon color={darkTheme.primary} />}
                 value={getFormattedPace(Math.floor(pace * 60))}
                 description="최고 페이스"
             />
@@ -202,23 +207,24 @@ const PlanItem = ({
 };
 
 const styles = StyleSheet.create({
+    // 바깥 Section 안에 놓이는 카드 안의 카드다.
     planSection: {
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        backgroundColor: "#222222",
-        borderRadius: 8,
+        paddingHorizontal: spacing[16],
+        paddingVertical: spacing[12],
+        backgroundColor: darkTheme.uiUp,
+        borderRadius: radius.md,
     },
     planSummarySection: {
-        gap: 13.5,
+        gap: spacing[12],
         flexDirection: "row",
         justifyContent: "center",
         alignItems: "center",
     },
     scrollViewContentContainer: {
-        marginTop: 20,
-        marginBottom: 8,
+        marginTop: spacing[20],
+        marginBottom: spacing[8],
         alignItems: "center",
-        marginHorizontal: 16.5,
+        marginHorizontal: spacing[16],
     },
     flexibleContainer: {
         flex: 1,
@@ -238,7 +244,7 @@ const styles = StyleSheet.create({
     },
     ghostyMessageContainer: {
         width: "100%",
-        marginBottom: 20,
+        marginBottom: spacing[20],
         alignItems: "center",
     },
     ghostyMessageText: {
@@ -247,10 +253,7 @@ const styles = StyleSheet.create({
     planContainer: {
         width: "100%",
     },
-    planStyle: {
-        gap: 20,
-    },
     planInterval: {
-        paddingBottom: 18,
+        paddingBottom: spacing[20],
     },
 });

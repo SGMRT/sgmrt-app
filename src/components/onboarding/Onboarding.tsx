@@ -9,8 +9,13 @@ import {
 } from "react-native";
 import { ConfettiMethods } from "react-native-fast-confetti";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Typography } from "@/src/components/ui";
-import { DotProgress } from "./DotProgress";
+import { Typography } from "@/src/components/ui";
+import { Button } from "@/src/design-system/atoms/Button";
+import { PageIndicator } from "@/src/design-system/atoms";
+import { radius } from "@/src/design-system/tokens/radius";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 export type Step = {
     title: string;
@@ -29,7 +34,7 @@ interface OnboardingProps {
     showButton?: boolean;
 }
 
-const PAGE_H_PADDING = 16.5 * 2;
+const PAGE_H_PADDING = screenGutter * 2;
 
 export const Onboarding = ({
     steps,
@@ -150,10 +155,10 @@ export const Onboarding = ({
                     />
 
                     {steps.length > 0 && (
-                        <DotProgress
-                            progress={currentIndex}
+                        <PageIndicator
+                            current={currentIndex}
                             total={steps.length}
-                            handlePress={(index) => onDotPress(index)}
+                            onPressPage={onDotPress}
                         />
                     )}
 
@@ -165,7 +170,9 @@ export const Onboarding = ({
                                     : nextTitle
                             }
                             onPress={handlePress}
-                            containerStyle={styles.buttonContainer}
+                            size="large"
+                            theme="primary"
+                            block
                             style={styles.button}
                         />
                     )}
@@ -186,19 +193,19 @@ const styles = StyleSheet.create({
     },
     contentContainer: {
         alignItems: "center",
-        paddingHorizontal: 16.5,
-        paddingTop: 34,
-        backgroundColor: "#111111",
-        borderTopStartRadius: 20,
-        borderTopEndRadius: 20,
+        paddingHorizontal: screenGutter,
+        paddingTop: spacing[32],
+        backgroundColor: darkTheme.uiBackground,
+        borderTopStartRadius: radius["2xl"],
+        borderTopEndRadius: radius["2xl"],
     },
     content: {
-        gap: 15,
+        gap: spacing[16],
         alignItems: "center",
-        marginBottom: 15,
+        marginBottom: spacing[16],
     },
     titleContainer: {
-        marginBottom: 10,
+        marginBottom: spacing[8],
         alignItems: "center",
         gap: 4,
     },
@@ -209,11 +216,8 @@ const styles = StyleSheet.create({
         width: "100%",
         aspectRatio: 1.24,
     },
-    buttonContainer: {
-        width: "100%",
-        marginTop: 30,
-    },
     button: {
-        marginHorizontal: 0,
+        // 예전 버튼이 스스로 갖고 있던 위 여백 12 를 합쳐 둔 값이다
+        marginTop: spacing[40],
     },
 });

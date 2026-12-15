@@ -1,5 +1,9 @@
 import * as Sentry from "@sentry/react-native";
 import { PropsWithChildren } from "react";
+import { radius } from "@/src/design-system/tokens/radius";
+import { core } from "@/src/design-system/tokens/colors";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import {
     Text,
     View,
@@ -20,7 +24,7 @@ function ErrorFallback({ resetError }: FallbackProps) {
                 <Text style={styles.title}>문제가 발생했습니다</Text>
                 <Text style={styles.message}>
                     앱에서 오류가 발생했습니다.{"\n"}
-                    다시 시도해주세요.
+                    다시 시도해 주세요.
                 </Text>
                 <TouchableOpacity style={styles.button} onPress={resetError}>
                     <Text style={styles.buttonText}>다시 시도</Text>
@@ -49,7 +53,7 @@ export function SentryErrorBoundary({ children }: PropsWithChildren) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     content: {
         flex: 1,
@@ -60,26 +64,27 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 20,
         fontFamily: "SpoqaHanSansNeo-Bold",
-        color: "#FFFFFF",
+        color: core.white,
         marginBottom: 12,
     },
     message: {
         fontSize: 14,
         fontFamily: "SpoqaHanSansNeo-Regular",
-        color: "#999999",
+        color: darkTheme.ui05,
         textAlign: "center",
         lineHeight: 22,
         marginBottom: 32,
     },
     button: {
-        backgroundColor: "#00C896",
+        backgroundColor: darkTheme.primary,
         paddingHorizontal: 32,
-        paddingVertical: 14,
-        borderRadius: 8,
+        paddingVertical: spacing[12],
+        borderRadius: radius.md,
     },
     buttonText: {
         fontSize: 16,
-        fontFamily: "SpoqaHanSansNeo-Medium",
-        color: "#FFFFFF",
+        // 밝은 면 위 어두운 글자는 한 단계 굵게 해야 같은 굵기로 읽힌다
+        fontFamily: "SpoqaHanSansNeo-Bold",
+        color: darkTheme.uiBackground,
     },
 });

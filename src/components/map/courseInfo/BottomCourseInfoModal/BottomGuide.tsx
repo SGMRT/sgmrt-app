@@ -1,10 +1,13 @@
 import { CourseResponse } from "@/src/apis/types/course";
 import { CreateGhostyGuide } from "@/src/components/onboarding/CreateGhostyGuide";
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
-import { Button, Typography } from "@/src/components/ui";
+import { Typography } from "@/src/components/ui";
+import { Button } from "@/src/design-system/atoms/Button";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { View } from "react-native";
 import { CreateGhosty } from "./CreateGhosty";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface BottomGuideProps {
     course: CourseResponse;
@@ -22,7 +25,7 @@ export const BottomGuide = ({
     switch (type) {
         case "run":
             return (
-                <View style={{ gap: 35, marginTop: 10 }}>
+                <View style={{ gap: spacing[36], marginTop: spacing[8] }}>
                     <Typography
                         variant="sectionhead"
                         color="white"
@@ -35,10 +38,11 @@ export const BottomGuide = ({
                     </Typography>
                     <Button
                         style={{
-                            marginHorizontal: 16.5,
+                            marginHorizontal: screenGutter,
                         }}
-                        type="active"
                         title="네, 확인했어요"
+                        size="large"
+                        theme="primary"
                         onPress={async () => {
                             await AsyncStorage.setItem(
                                 "sgmrt.hasRunCourse.v1",

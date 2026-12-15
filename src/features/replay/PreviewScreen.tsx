@@ -1,5 +1,6 @@
 import { getCourse } from "@/src/apis";
-import { Button, Header, Section, StatRow } from "@/src/components/ui";
+import { Header, Section, StatRow } from "@/src/components/ui";
+import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
 import { interpolateTelemetries } from "@/src/utils/interpolateTelemetries";
 import { normalizeTimestamps } from "@/src/utils/normalizeTimestamps";
 import { Camera } from "@rnmapbox/maps";
@@ -10,6 +11,8 @@ import { Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useReplay } from "./hooks/useReplay";
 import PreviewMap from "./PreviewMap";
+import { radius } from "@/src/design-system/tokens/radius";
+import { screenGutter } from "@/src/design-system/tokens/layout";
 
 const PreviewScreen = ({ courseId }: { courseId: number }) => {
     const cameraRef = useRef<Camera | null>(null);
@@ -60,8 +63,8 @@ const PreviewScreen = ({ courseId }: { courseId: number }) => {
             <Pressable
                 style={{
                     flex: 1,
-                    marginHorizontal: 16.5,
-                    borderRadius: 20,
+                    marginHorizontal: screenGutter,
+                    borderRadius: radius.base,
                     overflow: "hidden",
                 }}
                 onPress={() => {
@@ -88,7 +91,7 @@ const PreviewScreen = ({ courseId }: { courseId: number }) => {
                 />
             </Pressable>
             <Section
-                containerStyle={{ marginHorizontal: 16.5, marginBottom: 6 }}
+                containerStyle={{ marginHorizontal: screenGutter, marginBottom: 6 }}
             >
                 <StatRow
                     color="gray20"
@@ -121,7 +124,10 @@ const PreviewScreen = ({ courseId }: { courseId: number }) => {
                     ]}
                 />
             </Section>
-            <Button
+            <BottomAgreementButton
+                isActive
+                // 러닝을 시작하는 버튼이라 면이 흐른다
+                theme="run"
                 title="이 코스로 러닝"
                 onPress={() => {
                     router.push(`/run/${courseId}/-1`);

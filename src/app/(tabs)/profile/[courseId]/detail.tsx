@@ -1,13 +1,15 @@
-import { ChevronIcon, InfoIcon } from "@/assets/svgs/svgs";
+import { ChevronIcon } from "@/assets/svgs/svgs";
 import { getCourse, getRunsByCourse } from "@/src/apis";
 import { CourseDetailResponse } from "@/src/apis/types/course";
-import StyledChart from "@/src/components/chart/StyledChart";
+import StyledChart, { ChartEmptyMessage } from "@/src/components/chart/StyledChart";
+import { hasAltitude } from "@/src/components/chart/hasAltitude";
 import { UserGhostRow } from "@/src/components/map/courseInfo/GhostRow/UserGhostRow";
 import { GhostGuide } from "@/src/components/onboarding/GhostGuide";
-import ResultCorseMap from "@/src/components/result/ResultCourseMap";
+import ResultCorseMap, { mapCardStyle } from "@/src/components/result/ResultCourseMap";
 import RunShot, { RunShotHandle } from "@/src/components/share/RunShot";
-import { Divider, Header, ScrollButton, Section, ShareButton, StatRow, TabBar, Typography, UserCount } from "@/src/components/ui";
-import colors from "@/src/theme/colors";
+import { Header, ICON_HIT_SLOP, ScrollButton, Section, ShareButton, HintIcon, StatRow, useTabBarHeight, TabBar, Typography, UserCount, useScrollTopButton } from "@/src/components/ui";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import { devLog } from "@/src/utils/devLog";
 import { getDate, getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { useQuery } from "@tanstack/react-query";
@@ -17,12 +19,15 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 export default function Result() {
     const { courseId } = useLocalSearchParams();
 
     const scrollViewRef = useRef<ScrollView>(null);
+    const scrollTop = useScrollTopButton();
     const router = useRouter();
+    const tabBarHeight = useTabBarHeight();
 
     const [showInfo, setShowInfo] = useState(false);
 
@@ -109,14 +114,26 @@ export default function Result() {
     return (
         course && (
             <>
-                <SafeAreaView style={styles.container}>
+                <SafeAreaView
+                    style={styles.container}
+                >
                     <Header
                         titleText={getDate(course?.createdAt ?? 0)}
                         onBack={onBack}
                     />
                     <ScrollView
                         ref={scrollViewRef}
-                        contentContainerStyle={styles.content}
+                        onScroll={scrollTop.onScroll}
+                        scrollEventThrottle={scrollTop.scrollEventThrottle}
+                        /* 내용은 알약 밑으로 흘러가고, 끝까지 읽을 수 있도록
+                           스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                           바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로
+                           깔린다. 까닭은 `useTabBarHeight` 에 적어 두었다. */
+                        contentContainerStyle={[
+                            styles.content,
+                            // 원래 갖던 아래 여백에 탭 바 몫을 더한다
+                            { paddingBottom: tabBarHeight + spacing[20] },
+                        ]}
                         keyboardShouldPersistTaps="handled"
                     >
                         {/* 제목 파트 */}
@@ -144,13 +161,7 @@ export default function Result() {
                         </View>
 
                         {/* 코스 지도 파트 */}
-                        <View
-                            style={{
-                                borderRadius: 20,
-                                alignItems: "center",
-                                backgroundColor: "#171717",
-                            }}
-                        >
+                        <View style={mapCardStyle}>
                             <ResultCorseMap
                                 telemetries={course?.telemetries ?? []}
                                 isChartActive={isChartActive}
@@ -172,13 +183,13 @@ export default function Result() {
                                     style={{
                                         flexDirection: "row",
                                         alignItems: "center",
-                                        marginVertical: 12,
+                                        marginVertical: spacing[12],
                                     }}
                                 >
                                     <Typography variant="body2" color="gray40">
                                         내 기록 보기
                                     </Typography>
-                                    <ChevronIcon color={colors.gray[40]} />
+                                    <ChevronIcon color={darkTheme.ui07} />
                                 </TouchableOpacity>
                             )}
                         </View>
@@ -188,18 +199,15 @@ export default function Result() {
                             title="코스 정보"
                             titleColor="white"
                             titleVariant="sectionhead"
-                            style={{ gap: 15 }}
                         >
                             <StatRow
                                 color="gray20"
                                 style={{
-                                    gap: 20,
+                                    gap: spacing[20],
                                 }}
                                 stats={courseAverageStats}
                             />
-                            {course?.telemetries.filter(
-                                (telemetry) => telemetry.alt
-                            ).length > 0 && (
+                            {hasAltitude(course?.telemetries) ? (
                                 <StyledChart
                                     label={"고도"}
                                     data={course?.telemetries ?? []}
@@ -212,6 +220,11 @@ export default function Result() {
                                     }}
                                     expandable
                                 />
+                            ) : (
+                                <ChartEmptyMessage
+                                    label="고도"
+                                    message="고도가 기록되지 않았어요"
+                                />
                             )}
                         </Section>
 
@@ -222,23 +235,15 @@ export default function Result() {
                                 titleColor="white"
                                 titleVariant="sectionhead"
                                 titleRightChildren={
+                                    /* 기호만 둔다. 섹션 제목이 이미 "내 고스트"라
+                                       옆의 "고스트"는 같은 말을 한 번 더 했다. */
                                     <TouchableOpacity
-                                        style={{
-                                            flexDirection: "row",
-                                            alignItems: "center",
-                                            gap: 4,
-                                        }}
                                         onPress={() => {
                                             setShowInfo(true);
                                         }}
+                                        hitSlop={ICON_HIT_SLOP}
                                     >
-                                        <Typography
-                                            variant="caption1"
-                                            color="gray40"
-                                        >
-                                            고스트
-                                        </Typography>
-                                        <InfoIcon />
+                                        <HintIcon />
                                     </TouchableOpacity>
                                 }
                             >
@@ -275,6 +280,7 @@ export default function Result() {
                         )}
                     </ScrollView>
                     <ScrollButton
+                        visible={scrollTop.visible}
                         onPress={() => {
                             scrollViewRef.current?.scrollTo({
                                 y: 0,
@@ -283,7 +289,6 @@ export default function Result() {
                         }}
                         bottomInset={5}
                     />
-                    <TabBar />
                 </SafeAreaView>
                 <RunShot
                     ref={runShotRef}
@@ -306,23 +311,22 @@ export default function Result() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
-        paddingBottom: 45,
+        backgroundColor: darkTheme.uiBackground,
     },
     titleInputContainer: {
         flexDirection: "row",
-        gap: 6,
+        gap: spacing[6],
         alignItems: "center",
         justifyContent: "flex-start",
         flex: 1,
         maxWidth: "50%",
     },
     content: {
-        backgroundColor: "#111111",
-        marginHorizontal: 16.5,
-        marginTop: 20,
-        paddingBottom: 20,
-        gap: 20,
+        backgroundColor: darkTheme.uiBackground,
+        marginHorizontal: spacing[16],
+        marginTop: spacing[20],
+        paddingBottom: spacing[20],
+        gap: spacing[20],
     },
     titleContainer: {
         flexDirection: "row",
@@ -337,17 +341,17 @@ const styles = StyleSheet.create({
         textAlign: "center",
     },
     bottomSheetContent: {
-        paddingVertical: 30,
+        paddingVertical: spacing[32],
         alignItems: "center",
         justifyContent: "center",
-        gap: 4,
+        gap: spacing[4],
     },
     handle: {
-        paddingTop: 10,
+        paddingTop: spacing[12],
         paddingBottom: 0,
     },
     shareButton: {
-        marginLeft: 8,
+        marginLeft: spacing[8],
         flex: 1,
     },
 });

@@ -1,5 +1,6 @@
-import colors from "@/src/theme/colors";
+import { darkTheme } from "@/src/design-system/themes/dark";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { radius } from "@/src/design-system/tokens/radius";
 
 interface RadioButtonProps {
     isSelected: boolean;
@@ -13,8 +14,9 @@ export default function RadioButton({
     isSelected,
     showMyRecord = false,
     onPress,
-    activeColor = colors.primary,
-    inactiveColor = colors.gray[60],
+    // 고름 표시에 강조색을 쓰지 않는다. 강조색은 주 행동 몫이다
+    activeColor = darkTheme.ui07,
+    inactiveColor = darkTheme.ui04,
 }: RadioButtonProps) {
     return (
         <Pressable onPress={() => onPress()}>
@@ -35,7 +37,7 @@ export default function RadioButton({
                 {showMyRecord && (
                     <Text
                         style={{
-                            color: colors.black,
+                            color: darkTheme.uiBackground,
                             fontFamily: "SpoqaHanSansNeo-Bold",
                             fontSize: 12,
                         }}
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
     container: {
         width: 20,
         height: 20,
-        borderRadius: 100,
+        borderRadius: radius.full,
         borderWidth: 1.5,
         justifyContent: "center",
         alignItems: "center",

@@ -8,19 +8,27 @@ import {
     ButtonWithMap,
     Header,
     ScrollButton,
+    useScrollTopButton,
+    useTabBarHeight,
     TabBar,
-    TabItem,
     Typography,
     showToast,
 } from "@/src/components/ui";
+import { Tabs, TabOption } from "@/src/design-system/molecules/Tabs";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import { useAuthStore } from "@/src/store/authState";
-import colors from "@/src/theme/colors";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, SafeAreaView, StyleSheet, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const PROFILE_TABS: TabOption<"info" | "course">[] = [
+    { key: "info", title: "내 정보" },
+    { key: "course", title: "내 코스" },
+];
 
 export default function ProfileScreen() {
     const { tab } = useLocalSearchParams();
@@ -36,7 +44,9 @@ export default function ProfileScreen() {
     );
     const [isDeleteMode, setIsDeleteMode] = useState(false);
     const scrollViewRef = useRef<ScrollView>(null);
+    const scrollTop = useScrollTopButton();
     const { bottom } = useSafeAreaInsets();
+    const tabBarHeight = useTabBarHeight();
 
     const onPressSignButton = useCallback(
         async (modalType: "logout" | "withdraw") => {
@@ -70,6 +80,10 @@ export default function ProfileScreen() {
     );
     return (
         <View style={styles.container}>
+            {/* 탭 바만큼 자리를 비우지 않는다.
+                비워 두면 유리 뒤에 아무것도 없어 알약이 그냥 어두운 띠로 보인다.
+                내용은 알약 밑으로 흘러가고, 끝까지 읽을 수 있도록
+                스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다. */}
             <SafeAreaView style={styles.safeAreaView}>
                 {/* Header */}
                 <View>
@@ -82,21 +96,13 @@ export default function ProfileScreen() {
                                 ? () => setIsDeleteMode(true)
                                 : undefined
                         }
-                        deleteColor="white"
                     />
                     {!isDeleteMode && (
-                        <View style={styles.header}>
-                            <TabItem
-                                title="내 정보"
-                                onPress={() => setSelectedTab("info")}
-                                isSelected={selectedTab === "info"}
-                            />
-                            <TabItem
-                                title="내 코스"
-                                onPress={() => setSelectedTab("course")}
-                                isSelected={selectedTab === "course"}
-                            />
-                        </View>
+                        <Tabs
+                            options={PROFILE_TABS}
+                            selected={selectedTab}
+                            onSelect={setSelectedTab}
+                        />
                     )}
                 </View>
                 {/* Content */}
@@ -105,6 +111,8 @@ export default function ProfileScreen() {
                         setModalType={setModalType}
                         modalRef={bottomSheetRef}
                         scrollViewRef={scrollViewRef}
+                        onScroll={scrollTop.onScroll}
+                        scrollEventThrottle={scrollTop.scrollEventThrottle}
                     />
                 )}
                 {selectedTab === "course" && (
@@ -116,7 +124,6 @@ export default function ProfileScreen() {
                     />
                 )}
             </SafeAreaView>
-            <TabBar />
             <BottomModal
                 bottomSheetRef={bottomSheetRef}
                 canClose={true}
@@ -124,7 +131,7 @@ export default function ProfileScreen() {
             >
                 <View style={styles.modalContainer}>
                     <View style={styles.modalContent}>
-                        <AlertIcon color={colors.red} />
+                        <AlertIcon color={darkTheme.secondary} />
                         <View style={styles.modalText}>
                             <Typography variant="headline" color="white">
                                 {modalType === "logout"
@@ -153,6 +160,7 @@ export default function ProfileScreen() {
 
             {selectedTab === "info" && (
                 <ScrollButton
+                    visible={scrollTop.visible}
                     onPress={() => {
                         scrollViewRef.current?.scrollTo({
                             y: 0,
@@ -179,31 +187,29 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     safeAreaView: {
         flex: 1,
-        backgroundColor: "#111111",
-        marginBottom: 83,
-    },
-    header: {
-        marginTop: 10,
-        flexDirection: "row",
+        backgroundColor: darkTheme.uiBackground,
     },
     handle: {
-        paddingTop: 10,
-        paddingBottom: 30,
+        paddingTop: spacing[12],
+        paddingBottom: spacing[32],
     },
     modalContainer: {
-        gap: 30,
+        gap: spacing[32],
+        // 시트가 떠 있는 카드가 되어 아래 가장자리가 보인다.
+        // 주 행동이 그 선에 닿지 않도록 카드가 제 여백을 갖는다.
+        paddingBottom: spacing[28],
     },
     modalContent: {
-        gap: 15,
+        gap: spacing[16],
         alignItems: "center",
-        marginBottom: 30,
+        marginBottom: spacing[32],
     },
     modalText: {
-        gap: 4,
+        gap: spacing[4],
         alignItems: "center",
     },
 });

@@ -1,10 +1,13 @@
 import { DefaultProfileIcon } from "@/assets/icons/icons";
 import { GhostIcon } from "@/assets/svgs/svgs";
 import { Stat, StatRow } from "@/src/components/ui";
-import colors from "@/src/theme/colors";
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import { BaseGhostRow } from "./BaseGhostRow";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { core } from "@/src/design-system/tokens/colors";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface UserGhostRowProps {
     profileUrl: string;
@@ -27,7 +30,7 @@ export const UserGhostRow = ({
             />
             <GhostIcon
                 style={styles.icon}
-                color={active ? colors.primary : colors.white}
+                color={active ? darkTheme.primary : core.white}
             />
         </View>
     );
@@ -55,8 +58,8 @@ const styles = StyleSheet.create({
     avatar: {
         width: 40,
         height: 40,
-        borderRadius: 100,
-        backgroundColor: "#333333",
+        borderRadius: radius.full,
+        backgroundColor: darkTheme.uiUp,
         boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.15)",
     },
     icon: {
@@ -65,6 +68,6 @@ const styles = StyleSheet.create({
         right: 0,
     },
     stats: {
-        gap: 14,
+        gap: spacing[12],
     },
 });

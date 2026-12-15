@@ -1,4 +1,3 @@
-import colors from "@/src/theme/colors";
 import { errorLog } from "@/src/utils/devLog";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -22,6 +21,9 @@ import {
 } from "react-native-google-mobile-ads";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Typography } from "@/src/components/ui";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 type Props = { style?: ViewStyle };
 const AD_UNIT_ID = __DEV__
@@ -122,7 +124,7 @@ export default function CompactNativeAdRow({ style }: Props) {
                     GhostRunner
                 </Typography>
                 <Typography variant="caption1" color="gray20">
-                    바로 지금 어제의 나를 뛰어넘어보세요!
+                    바로 지금 어제의 나를 뛰어넘어 보세요!
                 </Typography>
             </View>
         );
@@ -207,13 +209,13 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     badge: {
         width: 28,
         height: 18,
-        borderRadius: 9,
-        backgroundColor: "#28323B",
+        borderRadius: radius.full,
+        backgroundColor: darkTheme.ui02,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -228,14 +230,14 @@ const styles = StyleSheet.create({
     cta: {
         flexShrink: 0,
         marginLeft: "auto",
-        backgroundColor: colors.gray[60],
+        backgroundColor: darkTheme.ui04,
         paddingHorizontal: 4,
-        borderRadius: 8,
-        marginRight: 18,
+        borderRadius: radius.md,
+        marginRight: spacing[16],
     },
     icon: {
         width: 20,
         height: 20,
-        borderRadius: 4,
+        borderRadius: radius.sm,
     },
 });

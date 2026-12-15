@@ -1,7 +1,10 @@
-import { DefaultProfileIcon } from "@/assets/icons/icons";
 import { GetUserInfoResponse } from "@/src/apis/types/user";
-import { Image, StyleSheet, View } from "react-native";
-import { Divider, Typography } from "@/src/components/ui";
+import { Typography } from "@/src/components/ui";
+import { Avatar } from "@/src/design-system/atoms/Avatar";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { StyleSheet, View } from "react-native";
+import { sectionPadding } from "@/src/design-system/tokens/layout";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 interface ProfileCardProps {
     userInfo: GetUserInfoResponse | null;
@@ -14,13 +17,13 @@ export const ProfileCard = ({ userInfo, loading }: ProfileCardProps) => {
 
     return (
         <View style={styles.profileContent}>
-            <Image
+            {/* 회원 정보 등록 화면과 같은 Avatar 를 쓴다.
+                예전에는 사진이 없을 때 PNG 한 장을 얹어 색을 바꿀 수 없었다. */}
+            <Avatar
                 source={
-                    userProfileImageUrl
-                        ? { uri: userProfileImageUrl }
-                        : DefaultProfileIcon
+                    userProfileImageUrl ? { uri: userProfileImageUrl } : null
                 }
-                style={styles.profileImage}
+                diameter={60}
             />
             <View>
                 <Typography variant="headline" color="gray20">
@@ -61,19 +64,17 @@ export const ProfileCard = ({ userInfo, loading }: ProfileCardProps) => {
 };
 
 const styles = StyleSheet.create({
+    // 면도 모서리도 없는 영역이다. 아래 여백만 제가 갖는다.
+    // 감싸는 쪽이 gap 으로 주면 이 값이 화면마다 달라진다.
     profileContent: {
         flexDirection: "row",
-        gap: 15,
+        gap: spacing[16],
         alignItems: "center",
-    },
-    profileImage: {
-        width: 60,
-        height: 60,
-        borderRadius: 100,
+        paddingBottom: sectionPadding,
     },
     profileInfo: {
         flexDirection: "row",
-        gap: 10,
+        gap: spacing[12],
         alignItems: "center",
     },
 });

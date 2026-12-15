@@ -2,9 +2,11 @@ import { DefaultProfileIcon } from "@/assets/icons/icons";
 import { ChevronIcon } from "@/assets/svgs/svgs";
 import { CourseResponse } from "@/src/apis/types/course";
 import { GhostLabel, Typography } from "@/src/components/ui";
-import colors from "@/src/theme/colors";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
+import { radius } from "@/src/design-system/tokens/radius";
+import { core } from "@/src/design-system/tokens/colors";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface CourseTitleProps {
     course: CourseResponse;
@@ -30,7 +32,7 @@ export default function CourseTitle({
                     <Typography variant="subhead3" color="white">
                         {course.name}
                     </Typography>
-                    <ChevronIcon color={colors.white} width={15} height={18} />
+                    <ChevronIcon color={core.white} width={15} height={18} />
                 </View>
             </View>
             {zoomLevel > 14.5 && (
@@ -72,7 +74,7 @@ export default function CourseTitle({
 
 const styles = StyleSheet.create({
     container: {
-        gap: 10,
+        gap: spacing[8],
         alignItems: "center",
     },
     titleContainer: {
@@ -86,11 +88,11 @@ const styles = StyleSheet.create({
         backgroundColor: "rgba(63, 63, 63, 0.8)",
         height: 34,
         justifyContent: "center",
-        borderRadius: 10,
+        borderRadius: radius.md,
         boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.15)",
         gap: 1,
         paddingLeft: 12,
-        paddingRight: 7,
+        paddingRight: spacing[6],
     },
 
     topUsersContainer: {
@@ -100,7 +102,7 @@ const styles = StyleSheet.create({
     topUserImage: {
         width: 40,
         height: 40,
-        borderRadius: 100,
+        borderRadius: radius.full,
         backgroundColor: "white",
         boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.15)",
     },
@@ -111,11 +113,11 @@ const styles = StyleSheet.create({
         right: 0,
         bottom: 0,
         backgroundColor: "rgba(0, 0, 0, 0.5)",
-        borderRadius: 24,
+        borderRadius: radius.full,
     },
     userCountContainer: {
         backgroundColor: "rgba(63, 63, 63, 0.8)",
-        borderRadius: 100,
+        borderRadius: radius.full,
         width: 40,
         height: 40,
         marginLeft: -14,

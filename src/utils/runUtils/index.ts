@@ -11,7 +11,8 @@
  */
 
 // 시간 관련
-export { getDate, getRunName, getRunTime } from "./time"
+export { getDate, getRunName, getRunTime, getTimeOfDay } from "./time"
+export type { TimeOfDay } from "./time"
 
 // 페이스 관련
 export { getFormattedPace, getPace } from "./pace"
@@ -32,3 +33,7 @@ export { getTelemetriesWithoutLastFalse } from "./telemetry"
 // 러닝 저장
 export { saveRunning, SaveRunningError } from "./saveRunning"
 export type { SaveRunningProps, SaveRunningResult } from "./saveRunning"
+
+// 1km 구간 기록
+export { getRunSplits, SPLIT_DISTANCE_M } from "./splits"
+export type { RunSplit } from "./splits"

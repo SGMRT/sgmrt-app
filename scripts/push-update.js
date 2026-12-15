@@ -20,7 +20,8 @@ async function main() {
     const args = process.argv.slice(2);
     const opts = {
         message: "",
-        channel: "main",
+        channel: "",
+        environment: "",
         critical: false,
         platform: "all",
     };
@@ -30,17 +31,23 @@ async function main() {
         if (a === "-m" || a === "--message") opts.message = args[++i] || "";
         else if (a === "-c" || a === "--critical") opts.critical = true;
         else if (a === "-ch" || a === "--channel")
-            opts.channel = args[++i] || "main";
+            opts.channel = args[++i] || "";
+        else if (a === "-e" || a === "--environment")
+            opts.environment = args[++i] || "";
         else if (a === "-p" || a === "--platform")
             opts.platform = args[++i] || "all";
     }
 
-    if (!opts.message) {
+    if (!opts.message || !opts.channel) {
         console.log(
-            'Usage: node scripts/push-update.js -m "message" [--critical] [--channel production|staging|preview] [--platform ios|android|all]'
+            'Usage: node scripts/push-update.js -m "message" --channel production|staging|preview [--environment <EAS 환경 이름>] [--critical] [--platform ios|android|all]'
         );
         process.exit(1);
     }
+
+    // 앱 묶음에 들어갈 환경 변수(지도 토큰, 서버 주소 등)를 이 컴퓨터의 env 파일이 아니라
+    // EAS 서버에 저장된 값에서 가져온다. 따로 정하지 않으면 채널과 같은 이름의 환경을 쓴다.
+    if (!opts.environment) opts.environment = opts.channel;
 
     const criticalIndex = await getAndMaybeBumpCriticalIndex(opts.critical);
     const env = {
@@ -50,7 +57,7 @@ async function main() {
     };
 
     console.log(
-        `Pushing update with critical index ${criticalIndex} to channel ${opts.channel} (platform: ${opts.platform})`
+        `Pushing update with critical index ${criticalIndex} to channel ${opts.channel} with environment ${opts.environment} (platform: ${opts.platform})`
     );
     console.log(`Options: ${JSON.stringify(opts)}`);
 
@@ -70,6 +77,8 @@ async function main() {
                 opts.message,
                 "--channel",
                 opts.channel,
+                "--environment",
+                opts.environment,
                 "--platform",
                 p,
             ],

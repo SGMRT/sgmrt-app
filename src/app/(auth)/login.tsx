@@ -23,6 +23,9 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { SplashScreen, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, View } from "react-native";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { screenGutter } from "@/src/design-system/tokens/layout";
 import {
     SafeAreaView,
     useSafeAreaInsets,
@@ -77,13 +80,14 @@ export default function Login() {
                 <Image source={Logo} style={styles.logo} resizeMode="contain" />
                 <View
                     style={{
-                        gap: 10,
+                        gap: spacing[8],
                         width: "100%",
+                        paddingHorizontal: screenGutter,
                     }}
                 >
                     <LoginButton
                         text="카카오로 시작하기"
-                        backgroundColor="#fee500"
+                        provider="kakao"
                         icon={<KakaoIcon />}
                         onPress={async () => {
                             if (loadingProvider) return;
@@ -93,7 +97,7 @@ export default function Login() {
                                 setLoadingProvider("kakao");
                                 if (!resp.idToken) {
                                     showToast(
-                                        "info",
+                                        "error",
                                         "카카오 로그인 실패",
                                         bottom
                                     );
@@ -105,7 +109,7 @@ export default function Login() {
                                     secret: resp.accessToken,
                                 });
                             } catch (e) {
-                                showToast("info", "카카오 로그인 실패", bottom);
+                                showToast("error", "카카오 로그인 실패", bottom);
                             } finally {
                                 setLoadingProvider(null);
                             }
@@ -114,8 +118,7 @@ export default function Login() {
                     {Platform.OS === "ios" && (
                         <LoginButton
                             text="애플로 시작하기"
-                            backgroundColor="#3F3F3F"
-                            textColor="white"
+                            provider="apple"
                             icon={<AppleIcon />}
                             disabled={loadingProvider !== null}
                             onPress={async () => {
@@ -136,7 +139,7 @@ export default function Login() {
                                     setLoadingProvider("apple");
                                     if (!resp.identityToken) {
                                         showToast(
-                                            "info",
+                                            "error",
                                             "애플 로그인 실패",
                                             bottom
                                         );
@@ -149,7 +152,7 @@ export default function Login() {
                                     });
                                 } catch (e: any) {
                                     showToast(
-                                        "info",
+                                        "error",
                                         "애플 로그인 실패",
                                         bottom
                                     );
@@ -225,7 +228,7 @@ async function handleLogin({
     } catch (err: any) {
         devLog(err);
         if (err?.response?.status !== 404) {
-            showToast("info", "로그인에 실패했습니다.", bottom);
+            showToast("error", "로그인에 실패했습니다.", bottom);
             throw err;
         } else {
             // signup_start
@@ -237,7 +240,7 @@ async function handleLogin({
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
         flex: 1,
         alignItems: "center",
         justifyContent: "space-between",

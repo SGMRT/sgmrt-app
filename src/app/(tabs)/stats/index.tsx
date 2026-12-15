@@ -1,7 +1,11 @@
 import { getRuns, getRunsByCourse } from "@/src/apis";
+import { ALL_TIME_START } from "@/src/components/ui/inputs/FilterBar";
 import { RunResponse } from "@/src/apis/types/run";
 import { HistoryWithFilter } from "@/src/components/course/HistoryWithFilter";
 import { Header, TabBar, Typography } from "@/src/components/ui";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { sectionGap } from "@/src/design-system/tokens/layout";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import { endOfDay, startOfDay } from "@/src/utils/formatDate";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -21,9 +25,11 @@ export default function Stats() {
     };
 
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#111111" }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: darkTheme.uiBackground }}>
             <Header titleText="내 기록" hasBackButton={false} />
-            <View style={{ flex: 1, marginTop: 20 }}>
+            {/* 필터 줄은 제목 아래 붙는 조작 줄이다.
+                다른 화면의 탭 줄(8)과 내용 덩어리(20) 사이인 12 를 쓴다. */}
+            <View style={{ flex: 1, marginTop: sectionGap }}>
                 <UserHistory
                     initialCourseId={courseId ? Number(courseId) : null}
                     initialCourseName={courseName ? String(courseName) : null}
@@ -31,7 +37,6 @@ export default function Stats() {
                     shouldRefresh={false}
                 />
             </View>
-            <TabBar />
         </SafeAreaView>
     );
 }
@@ -63,9 +68,7 @@ const UserHistory = ({
         startDate: Date;
         endDate: Date;
     }>({
-        startDate: startOfDay(
-            new Date(new Date().setDate(new Date().getDate() - 30))
-        ),
+        startDate: ALL_TIME_START,
         endDate: endOfDay(new Date()),
     });
 
@@ -121,7 +124,7 @@ const UserHistory = ({
             <Typography
                 color="white"
                 variant="body2"
-                style={{ alignSelf: "center", marginTop: 20 }}
+                style={{ alignSelf: "center", marginTop: spacing[20] }}
             >
                 에러가 발생했습니다.
             </Typography>

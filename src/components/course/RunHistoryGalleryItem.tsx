@@ -1,9 +1,12 @@
 import { DefaultLogo } from "@/assets/icons/icons";
 import { ChevronIcon, GhostIcon } from "@/assets/svgs/svgs";
-import colors from "@/src/theme/colors";
 import { getDate, getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Divider, Typography } from "@/src/components/ui";
+import { Typography } from "@/src/components/ui";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 export interface RunHistoryGalleryItemProps {
     mode: "SOLO" | "GHOST";
@@ -42,7 +45,7 @@ export const RunHistoryGalleryItem = ({
                         <GhostIcon
                             width={20}
                             height={12}
-                            color={colors.primary}
+                            color={darkTheme.primary}
                         />
                     </View>
                 )}
@@ -65,11 +68,11 @@ export const RunHistoryGalleryItem = ({
                         >
                             <Typography
                                 variant="subhead1"
-                                color={isSelected ? "primary" : "gray20"}
+                                color={isSelected ? "white" : "gray20"}
                             >
                                 {name}
                             </Typography>
-                            <ChevronIcon color={colors.gray[40]} />
+                            <ChevronIcon color={darkTheme.ui07} />
                         </View>
                     </View>
                 </View>
@@ -127,20 +130,20 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
     imageContainer: {
-        backgroundColor: colors.gray[80],
+        backgroundColor: darkTheme.ui02,
         width: 120,
         height: 120,
-        borderRadius: 10,
+        borderRadius: radius.base,
         alignItems: "center",
         justifyContent: "center",
     },
     image: {
         width: 120,
         height: 120,
-        borderRadius: 10,
+        borderRadius: radius.base,
     },
     contentContainer: {
-        gap: 5,
+        gap: spacing[4],
         flex: 1,
     },
     contentHeader: {
@@ -156,7 +159,7 @@ const styles = StyleSheet.create({
     iconContainer: {
         width: 34,
         height: 34,
-        borderRadius: 10,
+        borderRadius: radius.md,
         backgroundColor: "rgba(226, 255, 0, 0.2)",
         justifyContent: "center",
         alignItems: "center",
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
     content: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: spacing[8],
     },
     dateContainer: {
         flexDirection: "row",

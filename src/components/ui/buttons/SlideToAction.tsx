@@ -1,5 +1,4 @@
 import { Triangle } from "@/assets/icons/icons";
-import colors from "@/src/theme/colors";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image, LayoutChangeEvent, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -12,6 +11,8 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 import { Typography } from "../display/Typography";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface SlideToActionProps {
     label: string;
@@ -100,18 +101,18 @@ export default function SlideToAction({
                         position: "relative",
                         height: 56,
                         width: "100%",
-                        backgroundColor: "#111111",
+                        backgroundColor: darkTheme.uiBackground,
                         justifyContent: "center",
                         alignItems: "center",
                         flexDirection: "row",
-                        gap: 10,
+                        gap: spacing[8],
                     }}
                 >
                     <Image
                         source={Triangle}
                         style={{
                             tintColor:
-                                color === "red" ? "#FF3358" : colors.primary,
+                                color === "red" ? darkTheme.secondary : darkTheme.primary,
                             transform: [
                                 {
                                     rotate:
@@ -132,7 +133,7 @@ export default function SlideToAction({
                         source={Triangle}
                         style={{
                             tintColor:
-                                color === "red" ? "#FF3358" : colors.primary,
+                                color === "red" ? darkTheme.secondary : darkTheme.primary,
                             transform: [
                                 {
                                     rotate:
@@ -161,13 +162,13 @@ export default function SlideToAction({
                             direction === "left"
                                 ? [
                                       "rgba(0, 0, 0, 0)",
-                                      color === "red" ? "#FF3358" : "#CFE900",
+                                      color === "red" ? darkTheme.secondary : darkTheme.primary,
                                       "rgba(0, 0, 0, 0)",
                                   ]
                                 : [
-                                      color === "red" ? "#FF3358" : "#CFE900",
+                                      color === "red" ? darkTheme.secondary : darkTheme.primary,
                                       "rgba(0, 0, 0, 0)",
-                                      color === "red" ? "#FF3358" : "#CFE900",
+                                      color === "red" ? darkTheme.secondary : darkTheme.primary,
                                   ]
                         }
                         style={[

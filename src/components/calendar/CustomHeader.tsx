@@ -1,7 +1,9 @@
 import { BackIcon } from "@/assets/svgs/svgs";
-import colors from "@/src/theme/colors";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Divider, Typography } from "@/src/components/ui";
+import { Typography } from "@/src/components/ui";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 export const CustomHeader = (item: any) => {
     const monthObj = new Date(item.month);
@@ -14,7 +16,7 @@ export const CustomHeader = (item: any) => {
                     <Pressable onPress={() => item.addMonth(-1)}>
                         <BackIcon
                             style={{ transform: [{ rotate: "0deg" }] }}
-                            color={colors.gray[40]}
+                            color={darkTheme.ui07}
                             width={20}
                             height={20}
                         />
@@ -29,7 +31,7 @@ export const CustomHeader = (item: any) => {
                     <Pressable onPress={() => item.addMonth(1)}>
                         <BackIcon
                             style={{ transform: [{ rotate: "180deg" }] }}
-                            color={colors.gray[40]}
+                            color={darkTheme.ui07}
                             width={20}
                             height={20}
                         />
@@ -50,7 +52,7 @@ export const CustomHeader = (item: any) => {
 
 export const styles = StyleSheet.create({
     headerContainer: {
-        gap: 10,
+        gap: spacing[8],
         marginBottom: 20,
     },
     header: {
@@ -60,7 +62,7 @@ export const styles = StyleSheet.create({
     },
     headerTitle: {
         paddingVertical: 8,
-        backgroundColor: "#171717",
+        backgroundColor: darkTheme.ui01,
         textAlign: "center",
     },
     dayHeaderContainer: {

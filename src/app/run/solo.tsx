@@ -16,7 +16,6 @@ import {
 } from "@/src/features/run/context/selectors";
 import { getElapsedMs } from "@/src/features/run/context/time";
 import { extractRawData } from "@/src/features/run/utils/extractRawData";
-import colors from "@/src/theme/colors";
 import { getRunTime, saveRunning } from "@/src/utils/runUtils";
 import { SaveRunningError } from "@/src/utils/runUtils/saveRunning";
 import { captureError } from "@/src/utils/sentryTools";
@@ -31,6 +30,10 @@ import Animated, {
     useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { core } from "@/src/design-system/tokens/colors";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 const CAPTURE_TIMEOUT_MS = 10000;
 
@@ -191,7 +194,7 @@ export default function Run() {
                     showCompactToast(error.message);
                 } else {
                     showCompactToast(
-                        "기록 저장에 실패했습니다. 다시 시도해주세요."
+                        "기록 저장에 실패했습니다. 다시 시도해 주세요."
                     );
                 }
                 // saveRunning 내부에서 이미 Sentry 보고된 에러는 중복 보고하지 않음
@@ -263,13 +266,13 @@ export default function Run() {
                 {isRestarting ? (
                     <Countdown
                         count={3}
-                        color={colors.primary}
+                        color={darkTheme.primary}
                         size={60}
                         onComplete={onCountdownComplete}
                     />
                 ) : (
                     <Animated.Text
-                        style={[styles.timeText, { color: colors.white }]}
+                        style={[styles.timeText, { color: core.white }]}
                         entering={FadeIn.duration(1000)}
                     >
                         {getRunTime(
@@ -295,14 +298,16 @@ export default function Run() {
 
             <BottomSheet
                 backgroundStyle={styles.container}
-                bottomInset={bottom + 70}
+                // 시트 면이 화면 맨 아래까지 내려가 아래 버튼 띠 뒤를 받친다.
+                // 버튼 띠 위에서 멈추면 그 사이로 검은 지도가 한 줄 비쳤다.
+                bottomInset={0}
                 handleStyle={styles.handle}
                 handleIndicatorStyle={styles.handleIndicator}
                 snapPoints={[15]}
                 index={1}
                 animatedPosition={heightVal}
             >
-                <BottomSheetView>
+                <BottomSheetView style={{ paddingBottom: bottom + 70 }}>
                     <View style={styles.bottomSheetContent}>
                         <StatsIndicator stats={statsForUI} color="gray20" />
                     </View>
@@ -342,7 +347,7 @@ export default function Run() {
                             ]
                         );
                     }}
-                    type="red"
+                    theme="secondary"
                     onPress={() => {
                         Alert.alert(
                             "러닝을 일시정지할까요?",
@@ -418,9 +423,9 @@ export default function Run() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
-        borderTopStartRadius: 20,
-        borderTopEndRadius: 20,
+        backgroundColor: darkTheme.uiBackground,
+        borderTopStartRadius: radius["2xl"],
+        borderTopEndRadius: radius["2xl"],
     },
     timeText: {
         fontFamily: "SpoqaHanSansNeo-Bold",
@@ -430,16 +435,16 @@ const styles = StyleSheet.create({
         textAlign: "center",
     },
     bottomSheetContent: {
-        paddingVertical: 30,
+        paddingVertical: spacing[28],
     },
     handle: {
-        paddingTop: 10,
+        paddingTop: spacing[8],
         paddingBottom: 0,
     },
     handleIndicator: {
-        backgroundColor: colors.gray[40],
+        backgroundColor: darkTheme.ui07,
         width: 50,
         height: 5,
-        borderRadius: 100,
+        borderRadius: radius.full,
     },
 });

@@ -1,8 +1,11 @@
 import { ChevronIcon } from "@/assets/svgs/svgs";
 import StyledChart from "@/src/components/chart/StyledChart";
-import { Divider, Section, Stat, StatRow, Typography } from "@/src/components/ui";
-import colors from "@/src/theme/colors";
+import { Section, Stat, StatRow, Typography } from "@/src/components/ui";
 import { Pressable, StyleSheet, View } from "react-native";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 export const CourseInfoSection = ({
     courseName,
@@ -17,7 +20,7 @@ export const CourseInfoSection = ({
 }) => {
     return (
         <View style={styles.courseInfoSection}>
-            <Section style={styles.courseInfoSectionContent}>
+            <Section>
                 <View style={styles.courseInfoSectionTitle}>
                     <View style={styles.courseInfoSectionTitleText}>
                         <Typography variant="subhead1" color="gray20">
@@ -30,10 +33,10 @@ export const CourseInfoSection = ({
                             <Typography variant="caption1" color="gray40">
                                 코스 상세
                             </Typography>
-                            <ChevronIcon color={colors.gray[40]} />
+                            <ChevronIcon color={darkTheme.ui07} />
                         </Pressable>
                     </View>
-                    <Divider direction="horizontal" color={colors.gray[40]} />
+                    <Divider direction="horizontal" />
                 </View>
                 <StatRow
                     stats={stats}
@@ -55,11 +58,11 @@ export const CourseInfoSection = ({
 
 const styles = StyleSheet.create({
     courseInfoSection: {
-        marginHorizontal: 16.5,
+        marginHorizontal: screenGutter,
     },
     courseInfoSectionTitle: {
-        marginBottom: 5,
-        gap: 10,
+        marginBottom: spacing[4],
+        gap: spacing[8],
     },
     courseInfoSectionTitleText: {
         flexDirection: "row",
@@ -72,8 +75,5 @@ const styles = StyleSheet.create({
     },
     courseInfoSectionStats: {
         gap: 20,
-    },
-    courseInfoSectionContent: {
-        gap: 15,
     },
 });

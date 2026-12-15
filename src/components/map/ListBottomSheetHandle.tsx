@@ -1,31 +1,33 @@
-import { Typography } from "@/src/components/ui";
-import colors from "@/src/theme/colors";
-import { BottomSheetHandle } from "@gorhom/bottom-sheet";
 import { StyleSheet, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import {
+    floatingHandleBand,
+    floatingHandleBar,
+} from "@/src/design-system/tokens/floating";
 
-export const ListBottomSheetHandle = () => {
-    const animatedIndex = useSharedValue(0);
-    const animatedPosition = useSharedValue(0);
-    return (
-        <View style={{ alignItems: "center" }}>
-            <BottomSheetHandle
-                indicatorStyle={styles.handleIndicator}
-                animatedIndex={animatedIndex}
-                animatedPosition={animatedPosition}
-            />
-            <Typography variant="subhead1" color="gray40">
-                목록
-            </Typography>
-        </View>
-    );
-};
+/**
+ * 시트 위에 떠 있는 손잡이.
+ *
+ * gorhom 의 BottomSheetHandle 은 제 여백을 갖고 있어 띠의 높이를 정하기
+ * 어려웠다. 막대 하나만 그리면 되는 자리라 직접 그린다.
+ */
+export const ListBottomSheetHandle = () => (
+    <View style={styles.band}>
+        <View style={styles.bar} />
+    </View>
+);
 
 const styles = StyleSheet.create({
-    handleIndicator: {
-        backgroundColor: colors.gray[40],
-        width: 50,
-        height: 5,
-        borderRadius: 100,
+    band: {
+        height: floatingHandleBand,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    bar: {
+        width: floatingHandleBar.width,
+        height: floatingHandleBar.height,
+        borderRadius: radius.full,
+        backgroundColor: darkTheme.ui07,
     },
 });

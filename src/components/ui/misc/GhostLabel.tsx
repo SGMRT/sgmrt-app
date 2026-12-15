@@ -1,6 +1,7 @@
 import { GhostIcon } from "@/assets/svgs/svgs";
-import colors from "@/src/theme/colors";
 import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 interface GhostLabelProps {
     width?: number;
@@ -15,7 +16,7 @@ export default function GhostLabel({
 }: GhostLabelProps) {
     return (
         <View style={[styles.logoContainer, style]}>
-            <GhostIcon color={colors.primary} width={width} height={height} />
+            <GhostIcon color={darkTheme.primary} width={width} height={height} />
         </View>
     );
 }
@@ -24,7 +25,7 @@ const styles = StyleSheet.create({
     logoContainer: {
         width: 34,
         height: 34,
-        borderRadius: 10,
+        borderRadius: radius.md,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: "rgba(226, 255, 0, 0.2)",

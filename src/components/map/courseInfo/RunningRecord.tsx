@@ -1,9 +1,12 @@
 import { DefaultProfileIcon } from "@/assets/icons/icons";
 import { GhostIcon } from "@/assets/svgs/svgs";
-import colors from "@/src/theme/colors";
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
-import { Divider, Stat, StatRow, Typography } from "@/src/components/ui";
+import { Stat, StatRow, Typography } from "@/src/components/ui";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 export const RunningRecord = ({
     user,
@@ -34,7 +37,7 @@ export const RunningRecord = ({
                         style={styles.avatar}
                     />
                     {!isMine && (
-                        <GhostIcon color={colors.primary} style={styles.icon} />
+                        <GhostIcon color={darkTheme.primary} style={styles.icon} />
                     )}
                 </View>
                 <Divider direction="vertical" />
@@ -50,11 +53,11 @@ export const RunningRecord = ({
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: "#222222",
-        borderRadius: 8,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        gap: 14,
+        backgroundColor: darkTheme.uiUp,
+        borderRadius: radius.md,
+        paddingHorizontal: spacing[12],
+        paddingVertical: spacing[8],
+        gap: spacing[12],
     },
     titleContainer: {
         gap: 4,
@@ -63,7 +66,7 @@ const styles = StyleSheet.create({
         width: "100%",
         flexDirection: "row",
         alignItems: "center",
-        gap: 14,
+        gap: spacing[12],
     },
     avatarContainer: {
         position: "relative",
@@ -71,7 +74,7 @@ const styles = StyleSheet.create({
     avatar: {
         width: 40,
         height: 40,
-        borderRadius: 100,
+        borderRadius: radius.full,
     },
     icon: {
         position: "absolute",
@@ -79,6 +82,6 @@ const styles = StyleSheet.create({
         right: 0,
     },
     stats: {
-        gap: 14,
+        gap: spacing[12],
     },
 });

@@ -3,7 +3,11 @@ import { getPresignedUrl, signUp, uploadToS3 } from "@/src/apis";
 import { queryKeys } from "@/src/apis/queryKeys";
 import { GetUserInfoResponse } from "@/src/apis/types/user";
 import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
-import { Header, InfoFieldTitle, InfoItem, StyledButton, Typography, showToast } from "@/src/components/ui";
+import { Header, Typography, showToast } from "@/src/components/ui";
+import { Avatar } from "@/src/design-system/atoms/Avatar";
+import { Button } from "@/src/design-system/atoms/Button";
+import { FieldLabel } from "@/src/design-system/atoms/FieldLabel";
+import { Input } from "@/src/design-system/atoms/Input";
 import { useAuthStore } from "@/src/store/authState";
 import { useSignupStore } from "@/src/store/signupStore";
 import { pickImage } from "@/src/utils/pickImage";
@@ -26,6 +30,8 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 export default function Profile() {
     const {
@@ -64,6 +70,12 @@ export default function Profile() {
     // 숫자만 입력 가능 regex
     const numberOnlyRegex = /^[0-9]*$/;
 
+    // 입력한 값이 규칙을 어겼는지. 비어 있을 때는 아직 나무라지 않는다
+    const nicknameError =
+        !!nickname && nickname.length > 0 && specialCharacterRegex.test(nickname);
+    const ageError =
+        !!age && age.toString().length > 0 && !numberOnlyRegex.test(age.toString());
+
     const isActive =
         nickname !== null &&
         gender !== null &&
@@ -85,7 +97,7 @@ export default function Profile() {
         data.agreement.agreedAt = new Date().toISOString();
         const idToken = await getAuth().currentUser?.getIdToken();
         if (!idToken) {
-            showToast("info", "로그인에 실패했습니다.", bottom);
+            showToast("error", "로그인에 실패했습니다.", bottom);
             router.dismissAll();
             router.replace("/login");
             return;
@@ -103,7 +115,7 @@ export default function Profile() {
             if (uploadResult) {
                 data.profileImageUrl = imageUrl.presignUrl.split("?X-Amz-")[0];
             } else {
-                showToast("info", "회원가입 오류. 다시 시도해주세요.", bottom);
+                showToast("error", "회원가입에 실패했습니다. 다시 시도해 주세요.", bottom);
                 return;
             }
         }
@@ -165,14 +177,14 @@ export default function Profile() {
             .catch((err) => {
                 if (err.response.status === 409) {
                     if (err.response.data.code === "M-003") {
-                        showToast("info", "이미 존재하는 닉네임입니다", bottom);
+                        showToast("error", "이미 존재하는 닉네임입니다", bottom);
                     } else {
-                        showToast("info", "이미 존재하는 회원입니다", bottom);
+                        showToast("error", "이미 존재하는 회원입니다", bottom);
                     }
                 } else {
                     showToast(
-                        "info",
-                        "오류가 발생했습니다. 다시 시도해주세요",
+                        "error",
+                        "오류가 발생했습니다. 다시 시도해 주세요",
                         bottom
                     );
                 }
@@ -200,98 +212,110 @@ export default function Profile() {
                         </Typography>
                         {/* 프로필 이미지 */}
                         <View style={styles.profileContainer}>
-                            <Image
-                                source={
-                                    image
-                                        ? { uri: image.uri }
-                                        : DefaultProfileIcon
-                                }
-                                style={styles.profileImage}
+                            <Avatar
+                                source={image ? { uri: image.uri } : null}
+                                diameter={90}
                             />
-                            <StyledButton
+                            {/* 아바타에 딸린 보조 행동이다. 아래 성별 선택지(48)와
+                                같은 높이면 고를 것과 딸린 것이 구분되지 않는다. */}
+                            <Button
                                 title="프로필 이미지 등록"
                                 onPress={onPickImage}
-                                style={{ width: 178 }}
+                                size="small"
+                                theme="ui02"
                             />
                         </View>
                         <View style={{ gap: 20 }}>
-                            {/* 닉네임 */}
-                            <InfoItem
-                                title="닉네임"
+                            {/* 닉네임 — 디자인 시스템 Input 시험 적용 */}
+                            <Input
+                                label="닉네임"
+                                required
+                                labelPosition="outside"
                                 placeholder="특수문자 제외 최대 10자"
                                 maxLength={10}
                                 value={nickname}
                                 onChangeText={setNickname}
-                                required
+                                counter
+                                error={nicknameError}
+                                message={
+                                    nicknameError
+                                        ? "특수문자는 사용할 수 없습니다"
+                                        : undefined
+                                }
                             />
                             {/* 성별 */}
                             <View>
-                                <InfoFieldTitle title="성별" required />
+                                <FieldLabel label="성별" required />
                                 <View style={styles.genderButtonContainer}>
-                                    <StyledButton
+                                    <Button
                                         title="여성"
-                                        onPress={() => {
-                                            setGender("FEMALE");
-                                        }}
+                                        onPress={() => setGender("FEMALE")}
+                                        size="medium"
+                                        theme="ui02"
+                                        selected={gender === "FEMALE"}
                                         style={styles.genderButton}
-                                        active={gender === "FEMALE"}
-                                        activeTextColor="primary"
                                     />
-                                    <StyledButton
+                                    <Button
                                         title="남성"
-                                        onPress={() => {
-                                            setGender("MALE");
-                                        }}
+                                        onPress={() => setGender("MALE")}
+                                        size="medium"
+                                        theme="ui02"
+                                        selected={gender === "MALE"}
                                         style={styles.genderButton}
-                                        active={gender === "MALE"}
-                                        activeTextColor="primary"
                                     />
                                 </View>
                             </View>
                             {/* 연령 */}
-                            <InfoItem
-                                title="연령"
+                            <Input
+                                label="연령"
+                                required
+                                labelPosition="outside"
                                 placeholder="숫자 입력 (예: 20)"
                                 keyboardType="numeric"
                                 maxLength={3}
                                 unit="세"
                                 value={age?.toString()}
                                 onChangeText={(text) => {
-                                    setAge(Number(text));
+                                    setAge(text ? Number(text) : null);
                                 }}
-                                required
+                                error={ageError}
+                                message={
+                                    ageError ? "숫자만 입력해 주세요" : undefined
+                                }
                             />
-                            {/* 신장 */}
-                            <InfoItem
-                                title="신장"
-                                placeholder="소숫점 제외 입력 (예: 172)"
+                            {/* 신장 — 라벨 바깥 변형 */}
+                            <Input
+                                label="신장"
+                                labelPosition="outside"
+                                placeholder="소수점 제외 입력 (예: 172)"
                                 keyboardType="numeric"
                                 maxLength={3}
                                 unit="cm"
                                 value={height?.toString()}
                                 onChangeText={(text) => {
-                                    setHeight(Number(text));
+                                    setHeight(text ? Number(text) : null);
                                 }}
                             />
                             {/* 몸무게 */}
                             <View>
-                                <InfoItem
-                                    title="몸무게"
-                                    placeholder="소숫점 제외 입력 (예: 60)"
+                                <Input
+                                    label="몸무게"
+                                    labelPosition="outside"
+                                    placeholder="소수점 제외 입력 (예: 60)"
                                     keyboardType="numeric"
                                     maxLength={3}
                                     unit="kg"
                                     value={weight?.toString()}
                                     onChangeText={(text) => {
-                                        setWeight(Number(text));
+                                        setWeight(text ? Number(text) : null);
                                     }}
                                 />
                                 <Typography
                                     variant="caption1"
                                     color="gray60"
-                                    style={{ paddingTop: 10 }}
+                                    style={{ paddingTop: 12 }}
                                 >
-                                    신체 스펙 입력시 더 정확한 데이터를 제공해
+                                    신체 정보를 입력하시면 더 정확한 기록을 제공해
                                     드릴 수 있습니다
                                 </Typography>
                             </View>
@@ -313,35 +337,34 @@ export default function Profile() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     scrollView: {
         flex: 1,
     },
     scrollViewContentContainer: {
-        paddingHorizontal: 17,
+        paddingHorizontal: 16,
         marginTop: 20,
-        paddingBottom: 30,
+        paddingBottom: 32,
     },
     profileContainer: {
         marginTop: 28,
-        marginBottom: 18,
+        marginBottom: 16,
         gap: 16,
         alignItems: "center",
     },
     profileImage: {
         width: 90,
         height: 90,
-        borderRadius: 100,
+        borderRadius: radius.full,
     },
 
     genderButtonContainer: {
         flexDirection: "row",
-        gap: 4,
-        paddingVertical: 3,
+        gap: 8,
     },
+    // Button 이 크기를 직접 들고 있으므로 여기서는 폭만 나눈다
     genderButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 7,
+        flex: 1,
     },
 });

@@ -46,6 +46,9 @@ import { useReplay } from "./hooks/useReplay";
 import { Sample } from "./types";
 import { buildStaticMapUrl, calculateBounds } from "./skia/useMapSnapshot";
 import { createRoutePath, createProgressPath, getProgressPosition, ROUTE_STYLE_PRESETS } from "./skia/drawRoute";
+import { core } from "@/src/design-system/tokens/colors";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 export type SkiaReplayRecorderHandle = {
     startRecording: () => Promise<void>;
@@ -138,6 +141,7 @@ export default forwardRef<SkiaReplayRecorderHandle, Props>(function SkiaReplayRe
             buildStaticMapUrl(samples, {
                 width,
                 height,
+                // 영상 위에 그리는 값이라 화면 간격 스케일과 다르다
                 padding: 0.15,
                 style: "mapbox/dark-v11",
             }),
@@ -367,7 +371,7 @@ export default forwardRef<SkiaReplayRecorderHandle, Props>(function SkiaReplayRe
                         });
                     })
                     .catch(() => {
-                        showToast("info", "공유에 실패했습니다", 100);
+                        showToast("error", "공유에 실패했습니다", 100);
                     });
             }
             return path;
@@ -401,7 +405,7 @@ export default forwardRef<SkiaReplayRecorderHandle, Props>(function SkiaReplayRe
                             saveToFiles: false,
                             failOnCancel: false,
                         }).catch(() => {
-                            showToast("info", "공유에 실패했습니다", 100);
+                            showToast("error", "공유에 실패했습니다", 100);
                         });
                 })
                 .finally(() => onFinish?.());
@@ -431,7 +435,7 @@ export default forwardRef<SkiaReplayRecorderHandle, Props>(function SkiaReplayRe
         <View style={{ position: "absolute", zIndex: -1000, top: 200, opacity: 0 }}>
             <Canvas ref={canvasRef} style={{ width, height }}>
                 {/* 배경 */}
-                <RoundedRect x={0} y={0} width={width} height={height} r={0} color="#111111" />
+                <RoundedRect x={0} y={0} width={width} height={height} r={0} color={darkTheme.uiBackground} />
 
                 {/* 지도 이미지 */}
                 {mapImage && <Image image={mapImage} x={0} y={0} width={width} height={height} />}
@@ -495,7 +499,7 @@ export default forwardRef<SkiaReplayRecorderHandle, Props>(function SkiaReplayRe
                     cx={runnerPosition.x}
                     cy={runnerPosition.y}
                     r={routeStyle.runnerSize}
-                    color="#FFFFFF"
+                    color={core.white}
                     style="stroke"
                     strokeWidth={2}
                 />

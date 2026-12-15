@@ -1,6 +1,7 @@
 import { getGhostyRateLimit } from "@/src/apis";
 import { PacemakerByCourseIdResponse } from "@/src/apis/types/ghosty";
-import { Section, Stat, StyledSwitch } from "@/src/components/ui";
+import { Section, Stat } from "@/src/components/ui";
+import { Control } from "@/src/design-system/atoms/Control";
 import { convertToName } from "@/src/features/pacemaker/utils/convertToName";
 import { getFormattedPace } from "@/src/utils/runUtils";
 import { useEffect, useMemo, useState } from "react";
@@ -9,6 +10,8 @@ import { AIGhostRow } from "../GhostRow/AIGhostRow";
 import { CreateGhostyButton } from "../GhostRow/CreateGhostyButton";
 import { UserGhostRow } from "../GhostRow/UserGhostRow";
 import { GuideType } from "./BottomCourseInfoModal";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface GhostSectionProps {
     courseId: number;
@@ -50,9 +53,10 @@ export const GhostSection = ({
             onClickInfo={() => onClickGuide("ghost")}
             titleRightChildren={
                 (userGhost || aiGhost?.processingStatus === "COMPLETED") && (
-                    <StyledSwitch
-                        isSelected={selectedGhost !== null}
-                        onValueChange={(value) => {
+                    <Control
+                                type="toggle"
+                        status={selectedGhost !== null}
+                        onChange={(value) => {
                             onSwitchChange(
                                 value ? (userGhost ? "user" : "ai") : null
                             );
@@ -103,10 +107,10 @@ export const GhostSection = ({
 
 const styles = StyleSheet.create({
     ghostInfoSection: {
-        marginBottom: 30,
-        marginHorizontal: 16.5,
+        marginBottom: spacing[28],
+        marginHorizontal: screenGutter,
     },
     ghostSectionContent: {
-        gap: 10,
+        gap: spacing[8],
     },
 });

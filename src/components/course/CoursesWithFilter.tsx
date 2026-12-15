@@ -1,18 +1,18 @@
 import { deleteCourses } from "@/src/apis";
+import { ALL_TIME_START } from "@/src/components/ui/inputs/FilterBar";
 import { UserCourseInfo } from "@/src/apis/types/course";
 import {
     BottomModal,
-    Divider,
     DualFilter,
     EmptyListView,
     FilterBar,
     RadioButton,
     Section,
     showToast,
+    useTabBarHeight,
     Typography,
     UserCount,
 } from "@/src/components/ui";
-import colors from "@/src/theme/colors";
 import { endOfDay, formatDate, startOfDay } from "@/src/utils/formatDate";
 import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -24,6 +24,10 @@ import { Alert, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GoRunCalendar } from "../calendar/GoRunCalendar";
 import { CourseGalleryItem } from "./CourseListView";
+import { screenGutter, sectionGap, sectionPadding } from "@/src/design-system/tokens/layout";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 type CoursesWithFilterProps = {
     data: UserCourseInfo[];
@@ -79,9 +83,7 @@ export const CoursesWithFilter = ({
         startDate: Date;
         endDate: Date;
     }>({
-        startDate: startOfDay(
-            new Date(new Date().setDate(new Date().getDate() - 30)),
-        ),
+        startDate: ALL_TIME_START,
         endDate: endOfDay(new Date()),
     });
     const [bottomSheetType, setBottomSheetType] = useState<
@@ -94,6 +96,7 @@ export const CoursesWithFilter = ({
     const bottomSheetRef = useRef<BottomSheetModal>(null);
     const router = useRouter();
     const { bottom } = useSafeAreaInsets();
+    const tabBarHeight = useTabBarHeight();
 
     const toggleDeleteSelection = (courseId: number) => {
         setSelectedForDelete((prev) => {
@@ -219,8 +222,8 @@ export const CoursesWithFilter = ({
                         showToast("success", "코스가 삭제되었어요", bottom + 60);
                     } catch (error) {
                         showToast(
-                            "info",
-                            "코스 삭제에 실패했어요. 다시 시도해주세요.",
+                            "error",
+                            "코스 삭제에 실패했어요. 다시 시도해 주세요.",
                             bottom + 60,
                         );
                     } finally {
@@ -237,7 +240,7 @@ export const CoursesWithFilter = ({
     };
 
     return (
-        <View style={{ flex: 1, gap: 20 }}>
+        <View style={{ flex: 1, gap: sectionGap }}>
             <FilterBar
                 searchPeriod={searchPeriod}
                 setSearchPeriod={setSearchPeriod}
@@ -251,12 +254,17 @@ export const CoursesWithFilter = ({
                 isLoading={isDeleting}
             />
             <FlashList
-                style={{ paddingHorizontal: 16.5 }}
+                /* 목록은 알약 밑으로 흘러가고, 마지막 줄까지 읽을 수 있도록
+                   스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                   바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로 깔린다.
+                   까닭은 `useTabBarHeight` 에 적어 두었다. */
+                style={{ paddingHorizontal: screenGutter }}
+                contentContainerStyle={{ paddingBottom: tabBarHeight }}
                 data={displayData.data}
                 ListEmptyComponent={
                     <Section>
                         <EmptyListView
-                            description={`등록된 코스 정보가 존재하지 않습니다.\n러닝을 통해 코스를 등록해주세요.`}
+                            description={`등록된 코스 정보가 존재하지 않습니다.\n러닝을 통해 코스를 등록해 주세요.`}
                         />
                     </Section>
                 }
@@ -268,12 +276,9 @@ export const CoursesWithFilter = ({
                         titleVariant="headline"
                         containerStyle={
                             displayData.data.length - 1 !== index
-                                ? { marginBottom: 20 }
-                                : {}
+                                ? { marginBottom: sectionPadding }
+                                : undefined
                         }
-                        style={{
-                            gap: 20,
-                        }}
                     >
                         {item.data.map((course) =>
                             selectedView === "list" ? (
@@ -304,9 +309,7 @@ export const CoursesWithFilter = ({
                                     courseName={course.name}
                                     distance={course.distance / 1000}
                                     elevation={course.elevationGain ?? 0}
-                                    index={index}
                                     userCount={course.totalRunsCount}
-                                    maxLength={item.data.length}
                                     imageUrl={course.thumbnailUrl}
                                     isSelected={
                                         course.id === selectedCourse?.id
@@ -356,7 +359,7 @@ export const CoursesWithFilter = ({
                         selected={
                             selectedFilter === "date" ? "first" : "second"
                         }
-                        style={{ marginBottom: 30 }}
+                        style={{ marginBottom: spacing[28] }}
                     />
                 )}
                 {bottomSheetType === "view" && (
@@ -367,7 +370,7 @@ export const CoursesWithFilter = ({
                         onPressFirst={() => onPressViewType("list")}
                         onPressSecond={() => onPressViewType("gallery")}
                         selected={selectedView === "list" ? "first" : "second"}
-                        style={{ marginBottom: 30 }}
+                        style={{ marginBottom: spacing[28] }}
                     />
                 )}
             </BottomModal>
@@ -428,7 +431,7 @@ const CourseItem = ({
                 >
                     <Typography
                         variant="subhead1"
-                        color={isSelected ? "primary" : "gray20"}
+                        color={isSelected ? "white" : "gray20"}
                     >
                         {courseName}
                     </Typography>
@@ -438,7 +441,7 @@ const CourseItem = ({
                         onPress={onClickCourseInfo}
                         color={isSelected ? "gray20" : "gray40"}
                         iconColor={
-                            isSelected ? colors.gray[20] : colors.gray[40]
+                            isSelected ? darkTheme.ui09 : darkTheme.ui07
                         }
                         variant="caption1"
                     />
@@ -447,7 +450,7 @@ const CourseItem = ({
                     style={{
                         flexDirection: "row",
                         alignItems: "center",
-                        gap: 10,
+                        gap: spacing[8],
                     }}
                 >
                     <Typography

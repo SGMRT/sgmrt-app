@@ -1,11 +1,15 @@
 import { patchCourseName } from "@/src/apis";
-import { BottomModal, Button, NameInput, Typography, showToast } from "@/src/components/ui";
+import { BottomModal, Typography, showToast } from "@/src/components/ui";
+import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
+import { InlineInput } from "@/src/design-system/atoms/InlineInput";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { RefObject, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface Props {
     bottomSheetRef: RefObject<BottomSheetModal | null>;
@@ -31,7 +35,7 @@ export default function CourseRegisterModal({
     const handleRegister = () => {
         const trimmedName = courseName.trim();
         if (!trimmedName) {
-            showToast("info", "코스명을 입력해주세요", bottom);
+            showToast("error", "코스명을 입력해 주세요", bottom);
             return;
         }
 
@@ -61,7 +65,7 @@ export default function CourseRegisterModal({
                 queryClient.invalidateQueries({ queryKey: ["result"] });
             })
             .catch(() => {
-                showToast("info", "코스 등록에 실패했습니다. 다시 시도해주세요.", bottom);
+                showToast("error", "코스 등록에 실패했습니다. 다시 시도해 주세요.", bottom);
             });
     };
 
@@ -72,8 +76,8 @@ export default function CourseRegisterModal({
             handleStyle={styles.handle}
         >
             <View style={styles.content}>
-                <NameInput
-                    placeholder="코스명을 입력해주세요"
+                <InlineInput
+                    placeholder="코스명을 입력해 주세요"
                     onChangeText={setCourseName}
                     bottomSheet
                 />
@@ -81,22 +85,26 @@ export default function CourseRegisterModal({
                     코스를 한 번 등록하면 삭제 및 수정이 어렵습니다
                 </Typography>
             </View>
-            <Button title="코스 등록" onPress={handleRegister} type="active" />
+            <BottomAgreementButton
+                title="코스 등록"
+                isActive
+                onPress={handleRegister}
+            />
         </BottomModal>
     );
 }
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: 30,
-        paddingBottom: 50,
+        paddingTop: spacing[28],
+        paddingBottom: spacing[48],
         alignItems: "center",
         justifyContent: "center",
         gap: 4,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     handle: {
-        paddingTop: 10,
+        paddingTop: spacing[8],
         paddingBottom: 0,
     },
 });

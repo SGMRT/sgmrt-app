@@ -1,6 +1,7 @@
 import { RunComperisonResponse } from "@/src/apis";
 import { RunningRecord } from "@/src/components/map/courseInfo/RunningRecord";
 import { Section } from "@/src/components/ui";
+import { sectionPadding } from "@/src/design-system/tokens/layout";
 import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 
 interface Props {
@@ -13,7 +14,8 @@ export default function GhostComparisonSection({ comparison }: Props) {
             title="기록 비교"
             titleVariant="sectionhead"
             titleColor="white"
-            style={{ gap: 20, marginBottom: 20 }}
+            glass
+            style={{ marginBottom: sectionPadding }}
         >
             <RunningRecord
                 user={{

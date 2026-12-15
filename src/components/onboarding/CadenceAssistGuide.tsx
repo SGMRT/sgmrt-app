@@ -4,10 +4,12 @@ import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { BottomModal, Typography } from "@/src/components/ui";
 import { Step } from "./Onboarding";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 const steps: Step[] = [
     {
-        title: "러닝 중 보폭 리듬이 흔들리지 않도록\n템포를 유지해 주는 기능이에요",
+        title: "러닝 중 발걸음 리듬이 흐트러지지 않도록\n템포를 잡아 주는 기능이에요",
         image: require("@/assets/images/onboarding/cadence_assist_1.png"),
     },
 ];
@@ -40,7 +42,7 @@ export const CadenceAssistGuide = ({
                 <Typography
                     variant="headline"
                     color="white"
-                    style={{ textAlign: "center", marginBottom: 10 }}
+                    style={{ textAlign: "center", marginBottom: spacing[8] }}
                 >
                     {steps[0].title}
                 </Typography>
@@ -56,10 +58,10 @@ export const CadenceAssistGuide = ({
 
 const styles = StyleSheet.create({
     container: {
-        gap: 15,
+        gap: spacing[16],
         alignItems: "center",
-        paddingHorizontal: 16.5,
-        marginBottom: 30,
+        paddingHorizontal: screenGutter,
+        marginBottom: spacing[28],
     },
     image: {
         width: "100%",
