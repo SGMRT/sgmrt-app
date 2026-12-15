@@ -75,6 +75,17 @@ export interface MotionConfig {
     /** STATIONARY 탈출 속도 하한 (m/s) — 비대칭 히스테리시스 */
     stationaryExitSpeedMps: number;
     /**
+     * Doppler 기반 정지 탈출 속도 상한 (m/s).
+     * 고 accuracy(20~30m) 환경에서 accuracy 스케일링된 exitSpeed가 너무 커져
+     * 느린 걷기가 정지에 고착되는 것을 막는다.
+     */
+    dopplerExitMaxSpeedMps: number;
+    /**
+     * 페도미터가 무스텝(stepsQuiet)을 확정한 상태에서
+     * 정지 진입(KF 속도) 및 탈출(Doppler 속도) 가드에 쓰는 속도 임계값 (m/s).
+     */
+    quietStepsSpeedGuardMps: number;
+    /**
      * 변위 기반 정지 탈출 하한 (m) — raw 위치 윈도우 양끝 변위가
      * max(이 값, 계수×accuracy)를 넘으면 KF 속도와 무관하게 이동으로 판정.
      * Doppler·스텝이 모두 없을 때 ZUPT가 속도를 0으로 고정해 정지 탈출
@@ -135,8 +146,10 @@ export interface DopplerCalConfig {
     endpointSec: number;
     /** 이보다 짧은 직선거리는 쓰지 않는다 (m) — 끝점 잡음 대비 기준선 확보 */
     minChordM: number;
-    /** 5픽스 평활 궤적이 끝점 직선에서 벗어나도 되는 최대 거리 (m) */
+    /** 5픽스 평활 궤적이 끝점 직선에서 벗어나거나 역주행해도 되는 최대 거리 (m) */
     maxDeviationM: number;
+    /** 보정 창에 수용할 최대 accuracyM (m) */
+    maxAccuracyM: number;
     /** 이보다 긴 픽스 간격이 생기면 창을 새로 시작한다 (초) */
     maxSampleGapSec: number;
     /** 직선이 아니면 창 앞을 이만큼 버리고 다시 본다 (초) */
@@ -200,6 +213,8 @@ export const ENGINE_CONFIG: EngineConfig = {
     motion: {
         stationaryEnterSpeedMps: 0.3,
         stationaryExitSpeedMps: 0.6,
+        dopplerExitMaxSpeedMps: 1.0,
+        quietStepsSpeedGuardMps: 1.5,
         stationaryExitDisplacementFloorM: 3.0,
         stationaryExitDisplacementAccuracyScale: 0.75,
         runningEnterSpeedMps: 2.2,
@@ -217,10 +232,11 @@ export const ENGINE_CONFIG: EngineConfig = {
     dopplerCal: {
         enabled: true,
         windowSec: 45,
-        endpointSec: 4,
+        endpointSec: 4.5,
         minChordM: 80,
         maxDeviationM: 4,
-        maxSampleGapSec: 1.5,
+        maxAccuracyM: 20,
+        maxSampleGapSec: 2.5,
         slideSec: 10,
         minRatio: 0.85,
         maxRatio: 1.25,

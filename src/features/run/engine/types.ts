@@ -77,6 +77,7 @@ export interface DopplerCalSample {
     y: number;
     timestampMs: number;
     speedMps: number;
+    accuracyM?: number | null;
 }
 
 export interface DopplerCalState {

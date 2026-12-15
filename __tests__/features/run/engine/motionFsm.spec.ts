@@ -76,6 +76,63 @@ describe("motionFsm", () => {
     expect(s.current).toBe("STATIONARY")
   })
 
+  it("고 accuracy(28m) + 느린 걷기(1.2m/s) + 걸음 없음(null): Doppler 상한 캡으로 WALKING 탈출", () => {
+    let s = createFsmState()
+    const slowWalking = {
+      kfSpeedMps: 0.01,
+      dopplerSpeedMps: 1.2,
+      windowDisplacementM: 4,
+      spreadM: 2,
+      accuracyM: 28,
+      deltaSteps: null,
+    }
+    s = step(s, slowWalking)
+    expect(s.current).toBe("STATIONARY")
+    s = step(s, slowWalking)
+    expect(s.current).toBe("WALKING")
+  })
+
+  it("정지 + 무스텝 확정(stepQuietMs=3000, deltaSteps=0) + 도심 멀티패스 Doppler(1.1m/s): STATIONARY 유지", () => {
+    let s: FsmState = {
+      current: "STATIONARY",
+      candidate: null,
+      candidateStreak: 0,
+      stepQuietMs: 3000,
+    }
+    for (let i = 0; i < 5; i++) {
+      s = step(s, {
+        kfSpeedMps: 0.01,
+        dopplerSpeedMps: 1.1,
+        windowDisplacementM: 2,
+        spreadM: 2,
+        accuracyM: 10,
+        deltaSteps: 0,
+      })
+    }
+    expect(s.current).toBe("STATIONARY")
+  })
+
+  it("정지 + 무스텝 확정 + 고속 무스텝 이동(Doppler 2.0m/s) 2연속: WALKING 탈출", () => {
+    let s: FsmState = {
+      current: "STATIONARY",
+      candidate: null,
+      candidateStreak: 0,
+      stepQuietMs: 3000,
+    }
+    const fast = {
+      kfSpeedMps: 0.01,
+      dopplerSpeedMps: 2.0,
+      windowDisplacementM: 4,
+      spreadM: 2,
+      accuracyM: 10,
+      deltaSteps: 0,
+    }
+    s = step(s, fast)
+    expect(s.current).toBe("STATIONARY")
+    s = step(s, fast)
+    expect(s.current).toBe("WALKING")
+  })
+
   it("WALKING → RUNNING: 2.2m/s 초과 3연속 (히스테리시스)", () => {
     let s: FsmState = {
       current: "WALKING",

@@ -59,6 +59,7 @@ interface RunResult {
 const M_PER_DEG = 111195;
 const STRAIGHT_WIN = 60;
 const STRAIGHT_END = 5;
+const STRAIGHT_MAX_DEV_M = 4;
 const STEP_SILENCE_S = 4;
 
 const readJsonl = <T>(f: string): T[] =>
@@ -203,12 +204,20 @@ function straightChordRatios(raw: RawRow[], interp: InterpRow[]): number[] {
         const ux = (B[0] - A[0]) / chord;
         const uy = (B[1] - A[1]) / chord;
         let maxDev = 0;
+        let maxAlong = -Infinity;
+        let backtracked = false;
         for (let k = i; k <= j; k++) {
           const dx = S[k][0] - A[0];
           const dy = S[k][1] - A[1];
           maxDev = Math.max(maxDev, Math.abs(dx * uy - dy * ux));
+          const along = dx * ux + dy * uy;
+          if (along < maxAlong - STRAIGHT_MAX_DEV_M) {
+            backtracked = true;
+            break;
+          }
+          if (along > maxAlong) maxAlong = along;
         }
-        if (maxDev <= 4) {
+        if (maxDev <= STRAIGHT_MAX_DEV_M && !backtracked) {
           // 끝점 평균의 시간 중심끼리 Doppler 적분
           const a = i + (STRAIGHT_END - 1) / 2;
           const b = j - (STRAIGHT_END - 1) / 2;
@@ -242,7 +251,8 @@ function haversine(a: RawRow, b: RawRow): number {
 }
 
 function analyzeRun(id: string, raw: RawRow[], interp: InterpRow[]): RunResult {
-  let doppler = 0;
+  let dopplerOnly = 0;
+  let gapFallback = 0;
   let runMs = 0;
   let old = 0;
   for (let i = 1; i < raw.length; i++) {
@@ -253,11 +263,13 @@ function analyzeRun(id: string, raw: RawRow[], interp: InterpRow[]): RunResult {
     runMs += dt * 1000;
     old += interp[i].d - interp[i - 1].d;
     // 갭(>3초)은 Doppler가 없으므로 직선으로 채운다 (엔진의 갭 처리와 같은 가정)
-    doppler +=
-      p.speed >= 0 && q.speed >= 0 && dt <= 3
-        ? 0.5 * (p.speed + q.speed) * dt
-        : haversine(q, p);
+    if (p.speed >= 0 && q.speed >= 0 && dt <= 3) {
+      dopplerOnly += 0.5 * (p.speed + q.speed) * dt;
+    } else {
+      gapFallback += haversine(q, p);
+    }
   }
+  const doppler = dopplerOnly + gapFallback;
   const noSteps = replay(raw, interp, false);
   const steps = replay(raw, interp, true);
   const chordRatios = straightChordRatios(raw, interp);
@@ -273,7 +285,10 @@ function analyzeRun(id: string, raw: RawRow[], interp: InterpRow[]): RunResult {
     stuckFracSteps: steps.stuckFrac,
     doppler,
     chordRatios,
-    reference: chordRatios.length >= 5 ? doppler * median(chordRatios) : null,
+    reference:
+      chordRatios.length >= 5
+        ? dopplerOnly * median(chordRatios) + gapFallback
+        : null,
   };
 }
 
