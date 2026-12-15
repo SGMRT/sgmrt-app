@@ -1,4 +1,5 @@
 import { fetchCurrentTemperature, WeatherRequestError } from "@/src/apis/weather";
+import { useForegroundLocationGranted } from "@/src/features/permission/useForegroundLocationGranted";
 import {
     useLocationInfoStore,
     waitForLocationInfoHydration,
@@ -18,13 +19,19 @@ import {
  * 날씨 캐시·재시도 시각은 스토어에 저장돼 앱을 다시 켜도 유지되고,
  * 저장된 값을 불러온 뒤에만 판단한다. 같은 시각에 여러 화면이 부르면
  * 요청 하나를 공유한다(fetchCurrentTemperature).
+ *
+ * 위치 권한은 홈 지도가 열릴 때 묻기 때문에, 처음 설치했을 때는 이 훅이
+ * 권한보다 먼저 마운트된다. 허용된 뒤에 위치를 지켜보기 시작한다.
  */
 export function useLocationInfoUpdater() {
     const isLoadingRef = useRef(false);
     // 지오코딩 실패 후 재시도 억제 마감 시각 (rate-limit 재호출 증폭 방지)
     const geocodeBackoffUntilRef = useRef(0);
+    const locationGranted = useForegroundLocationGranted();
 
     useEffect(() => {
+        if (!locationGranted) return;
+
         let subscription: Location.LocationSubscription | undefined;
         let cancelled = false;
 
@@ -134,5 +141,5 @@ export function useLocationInfoUpdater() {
             cancelled = true;
             subscription?.remove();
         };
-    }, []);
+    }, [locationGranted]);
 }

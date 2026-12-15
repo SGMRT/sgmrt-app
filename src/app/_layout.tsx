@@ -29,7 +29,6 @@ import { useShouldShowAd } from "../components/ads/useShouldShowAd";
 import { SentryErrorBoundary } from "../components/error/SentryErrorBoundary";
 import { useBootstrapApp } from "../features/bootstrap/useBootstrapApp";
 import PacemakerPollingWrapper from "../features/pacemaker/PacemakerPollingWrapper";
-import { useAppPermissions } from "../features/permission/useAppPermissions";
 import UpdateGate from "../updates/UpdateGate";
 import { devLog } from "../utils/devLog";
 
@@ -91,12 +90,11 @@ function RootLayout() {
 
     const { status, error } = useBootstrapApp(isLoggedIn, loaded);
     const bootReady = status === "done" || status === "error";
-    const { requestOptional } = useAppPermissions();
     const shouldShowAd = useShouldShowAd();
 
+    // 권한은 앱을 켤 때 묻지 않는다. 어디서 묻는지는 useBootstrapApp 에 적어 두었다.
     useEffect(() => {
         if (status !== "idle") {
-            const hk = requestOptional("HEALTHKIT");
             devLog(`[bootstrap] status=${status}`, error ?? "");
         }
     }, [status, error]);

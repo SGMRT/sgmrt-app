@@ -27,6 +27,7 @@ import CourseRegisterModal from "@/src/features/result/components/CourseRegister
 import GhostComparisonSection from "@/src/features/result/components/GhostComparisonSection";
 import { useResultShare } from "@/src/features/result/hooks/useResultShare";
 import { useResultStats } from "@/src/features/result/hooks/useResultStats";
+import { useAskPermissionsAfterRun } from "@/src/features/permission/askPermissionsAfterRun";
 import { getDate, getFormattedPace } from "@/src/utils/runUtils/index";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -59,6 +60,8 @@ export default function Result() {
     const [isTabBar, setIsTabBar] = useState(false);
     // 아래 버튼 띠를 쓰는 동안에는 탭 바를 감춘다.
     useHideTabBar(!isTabBar);
+    // 러닝을 막 마치고 들어왔을 때만 알림·광고 추적 권한을 묻는다
+    useAskPermissionsAfterRun();
     const [recordTitle, setRecordTitle] = useState("");
 
     const bottomSheetRef = useRef<BottomSheetModal>(null);

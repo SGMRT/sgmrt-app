@@ -7,7 +7,10 @@ import { setAudioModeAsync } from "expo-audio";
 import Constants from "expo-constants";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { PermissionStatus } from "expo-tracking-transparency";
+import {
+    getTrackingPermissionsAsync,
+    PermissionStatus,
+} from "expo-tracking-transparency";
 import { useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
@@ -18,7 +21,6 @@ import mobileAds, {
     AdsConsentStatus,
     MaxAdContentRating,
 } from "react-native-google-mobile-ads";
-import { useAppPermissions } from "../permission/useAppPermissions";
 import { LOCATION_TASK } from "../run/constants";
 
 const FIRST_LAUNCH_KEY = "first_launch_v1";
@@ -28,13 +30,18 @@ type Status = "idle" | "running" | "blocked" | "done" | "error";
 
 let ADS_INIT_DONE = false;
 
+// 개발 빌드는 광고를 그리지 않으므로(useShouldShowAd) 광고 동의(UMP) 창을
+// EEA 기준으로 강제로 띄우지 않는다. 동의 창을 시험할 때만
+// EXPO_PUBLIC_ADS_DEBUG_EEA=true 로 켠다.
+const ADS_DEBUG_EEA = __DEV__ && process.env.EXPO_PUBLIC_ADS_DEBUG_EEA === "true";
+
 async function initAds() {
     if (ADS_INIT_DONE) return;
     const testDeviceId = process.env.EXPO_PUBLIC_AD_TEST_DEVICE_ID ?? "";
     try {
         // UMP 동의 정보 요청
         const consentInfo = await AdsConsent.requestInfoUpdate({
-            debugGeography: __DEV__
+            debugGeography: ADS_DEBUG_EEA
                 ? AdsConsentDebugGeography.EEA
                 : AdsConsentDebugGeography.DISABLED,
             testDeviceIdentifiers: __DEV__
@@ -68,6 +75,13 @@ async function initAds() {
     } catch (e) {
         errorLog("AdMob init error:", e);
     }
+}
+
+/** 이미 답한 광고 추적(ATT) 결과를 Facebook SDK 에 알린다. 묻지는 않는다. */
+async function syncAdvertiserTracking() {
+    if (Platform.OS !== "ios") return;
+    const { status } = await getTrackingPermissionsAsync();
+    Settings.setAdvertiserTrackingEnabled(status === PermissionStatus.GRANTED);
 }
 
 async function stopTrackingAndLiveActivity() {
@@ -154,8 +168,6 @@ export function useBootstrapApp(
     const [status, setStatus] = useState<Status>("idle");
     const [error, setError] = useState<unknown>(null);
 
-    const { requestOptional, requestOrAlert } = useAppPermissions();
-
     const version = useMemo(() => Constants.expoConfig?.version, []);
     const build = useMemo(
         () =>
@@ -182,8 +194,6 @@ export function useBootstrapApp(
                 // 분석 로깅
                 await bootstrapAnalytics({ version, build });
 
-                await requestOrAlert("LOCATION");
-
                 // 라우팅
                 if (cancelled) return;
                 if (testMode) {
@@ -202,23 +212,23 @@ export function useBootstrapApp(
                 // 스플래시 종료
                 if (!cancelled) setStatus("done");
 
-                runAfterInteractions(async () => {
-                    const res = await requestOptional("ADS");
-
-                    const attGranted =
-                        Platform.OS !== "ios"
-                            ? true
-                            : res.details?.after?.status ===
-                                  PermissionStatus.GRANTED ||
-                              res.details?.before?.status ===
-                                  PermissionStatus.GRANTED;
-
-                    if (Platform.OS === "ios") {
-                        Settings.setAdvertiserTrackingEnabled(attGranted);
-                    }
-
-                    await initAds();
-                });
+                // 앱을 켤 때는 권한을 묻지 않는다. 필요한 순간에 하나씩 묻는다.
+                //  - 위치: 홈 지도가 열릴 때 (useSplashUntilLocationReady)
+                //  - 건강: 러닝을 시작할 때 (useStartRun)
+                //  - 알림·광고 추적(ATT): 첫 러닝을 마친 뒤 결과 화면에서
+                //    (useAskPermissionsAfterRun)
+                // 광고는 로그인한 뒤에만 초기화해, 광고 동의(UMP) 창이 로그인 화면에
+                // 뜨지 않게 한다. ATT 전에 받은 광고는 맞춤 광고가 아닐 뿐 보여 줄 수 있다.
+                if (isLoggedIn) {
+                    runAfterInteractions(async () => {
+                        try {
+                            await syncAdvertiserTracking();
+                        } catch (e) {
+                            errorLog("ATT status error:", e);
+                        }
+                        await initAds();
+                    });
+                }
             } catch (e) {
                 errorLog(e);
                 if (!cancelled) {

@@ -1,7 +1,10 @@
 import {
     AuthorizationRequestStatus,
+    getRequestStatusForAuthorization,
+    isHealthDataAvailable,
     useHealthkitAuthorization,
 } from "@kingstinct/react-native-healthkit";
+import { useLocationPermissionStore } from "@/src/store/locationPermission";
 import * as Location from "expo-location";
 import { Barometer, Pedometer } from "expo-sensors";
 import {
@@ -20,8 +23,15 @@ import type {
 } from "./types";
 
 // LOCATION (FG)
+function rememberLocation(fg: Location.LocationPermissionResponse) {
+    useLocationPermissionStore
+        .getState()
+        .setForegroundGranted(fg.status === "granted");
+}
+
 async function checkLocation(): Promise<PermissionCheck> {
     const fg = await Location.getForegroundPermissionsAsync();
+    rememberLocation(fg);
     const missing: string[] = [];
     if (fg.status !== "granted") missing.push(Labels.locationFg);
     return { ok: missing.length === 0, missing, details: { fg } };
@@ -35,6 +45,7 @@ async function requestLocation(): Promise<PermissionRequestResult> {
         requested = true;
         fg = await Location.requestForegroundPermissionsAsync();
     }
+    rememberLocation(fg);
     if (fg.status !== "granted") missing.push(Labels.locationFg);
     return { ok: missing.length === 0, missing, requested, details: { fg } };
 }
@@ -77,16 +88,19 @@ type HKAuthState = {
     request: () => Promise<AuthorizationRequestStatus>;
 };
 
+/** 앱이 읽고 쓰는 HealthKit 타입 */
+const HEALTHKIT_AUTH = {
+    toRead: ["HKQuantityTypeIdentifierHeartRate", "HKWorkoutTypeIdentifier"],
+    toWrite: [
+        "HKQuantityTypeIdentifierDistanceWalkingRunning",
+        "HKQuantityTypeIdentifierActiveEnergyBurned",
+        "HKWorkoutTypeIdentifier",
+        "HKWorkoutRouteTypeIdentifier",
+    ],
+} as const;
+
 function useHealthKitBridge(): HKAuthState {
-    const [status, request] = useHealthkitAuthorization({
-        toRead: ["HKQuantityTypeIdentifierHeartRate", "HKWorkoutTypeIdentifier"],
-        toWrite: [
-            "HKQuantityTypeIdentifierDistanceWalkingRunning",
-            "HKQuantityTypeIdentifierActiveEnergyBurned",
-            "HKWorkoutTypeIdentifier",
-            "HKWorkoutRouteTypeIdentifier",
-        ],
-    });
+    const [status, request] = useHealthkitAuthorization(HEALTHKIT_AUTH);
     return {
         status: status ?? AuthorizationRequestStatus.unknown,
         request: async () => {
@@ -105,12 +119,27 @@ function checkHealthKit(status: AuthorizationRequestStatus): PermissionCheck {
     };
 }
 
+/** 지금 HealthKit 권한을 물어야 하는지 네이티브에 확인한다 */
+async function readHealthKitStatus(): Promise<AuthorizationRequestStatus> {
+    if (Platform.OS !== "ios" || !isHealthDataAvailable()) {
+        return AuthorizationRequestStatus.unknown;
+    }
+    return await getRequestStatusForAuthorization(HEALTHKIT_AUTH);
+}
+
+/**
+ * 아직 묻지 않았으면 HealthKit 권한을 묻고, 답할 때까지 기다린다.
+ *
+ * 훅 상태는 화면이 막 떴을 때 아직 읽히지 않았을 수 있다. 그 값을 믿으면
+ * 물어야 할 때 묻지 않으므로, 물을 때마다 네이티브에 확인한다.
+ * 건강 권한은 러닝을 시작할 때 처음 묻는다.
+ */
 async function requestHealthKit(
     hk: HKAuthState
 ): Promise<PermissionRequestResult> {
     let requested = false;
-    let status = hk.status;
-    if (status == AuthorizationRequestStatus.shouldRequest) {
+    let status = await readHealthKitStatus();
+    if (status === AuthorizationRequestStatus.shouldRequest) {
         requested = true;
         status = await hk.request();
     }

@@ -34,6 +34,7 @@ import { radius } from "@/src/design-system/tokens/radius";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { core } from "@/src/design-system/tokens/colors";
 import { spacing } from "@/src/design-system/tokens/spacing";
+import { markRunFinished } from "@/src/features/permission/runFinishedSignal";
 
 const CAPTURE_TIMEOUT_MS = 10000;
 
@@ -180,6 +181,7 @@ export default function Run() {
                     runTime: Math.round(context.stats.totalTimeMs / 1000),
                     isPublic: true,
                 });
+                markRunFinished();
                 router.replace({
                     pathname:
                         "/stats/result/[runningId]/[courseId]/[ghostRunningId]",

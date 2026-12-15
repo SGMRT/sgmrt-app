@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as FileSystem from "expo-file-system/legacy";
 import { useRouter } from "expo-router";
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { markRunFinished } from "@/src/features/permission/runFinishedSignal";
 
 const CAPTURE_TIMEOUT_MS = 10000;
 
@@ -206,6 +207,7 @@ export function useRunSaveFlow({
                 });
                 // 저장 성공 시 HealthKit 저장 완료로 표시
                 healthKitSavedRef.current = true;
+                markRunFinished();
 
                 setRunSaveResult({
                     runningId: response.runningId,
