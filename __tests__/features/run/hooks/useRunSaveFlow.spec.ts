@@ -46,7 +46,7 @@ jest.mock("@/src/features/run/utils/extractRawData", () => ({
   extractRawData: jest.fn(() => []),
 }))
 
-jest.mock("expo-file-system", () => ({
+jest.mock("expo-file-system/legacy", () => ({
   cacheDirectory: "/mock/cache/",
   copyAsync: jest.fn(() => Promise.resolve()),
 }))

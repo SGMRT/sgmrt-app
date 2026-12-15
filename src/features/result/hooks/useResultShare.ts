@@ -5,7 +5,7 @@ import { devLog } from "@/src/utils/devLog";
 import { getDate } from "@/src/utils/runUtils";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { RefObject, useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import Share from "react-native-share";

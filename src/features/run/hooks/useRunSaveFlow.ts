@@ -12,7 +12,7 @@ import { getRunName, saveRunning } from "@/src/utils/runUtils";
 import { SaveRunningError } from "@/src/utils/runUtils/saveRunning";
 import { captureError } from "@/src/utils/sentryTools";
 import { useQueryClient } from "@tanstack/react-query";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { useRouter } from "expo-router";
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 

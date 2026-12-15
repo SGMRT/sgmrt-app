@@ -21,7 +21,7 @@ import {
 } from "@/src/utils/sentryTools";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { Camera } from "@rnmapbox/maps";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import {
     forwardRef,
     useCallback,

@@ -97,7 +97,7 @@ jest.mock("@kingstinct/react-native-healthkit", () => ({
 }));
 
 // expo-file-system
-jest.mock("expo-file-system", () => ({
+jest.mock("expo-file-system/legacy", () => ({
     cacheDirectory: "/mock-cache/",
     writeAsStringAsync: jest.fn().mockResolvedValue(undefined),
     getInfoAsync: jest.fn().mockResolvedValue({ exists: true, size: 1024 }),

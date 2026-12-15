@@ -12,7 +12,7 @@ import {
   WorkoutActivityType,
 } from "@kingstinct/react-native-healthkit";
 import * as Sentry from "@sentry/react-native";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 
 import { showCompactToast } from "@/src/components/ui/feedback/toastConfig";
 import { postCourseRun, postRun } from "../../apis";
