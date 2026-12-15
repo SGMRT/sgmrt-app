@@ -106,7 +106,15 @@ const config = {
                         "사용자의 민감한 정보를 안전하게 저장하고 활용하기 위해 보안 권한이 필요합니다.",
                 },
             ],
-            "@react-native-firebase/app",
+            [
+                "@react-native-firebase/app",
+                {
+                    // RNFB 26은 Firebase를 SPM으로 받는 게 기본인데, SPM 패키지는
+                    // useFrameworks: "static"과 함께 쓰면 링크 때 심볼이 겹친다.
+                    // 지금까지처럼 CocoaPods로 받는다.
+                    ios: { disableSPM: true },
+                },
+            ],
             "@react-native-firebase/auth",
             "@react-native-firebase/crashlytics",
             [
@@ -271,6 +279,7 @@ const config = {
             "expo-font",
             "./plugins/withFmtConstevalFix",
             "./plugins/withPodsDeploymentTarget",
+            "./plugins/withFirebaseConfigure",
         ],
         experiments: {
             typedRoutes: true,

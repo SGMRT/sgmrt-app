@@ -39,6 +39,7 @@ import {
     StyleSheet,
     TouchableOpacity,
     View,
+    type ScrollViewInstance
 } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import {
@@ -61,7 +62,7 @@ export default function Result() {
     const [recordTitle, setRecordTitle] = useState("");
 
     const bottomSheetRef = useRef<BottomSheetModal>(null);
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<ScrollViewInstance>(null);
     const scrollTop = useScrollTopButton();
     const resultTrackRef = useRef({
         view: false,

@@ -10,7 +10,11 @@ import { devLog } from "@/src/utils/devLog";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import * as amplitude from "@amplitude/analytics-react-native";
-import { getAuth, signInWithCredential } from "@react-native-firebase/auth";
+import {
+    AuthCredential,
+    getAuth,
+    signInWithCredential,
+} from "@react-native-firebase/auth";
 import {
     getCrashlytics,
     setAttributes,
@@ -184,11 +188,12 @@ async function handleLogin({
     queryClient: QueryClient;
 }) {
     try {
-        const credential = await signInWithCredential(getAuth(), {
-            providerId,
-            token,
-            secret: secret ?? "",
-        });
+        // RNFB 26부터 plain object 대신 AuthCredential을 받는다. 네이티브로는 여전히
+        // providerId·token·secret만 넘어가므로 동작은 그대로다.
+        const credential = await signInWithCredential(
+            getAuth(),
+            new AuthCredential(providerId, providerId, token, secret ?? "")
+        );
 
         Sentry.setUser({
             id: credential.user.uid,

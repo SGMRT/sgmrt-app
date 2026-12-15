@@ -189,7 +189,7 @@ export default forwardRef<SkiaReplayRecorderHandle, Props>(function SkiaReplayRe
     type TimeoutId = ReturnType<typeof setTimeout>;
     const timerRef = useRef<TimeoutId | null>(null);
 
-    const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+    const appStateRef = useRef<AppStateStatus | string | null | undefined>(AppState.currentState);
 
     // 유틸: 프레임을 비디오로 변환
     const combineFramesToVideo = useCallback(async (): Promise<string | null> => {

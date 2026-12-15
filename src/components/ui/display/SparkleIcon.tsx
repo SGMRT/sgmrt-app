@@ -107,7 +107,8 @@ export const SparkleIcon = forwardRef<SparkleIconHandle, Props>(
         const path = useMemo(() => {
             const r = REACH * half;
             const w = WAIST * r;
-            const p = Skia.Path.Make();
+            // Skia 2.14부터 SkPath는 바꿀 수 없어 PathBuilder로 만든다.
+            const p = Skia.PathBuilder.Make();
 
             /** 끝점 넷. 화면 좌표라 위가 -y 다 */
             const tips = [
@@ -135,7 +136,7 @@ export const SparkleIcon = forwardRef<SparkleIconHandle, Props>(
                 );
             }
             p.close();
-            return p;
+            return p.build();
         }, [half]);
 
         /**

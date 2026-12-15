@@ -25,6 +25,7 @@ import {
     Linking,
     RefreshControl,
     ScrollView,
+    type ScrollViewInstance,
     TouchableOpacity,
     View,
 } from "react-native";
@@ -48,7 +49,7 @@ export const Info = ({
 }: {
     setModalType: (type: "logout" | "withdraw") => void;
     modalRef: React.RefObject<BottomSheetModal | null>;
-    scrollViewRef: React.RefObject<ScrollView | null>;
+    scrollViewRef: React.RefObject<ScrollViewInstance | null>;
     onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
     scrollEventThrottle?: number;
 }) => {

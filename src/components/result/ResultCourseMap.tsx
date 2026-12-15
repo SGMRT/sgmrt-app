@@ -8,7 +8,8 @@ import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { MarkerView } from "@rnmapbox/maps";
 import { Link } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import { Dimensions, InteractionManager, StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
+import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import { SharedValue, runOnJS, useDerivedValue } from "react-native-reanimated";
 import CourseLayer from "../map/CourseLayer";
 import MapViewWrapper from "../map/MapViewWrapper";
@@ -73,7 +74,7 @@ export default function ResultCourseMap({
     const readyRef = useRef<boolean>(false);
 
     const handleFullyRendered = () => {
-        InteractionManager.runAfterInteractions(() => {
+        runAfterInteractions(() => {
             if (!readyRef.current) {
                 readyRef.current = true;
                 if (onReady) {

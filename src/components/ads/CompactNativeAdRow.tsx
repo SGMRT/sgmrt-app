@@ -2,12 +2,12 @@ import { errorLog } from "@/src/utils/devLog";
 import { useEffect, useRef, useState } from "react";
 import {
     Image,
-    InteractionManager,
     Platform,
     StyleSheet,
     View,
     ViewStyle,
 } from "react-native";
+import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import {
     AdsConsent,
     AdsConsentStatus,
@@ -90,7 +90,7 @@ export default function CompactNativeAdRow({ style }: Props) {
         }
 
         // 레이아웃 완료 후 추가로 한 프레임 대기
-        const handle = InteractionManager.runAfterInteractions(() => {
+        const handle = runAfterInteractions(() => {
             if (isMountedRef.current && isLayoutReady) {
                 setIsViewReady(true);
             }

@@ -9,7 +9,8 @@ import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { PermissionStatus } from "expo-tracking-transparency";
 import { useEffect, useMemo, useState } from "react";
-import { InteractionManager, Platform } from "react-native";
+import { Platform } from "react-native";
+import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import { Settings } from "react-native-fbsdk-next";
 import mobileAds, {
     AdsConsent,
@@ -201,7 +202,7 @@ export function useBootstrapApp(
                 // 스플래시 종료
                 if (!cancelled) setStatus("done");
 
-                InteractionManager.runAfterInteractions(async () => {
+                runAfterInteractions(async () => {
                     const res = await requestOptional("ADS");
 
                     const attGranted =

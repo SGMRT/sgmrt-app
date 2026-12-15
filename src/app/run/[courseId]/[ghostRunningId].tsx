@@ -68,7 +68,11 @@ export default function Run() {
     );
     const [replayProgress, setReplayProgress] = useState(-1);
 
-    const { courseId, ghostRunningId, ghostyId } = useLocalSearchParams();
+    const { courseId, ghostRunningId, ghostyId } = useLocalSearchParams<{
+        courseId: string;
+        ghostRunningId: string;
+        ghostyId?: string;
+    }>();
     const isGhostRunning = ghostRunningId !== "-1";
     const isGhostyRunning = !!ghostyId;
 

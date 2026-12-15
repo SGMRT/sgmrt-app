@@ -30,7 +30,7 @@ async function emitLocation() {
 }
 
 describe("useLocationInfoUpdater", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     mockWatch.mockReset().mockResolvedValue({ remove: jest.fn() })
     mockReverseGeocode.mockReset().mockResolvedValue([{ district: "강남구" }])
     mockFetch.mockReset()
@@ -47,7 +47,7 @@ describe("useLocationInfoUpdater", () => {
 
   it("캐시가 없으면 기온과 주소를 받아 저장한다", async () => {
     mockFetch.mockResolvedValue(4)
-    renderHook(() => useLocationInfoUpdater())
+    await renderHook(() => useLocationInfoUpdater())
     await emitLocation()
 
     const state = useLocationInfoStore.getState()
@@ -62,7 +62,7 @@ describe("useLocationInfoUpdater", () => {
       weatherLastUpdated: new Date(),
       weatherCoords: { lat: 37.5, lng: 127.0 },
     })
-    renderHook(() => useLocationInfoUpdater())
+    await renderHook(() => useLocationInfoUpdater())
     await emitLocation()
 
     expect(mockFetch).not.toHaveBeenCalled()
@@ -70,7 +70,7 @@ describe("useLocationInfoUpdater", () => {
 
   it("요청이 429로 실패하면 재시도 시각을 미루고, 그 전에는 다시 부르지 않는다", async () => {
     mockFetch.mockRejectedValue(new WeatherRequestError("blocked", 429))
-    renderHook(() => useLocationInfoUpdater())
+    await renderHook(() => useLocationInfoUpdater())
     await emitLocation()
 
     const { weatherFailures, weatherRetryAt } = useLocationInfoStore.getState()

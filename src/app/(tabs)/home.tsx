@@ -25,13 +25,16 @@ import { useSplashUntilLocationReady } from "@/src/features/permission/useSplash
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Confetti, ConfettiMethods } from "react-native-fast-confetti";
+import {
+    CannonConfetti,
+    type CannonConfettiMethods,
+} from "react-native-fast-confetti";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Home() {
     const [showListView, setShowListView] = useState(false);
 
-    const confettiRef = useRef<ConfettiMethods | null>(null);
+    const confettiRef = useRef<CannonConfettiMethods | null>(null);
     const { height: windowHeight, width: windowWidth } = useWindowDimensions();
 
     const mapBottomSheetRef = useRef<BottomSheetModal>(null);
@@ -161,22 +164,25 @@ export default function Home() {
 
             <WeeklyGoalSheet sheetRef={goalSheetRef} />
 
-            <Confetti
+            {/* react-native-fast-confetti 2.0: v1의 cannonsPositions·blastDuration은
+                CannonConfetti.Origin·sprayDuration으로 옮겨졌다. 같은 자리에서 쏘던
+                대포 두 대는 한 Origin으로 합쳤다. */}
+            <CannonConfetti
                 ref={confettiRef}
-                fallDuration={4000}
-                count={100}
                 // 색종이는 장식 그래픽이라 면·글자 토큰을 쓰지 않는다.
                 // 강조색만 토큰에서 가져와 Primary 가 바뀌면 함께 따라간다.
                 colors={["#D9D9D9", darkTheme.primary, core.white]}
-                flakeSize={{ width: 12, height: 8 }}
                 fadeOutOnEnd={true}
-                cannonsPositions={[
-                    { x: windowWidth / 2, y: windowHeight - 200 },
-                    { x: windowWidth / 2, y: windowHeight - 200 },
-                ]}
-                blastDuration={800}
+                sprayDuration={800}
                 autoplay={false}
-            />
+            >
+                <CannonConfetti.Origin
+                    position={{ x: windowWidth / 2, y: windowHeight - 200 }}
+                    count={100}
+                >
+                    <CannonConfetti.Flake width={12} height={8} />
+                </CannonConfetti.Origin>
+            </CannonConfetti>
             {showOnboarding && (
                 <WelcomeOnboarding
                     show={showOnboarding}

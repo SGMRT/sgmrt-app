@@ -158,7 +158,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
     type TimeoutId = ReturnType<typeof setTimeout>;
     const timerRef = useRef<TimeoutId | null>(null);
 
-    const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+    const appStateRef = useRef<AppStateStatus | string | null | undefined>(AppState.currentState);
     const microYield = () => new Promise((r) => setTimeout(r, 0));
 
     // 다운스케일 해상도

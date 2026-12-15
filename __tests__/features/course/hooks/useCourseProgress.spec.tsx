@@ -105,7 +105,7 @@ describe("useCourseProgress", () => {
   let mockOnStart: jest.Mock
   let mockOnForceStop: jest.Mock
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks()
     jest.useFakeTimers()
     mockControls = createMockControls()
@@ -113,14 +113,14 @@ describe("useCourseProgress", () => {
     mockOnForceStop = jest.fn()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     jest.useRealTimers()
   })
 
   describe("초기화", () => {
-    it("initializeCourse로 코스를 초기화할 수 있다", () => {
+    it("initializeCourse로 코스를 초기화할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -135,7 +135,7 @@ describe("useCourseProgress", () => {
         createCheckpoint(37.51, 127.01, "끝"),
       ]
 
-      act(() => {
+      await act(() => {
         result.current.initializeCourse(course, checkpoints)
       })
 
@@ -143,9 +143,9 @@ describe("useCourseProgress", () => {
       expect(result.current.legIndex).toBe(0)
     })
 
-    it("초기 상태에서 isCompleted는 false이다", () => {
+    it("초기 상태에서 isCompleted는 false이다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -157,9 +157,9 @@ describe("useCourseProgress", () => {
       expect(result.current.isCompleted).toBe(false)
     })
 
-    it("초기 상태에서 legIndex는 0이다", () => {
+    it("초기 상태에서 legIndex는 0이다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -173,7 +173,7 @@ describe("useCourseProgress", () => {
   })
 
   describe("READY 상태에서 시작", () => {
-    it("시작점 근처에 도달하면 onStart가 호출된다", () => {
+    it("시작점 근처에 도달하면 onStart가 호출된다", async () => {
       // 시작점에서 가까운 위치
       const context = createBaseContext({
         status: "READY",
@@ -208,7 +208,7 @@ describe("useCourseProgress", () => {
         ],
       })
 
-      const { result, rerender } = renderHook(
+      const { result, rerender } = await renderHook(
         ({ ctx }) =>
           useCourseProgress({
             context: ctx,
@@ -226,7 +226,7 @@ describe("useCourseProgress", () => {
         createCheckpoint(37.51, 127.01, "끝"),
       ]
 
-      act(() => {
+      await act(() => {
         result.current.initializeCourse(course, checkpoints)
       })
 
@@ -264,14 +264,14 @@ describe("useCourseProgress", () => {
         ],
       })
 
-      rerender({ ctx: updatedContext })
+      await rerender({ ctx: updatedContext })
 
       expect(mockOnStart).toHaveBeenCalled()
     })
   })
 
   describe("오프코스 감지", () => {
-    it("RUNNING 상태에서 코스에서 벗어나면 offcourse가 호출된다", () => {
+    it("RUNNING 상태에서 코스에서 벗어나면 offcourse가 호출된다", async () => {
       const context = createBaseContext({
         status: "RUNNING",
         mainTimeline: [
@@ -305,7 +305,7 @@ describe("useCourseProgress", () => {
         ],
       })
 
-      const { result, rerender } = renderHook(
+      const { result, rerender } = await renderHook(
         ({ ctx }) =>
           useCourseProgress({
             context: ctx,
@@ -324,7 +324,7 @@ describe("useCourseProgress", () => {
         createCheckpoint(37.51, 127.01, "끝"),
       ]
 
-      act(() => {
+      await act(() => {
         result.current.initializeCourse(course, checkpoints)
       })
 
@@ -362,19 +362,19 @@ describe("useCourseProgress", () => {
         ],
       })
 
-      rerender({ ctx: farFromCourse })
+      await rerender({ ctx: farFromCourse })
 
       expect(mockControls.offcourse).toHaveBeenCalled()
     })
   })
 
   describe("오프코스 상태 관리", () => {
-    it("PAUSED_OFFCOURSE 상태에서 setLiveActivityMessage가 호출된다", () => {
+    it("PAUSED_OFFCOURSE 상태에서 setLiveActivityMessage가 호출된다", async () => {
       const context = createBaseContext({
         status: "PAUSED_OFFCOURSE",
       })
 
-      renderHook(() =>
+      await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -389,12 +389,12 @@ describe("useCourseProgress", () => {
       )
     })
 
-    it("오프코스 상태에서 10분 후 자동 종료된다", () => {
+    it("오프코스 상태에서 10분 후 자동 종료된다", async () => {
       const context = createBaseContext({
         status: "PAUSED_OFFCOURSE",
       })
 
-      renderHook(() =>
+      await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -404,19 +404,19 @@ describe("useCourseProgress", () => {
       )
 
       // 10분 경과
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(10 * 60 * 1000)
       })
 
       expect(mockOnForceStop).toHaveBeenCalled()
     })
 
-    it("오프코스 상태에서 복귀하면 타이머가 정리된다", () => {
+    it("오프코스 상태에서 복귀하면 타이머가 정리된다", async () => {
       const context = createBaseContext({
         status: "PAUSED_OFFCOURSE",
       })
 
-      const { rerender } = renderHook(
+      const { rerender } = await renderHook(
         ({ ctx }) =>
           useCourseProgress({
             context: ctx,
@@ -428,7 +428,7 @@ describe("useCourseProgress", () => {
       )
 
       // 5분 경과
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(5 * 60 * 1000)
       })
 
@@ -437,10 +437,10 @@ describe("useCourseProgress", () => {
         status: "RUNNING",
       })
 
-      rerender({ ctx: runningContext })
+      await rerender({ ctx: runningContext })
 
       // 추가 5분 경과
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(5 * 60 * 1000)
       })
 
@@ -450,12 +450,12 @@ describe("useCourseProgress", () => {
   })
 
   describe("온코스 복귀", () => {
-    it("offcourseAnchor를 반환한다", () => {
+    it("offcourseAnchor를 반환한다", async () => {
       const context = createBaseContext({
         status: "PAUSED_OFFCOURSE",
       })
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -468,13 +468,13 @@ describe("useCourseProgress", () => {
       expect("offcourseAnchor" in result.current).toBe(true)
     })
 
-    it("RUNNING 상태로 복귀 시 setLiveActivityMessage가 null로 설정된다", () => {
+    it("RUNNING 상태로 복귀 시 setLiveActivityMessage가 null로 설정된다", async () => {
       // 먼저 오프코스 상태로 시작
       const offcourseContext = createBaseContext({
         status: "PAUSED_OFFCOURSE",
       })
 
-      const { rerender } = renderHook(
+      const { rerender } = await renderHook(
         ({ ctx }) =>
           useCourseProgress({
             context: ctx,
@@ -490,7 +490,7 @@ describe("useCourseProgress", () => {
         status: "RUNNING",
       })
 
-      rerender({ ctx: runningContext })
+      await rerender({ ctx: runningContext })
 
       // 오프코스 상태가 해제될 때 메시지가 null로 설정됨
       expect(mockControls.setLiveActivityMessage).toHaveBeenCalledWith(null, null)
@@ -498,9 +498,9 @@ describe("useCourseProgress", () => {
   })
 
   describe("반환값", () => {
-    it("legs 배열을 반환한다", () => {
+    it("legs 배열을 반환한다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -512,9 +512,9 @@ describe("useCourseProgress", () => {
       expect(Array.isArray(result.current.legs)).toBe(true)
     })
 
-    it("legIndex를 반환한다", () => {
+    it("legIndex를 반환한다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -526,9 +526,9 @@ describe("useCourseProgress", () => {
       expect(typeof result.current.legIndex).toBe("number")
     })
 
-    it("isOffcourse를 반환한다", () => {
+    it("isOffcourse를 반환한다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -540,9 +540,9 @@ describe("useCourseProgress", () => {
       expect(typeof result.current.isOffcourse).toBe("boolean")
     })
 
-    it("isCompleted를 반환한다", () => {
+    it("isCompleted를 반환한다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -554,9 +554,9 @@ describe("useCourseProgress", () => {
       expect(typeof result.current.isCompleted).toBe("boolean")
     })
 
-    it("initializeCourse 함수를 반환한다", () => {
+    it("initializeCourse 함수를 반환한다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -570,9 +570,9 @@ describe("useCourseProgress", () => {
   })
 
   describe("커스텀 설정", () => {
-    it("guideAdvanceM을 커스텀으로 설정할 수 있다", () => {
+    it("guideAdvanceM을 커스텀으로 설정할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -586,9 +586,9 @@ describe("useCourseProgress", () => {
       expect(result.current).toBeDefined()
     })
 
-    it("startEnterM을 커스텀으로 설정할 수 있다", () => {
+    it("startEnterM을 커스텀으로 설정할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -601,9 +601,9 @@ describe("useCourseProgress", () => {
       expect(result.current).toBeDefined()
     })
 
-    it("offEnterM을 커스텀으로 설정할 수 있다", () => {
+    it("offEnterM을 커스텀으로 설정할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -616,9 +616,9 @@ describe("useCourseProgress", () => {
       expect(result.current).toBeDefined()
     })
 
-    it("offReturnM을 커스텀으로 설정할 수 있다", () => {
+    it("offReturnM을 커스텀으로 설정할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -631,9 +631,9 @@ describe("useCourseProgress", () => {
       expect(result.current).toBeDefined()
     })
 
-    it("passCpM을 커스텀으로 설정할 수 있다", () => {
+    it("passCpM을 커스텀으로 설정할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -646,9 +646,9 @@ describe("useCourseProgress", () => {
       expect(result.current).toBeDefined()
     })
 
-    it("endApproachAlertM을 커스텀으로 설정할 수 있다", () => {
+    it("endApproachAlertM을 커스텀으로 설정할 수 있다", async () => {
       const context = createBaseContext()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -663,12 +663,12 @@ describe("useCourseProgress", () => {
   })
 
   describe("언마운트 시 정리", () => {
-    it("언마운트 시 타이머가 정리된다", () => {
+    it("언마운트 시 타이머가 정리된다", async () => {
       const context = createBaseContext({
         status: "PAUSED_OFFCOURSE",
       })
 
-      const { unmount } = renderHook(() =>
+      const { unmount } = await renderHook(() =>
         useCourseProgress({
           context,
           controls: mockControls,
@@ -678,10 +678,10 @@ describe("useCourseProgress", () => {
       )
 
       // 언마운트
-      unmount()
+      await unmount()
 
       // 10분 경과해도 onForceStop 호출 안됨
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(10 * 60 * 1000)
       })
 

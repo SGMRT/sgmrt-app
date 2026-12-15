@@ -1,4 +1,4 @@
-import { ConfettiMethods } from "react-native-fast-confetti";
+import { type CannonConfettiMethods } from "react-native-fast-confetti";
 import { Onboarding, Step } from "./Onboarding";
 
 const steps: Step[] = [
@@ -32,7 +32,7 @@ const steps: Step[] = [
 interface WelcomeOnboardingProps {
     show: boolean;
     handleClose: () => void;
-    confettiRef: React.RefObject<ConfettiMethods | null>;
+    confettiRef: React.RefObject<CannonConfettiMethods | null>;
 }
 
 export const WelcomeOnboarding = ({

@@ -6,7 +6,7 @@ export function useLocalNotificationPermission({
     withActiveRetry = true,
 }: { withActiveRetry?: boolean } = {}) {
     const [granted, setGranted] = useState(false);
-    const appState = useRef<AppStateStatus>(AppState.currentState);
+    const appState = useRef<AppStateStatus | string | null | undefined>(AppState.currentState);
 
     const refresh = useCallback(async () => {
         const { status } = await Notifications.getPermissionsAsync();
@@ -23,7 +23,7 @@ export function useLocalNotificationPermission({
         const sub = AppState.addEventListener("change", async (next) => {
             const prev = appState.current;
             appState.current = next;
-            if (prev.match(/inactive|background/) && next === "active") {
+            if (prev?.match(/inactive|background/) && next === "active") {
                 await refresh();
 
                 if (withActiveRetry) {

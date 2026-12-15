@@ -7,7 +7,7 @@ import {
     useWindowDimensions,
     View,
 } from "react-native";
-import { ConfettiMethods } from "react-native-fast-confetti";
+import { type CannonConfettiMethods } from "react-native-fast-confetti";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Typography } from "@/src/components/ui";
 import { Button } from "@/src/design-system/atoms/Button";
@@ -27,7 +27,7 @@ interface OnboardingProps {
     steps: Step[];
     show: boolean;
     handleClose?: () => void;
-    confettiRef?: React.RefObject<ConfettiMethods | null>;
+    confettiRef?: React.RefObject<CannonConfettiMethods | null>;
     nextTitle?: string;
     endTitle?: string;
     canSlide?: boolean;
@@ -76,7 +76,11 @@ export const Onboarding = ({
     }).current;
 
     const onViewableItemsChanged = useRef(
-        ({ viewableItems }: { viewableItems: { index: number | null }[] }) => {
+        ({
+            viewableItems,
+        }: {
+            viewableItems: { index?: number | null }[];
+        }) => {
             if (viewableItems.length > 0 && viewableItems[0].index != null) {
                 setCurrentIndex(viewableItems[0].index!); // ← 스크롤 중에도 즉시 dot 갱신
             }

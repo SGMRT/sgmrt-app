@@ -78,15 +78,15 @@ type HKAuthState = {
 };
 
 function useHealthKitBridge(): HKAuthState {
-    const [status, request] = useHealthkitAuthorization(
-        ["HKQuantityTypeIdentifierHeartRate", "HKWorkoutTypeIdentifier"],
-        [
+    const [status, request] = useHealthkitAuthorization({
+        toRead: ["HKQuantityTypeIdentifierHeartRate", "HKWorkoutTypeIdentifier"],
+        toWrite: [
             "HKQuantityTypeIdentifierDistanceWalkingRunning",
             "HKQuantityTypeIdentifierActiveEnergyBurned",
             "HKWorkoutTypeIdentifier",
             "HKWorkoutRouteTypeIdentifier",
-        ]
-    );
+        ],
+    });
     return {
         status: status ?? AuthorizationRequestStatus.unknown,
         request: async () => {
