@@ -272,6 +272,7 @@ const config = {
             ],
             "expo-font",
             "./plugins/withFmtConstevalFix",
+            "./plugins/withPodsDeploymentTarget",
         ],
         experiments: {
             typedRoutes: true,
