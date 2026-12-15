@@ -4,7 +4,9 @@ const config = {
     expo: {
         name: "고스트러너",
         slug: "ghostrunner",
-        version: "1.0.5",
+        // SDK 58로 네이티브가 바뀌었다. runtimeVersion이 appVersion을 따르므로
+        // 버전을 올려야 SDK 53 바이너리(1.0.5)와 OTA가 서로 섞이지 않는다.
+        version: "1.0.6",
         orientation: "portrait",
         icon: isStaging
             ? "./assets/images/icon-staging.png"
