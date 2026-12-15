@@ -227,9 +227,50 @@ export function generateTrace(
   }
 }
 
+// ---------- 배달 패턴 변형 ----------
+
+/**
+ * 불균일 배달 간격 트레이스 생성
+ *
+ * 내부적으로 10Hz로 정밀 생성한 뒤 patternMs 간격(예: [700, 1300] 교대)으로
+ * 픽스를 추출한다. AR(1) 상관 계수는 틱 주기에 맞게 보정하여
+ * 1Hz 기준 노이즈 특성(정상 분산·시간 상관)을 유지한다.
+ */
+export function generateJitterTrace(
+  segments: TraceSegment[],
+  patternMs: number[],
+  options: TraceOptions = {}
+): SyntheticTrace {
+  const BASE_HZ = 10
+  const tickMs = 1000 / BASE_HZ
+  const rho = options.noiseRho ?? 0.95
+  const base = generateTrace(segments, {
+    ...options,
+    hz: BASE_HZ,
+    // 1Hz 기준 rho를 10Hz 틱 기준으로 환산 (rho_tick^10 = rho)
+    noiseRho: Math.pow(rho, 1 / BASE_HZ),
+  })
+
+  const picked: SyntheticLocation[] = []
+  let tickIndex = 0
+  let patternIndex = 0
+  while (tickIndex < base.locations.length) {
+    picked.push(base.locations[tickIndex])
+    tickIndex += Math.round(patternMs[patternIndex % patternMs.length] / tickMs)
+    patternIndex++
+  }
+
+  return { ...base, locations: picked }
+}
+
 // ---------- 리플레이 러너 ----------
 
 type TaskCallback = (body: { data: unknown; error: unknown }) => Promise<void>
+
+export interface ReplayOptions {
+  /** 콜백당 위치 개수 (기본 1 — 배치 배달 시뮬레이션용) */
+  batchSize?: number
+}
 
 /**
  * 트레이스를 실제 location.task 콜백에 재생하고
@@ -240,18 +281,23 @@ type TaskCallback = (body: { data: unknown; error: unknown }) => Promise<void>
  */
 export async function replayThroughTask(
   taskCallback: TaskCallback,
-  trace: SyntheticTrace
+  trace: SyntheticTrace,
+  options: ReplayOptions = {}
 ): Promise<RawRunData[]> {
+  const { batchSize = 1 } = options
   const samples: RawRunData[] = []
   const unsubscribe = joinedState.subscribe((s) => samples.push(s))
 
   let stepIndex = 0
   try {
-    for (const location of trace.locations) {
-      // 위치 시각까지의 스텝 샘플을 먼저 스토어에 반영
+    for (let i = 0; i < trace.locations.length; i += batchSize) {
+      const batch = trace.locations.slice(i, i + batchSize)
+      const batchEndTs = batch[batch.length - 1].timestamp
+
+      // 배치 마지막 위치 시각까지의 스텝 샘플을 먼저 스토어에 반영
       while (
         stepIndex < trace.stepSamples.length &&
-        trace.stepSamples[stepIndex].timestamp <= location.timestamp
+        trace.stepSamples[stepIndex].timestamp <= batchEndTs
       ) {
         const step = trace.stepSamples[stepIndex]
         sharedSensorStore.pushSteps({
@@ -261,7 +307,7 @@ export async function replayThroughTask(
         stepIndex++
       }
 
-      await taskCallback({ data: { locations: [location] }, error: null })
+      await taskCallback({ data: { locations: batch }, error: null })
     }
   } finally {
     unsubscribe()

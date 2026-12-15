@@ -10,14 +10,21 @@ import type {
 } from "./types";
 
 /** GPS 파이프라인 버전 */
-export type GpsPipelineVersion = "legacy" | "v2";
+export type GpsPipelineVersion = "v2" | "v3";
 
 /**
  * 현재 사용할 GPS 파이프라인 버전
- * - legacy: 기존 칼만 필터 + haversine 방식
- * - v2: OutlierDetector + 칼만 필터 + MovementClassifier + DistanceAccumulator
+ * - v2: OutlierDetector + MovementClassifier + DistanceAccumulator (델타 방출)
+ * - v3: MeasurementEngine (칼만필터 + 속도 적분, 누적값 방출) — engine/ 참조
+ *
+ * v2는 한 릴리즈 동안 전환 가능하게 유지 후 제거 예정.
  */
-export const GPS_PIPELINE_VERSION: GpsPipelineVersion = "v2";
+export const GPS_PIPELINE_VERSION: GpsPipelineVersion = "v3";
+
+/**
+ * __DEV__에서 비활성 파이프라인을 병행 실행해 괴리를 로그하는 섀도 모드
+ */
+export const GPS_SHADOW_MODE = true;
 
 /** 이상치 감지 설정 */
 export const OUTLIER_CONFIG: OutlierConfig = {

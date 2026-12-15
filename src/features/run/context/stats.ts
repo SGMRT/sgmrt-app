@@ -23,8 +23,16 @@ export interface RunningStats {
     _totalSteps: number;
     _stepInvalid: boolean;
     _stepStaleCount: number;
-    /** 커밋 대기 중인 고도 변화량 (m, 노이즈 dead-band용) */
+    /** 커밋 대기 중인 고도 변화량 (m, 노이즈 dead-band용) — v2 전용 */
     _pendingAltM: number;
+    /**
+     * v3 엔진 누적값 앵커 (마지막으로 소비한 스냅샷 총량)
+     *
+     * 일시정지/코스 대기/완주 대기 중에는 updateStats가 호출되지 않아
+     * 앵커가 멈추고, 재진입 시 zeroDt 샘플이 앵커만 갱신(가산 없음)하므로
+     * 그 구간의 엔진 누적분이 기록에서 정확히 배제된다.
+     */
+    _engineAnchor: { dist: number; gain: number; loss: number } | null;
 }
 
 export const DEFAULT_STATS: RunningStats = {
@@ -43,26 +51,21 @@ export const DEFAULT_STATS: RunningStats = {
     _stepInvalid: false,
     _stepStaleCount: 0,
     _pendingAltM: 0,
+    _engineAnchor: null,
 };
 
 const PACE_WINDOW_MS = 10_000;
-const MAX_SPEED_MPS = 15;
-const MIN_VALID_DIST_M = 0.3;
 /**
- * 고도 변화 커밋 임계값 (m)
- * 기압계 노이즈(±0.3~0.5m)가 상승/하강으로 누적되는 것을 막되,
- * 완만한 경사는 pending에 쌓였다가 임계값 도달 시 커밋되어 보존됨
+ * 고도 변화 커밋 임계값 (m) — v2 전용
+ * (v3는 엔진이 dead-band 적용된 gain/loss를 소유)
  */
 const ALT_COMMIT_THRESHOLD_M = 1.0;
+/**
+ * 짧은 dt 샘플 무시 임계값 — v2 전용
+ * v3에서는 총량이 누적값이라 샘플 드롭이 유실을 만들지 않지만,
+ * v2는 델타 소모 구조라 이 가드가 서브초 배달에서 거리를 유실시킨다.
+ */
 const MIN_ACCEPT_DT_SEC = 0.8;
-
-function clampGlitch(distM: number, dtSec: number): number {
-    if (dtSec <= 0) return 0;
-    const v = distM / dtSec;
-    if (v > MAX_SPEED_MPS) return 0;
-    if (distM < MIN_VALID_DIST_M) return 0;
-    return distM;
-}
 
 function secPerKmFrom(distM: number, dtSec: number): number | null {
     if (distM <= 0 || dtSec <= 0) return null;
@@ -70,11 +73,6 @@ function secPerKmFrom(distM: number, dtSec: number): number | null {
     if (v <= 0) return null;
     const pace = 1000 / v;
     return pace;
-}
-
-function estimateSteps(dt: number, cadence: number) {
-    const estimatedSteps = (cadence / 60) * Math.max(0, dt);
-    return Math.round(estimatedSteps);
 }
 
 function cloneWindow(win: RunningStats["_window"]) {
@@ -95,10 +93,15 @@ export function updateStats(
     const weight = options?.weight ?? 70;
     const last = prev.last;
     const zero = !!options?.zeroDt;
+    const engine = GPS_PIPELINE_VERSION === "v3" ? sample.engine : undefined;
 
     const next: RunningStats = {
         ...prev,
-        _window: zero || prev._stepInvalid ? [] : cloneWindow(prev._window),
+        // _window는 v2 페이스 계산 전용 — v3(engine)에서는 항상 비워 둔다
+        _window:
+            engine || zero || prev._stepInvalid
+                ? []
+                : cloneWindow(prev._window),
         _totalSteps: prev._totalSteps ?? 0,
         _stepInvalid: zero ? true : prev._stepInvalid,
     };
@@ -110,8 +113,8 @@ export function updateStats(
     }
     const dtSec = dtMs / 1000;
 
-    // 짧은 dt 샘플은 완전 무시(시간/거리/창/last 모두 변경 없음)
-    if (!zero && last && dtSec > 0 && dtSec < MIN_ACCEPT_DT_SEC) {
+    // v2 전용: 짧은 dt 샘플은 완전 무시 (v3는 누적값 소비라 불필요)
+    if (!engine && !zero && last && dtSec > 0 && dtSec < MIN_ACCEPT_DT_SEC) {
         return prev;
     }
 
@@ -120,33 +123,74 @@ export function updateStats(
         next.totalTimeMs += dtMs;
     }
 
-    // --- 거리 증분 ---
-    const rawDist = sample.distance ?? 0; // Δdistance (m)
-    let filteredDistM: number;
+    // --- 거리/고도 증분 ---
+    let rawPace: number | null;
 
-    if (GPS_PIPELINE_VERSION === "v2") {
-        // v2: 이미 필터링된 거리 사용 (정지 상태에서는 0)
-        filteredDistM = zero ? 0 : rawDist;
-        // 정지 상태면 거리 누적 안함
+    if (engine) {
+        // v3: 엔진 누적값의 차분만 소비한다.
+        // 앵커보다 작아진 누적값은 엔진 재시작(태스크 콜드 리스타트)으로
+        // 간주하고 가산 없이 재기준한다.
+        const anchor = prev._engineAnchor;
+        const engineReset =
+            anchor != null && engine.totalDistanceM < anchor.dist - 1e-6;
+
+        if (anchor == null || zero || engineReset) {
+            // 첫 샘플 / 재개 / 엔진 재시작: 앵커만 갱신 (해당 구간 배제)
+        } else {
+            next.totalDistanceM += Math.max(
+                0,
+                engine.totalDistanceM - anchor.dist
+            );
+            next.gainM += Math.max(0, engine.gainM - anchor.gain);
+            next.lossM += Math.min(0, engine.lossM - anchor.loss);
+        }
+        next._engineAnchor = {
+            dist: engine.totalDistanceM,
+            gain: engine.gainM,
+            loss: engine.lossM,
+        };
+
+        rawPace = engine.currentPaceSecPerKm;
+    } else {
+        // v2 (또는 engine 메타 없는 샘플 방어 폴백): 필터링된 델타 소비
+        const rawDist = sample.distance ?? 0; // Δdistance (m)
+        let filteredDistM = zero ? 0 : rawDist;
         if (sample.movementState === "STATIONARY") {
             filteredDistM = 0;
         }
-    } else {
-        // legacy: 기존 글리치 필터 사용
-        filteredDistM = zero ? 0 : clampGlitch(rawDist, dtSec);
-    }
 
-    next.totalDistanceM += filteredDistM;
+        next.totalDistanceM += filteredDistM;
 
-    // --- 고도 누적 (pending-commit dead-band) ---
-    if (!zero && last && last.altitude != null && sample.altitude != null) {
-        const dz = sample.altitude - last.altitude;
-        next._pendingAltM = (prev._pendingAltM ?? 0) + dz;
-        if (Math.abs(next._pendingAltM) >= ALT_COMMIT_THRESHOLD_M) {
-            if (next._pendingAltM > 0) next.gainM += next._pendingAltM;
-            else next.lossM += next._pendingAltM; // 음수 누적
-            next._pendingAltM = 0;
+        // 고도 누적 (pending-commit dead-band)
+        if (!zero && last && last.altitude != null && sample.altitude != null) {
+            const dz = sample.altitude - last.altitude;
+            next._pendingAltM = (prev._pendingAltM ?? 0) + dz;
+            if (Math.abs(next._pendingAltM) >= ALT_COMMIT_THRESHOLD_M) {
+                if (next._pendingAltM > 0) next.gainM += next._pendingAltM;
+                else next.lossM += next._pendingAltM; // 음수 누적
+                next._pendingAltM = 0;
+            }
         }
+
+        // 창 슬라이드 (cutoff는 push 이전)
+        const cutoff = sample.timestamp - PACE_WINDOW_MS;
+        while (next._window.length && next._window[0].ts < cutoff) {
+            next._window.shift();
+        }
+
+        next._window.push({
+            ts: sample.timestamp,
+            dist: filteredDistM,
+            deltaSteps: sample.steps?.deltaSteps ?? 0,
+        });
+
+        // 페이스 계산
+        const paceResult = paceCalculator.calculate(
+            filteredDistM,
+            dtMs,
+            sample.timestamp
+        );
+        rawPace = paceResult.currentPace;
     }
 
     // --- 스텝 증분 ---
@@ -158,43 +202,6 @@ export function updateStats(
         } else {
             next._totalSteps += deltaSteps;
         }
-    }
-
-    // --- 창 슬라이드 (cutoff는 push 이전) ---
-    const cutoff = sample.timestamp - PACE_WINDOW_MS;
-    while (next._window.length && next._window[0].ts < cutoff) {
-        next._window.shift();
-    }
-
-    // --- 매 샘플 푸시  ---
-    next._window.push({
-        ts: sample.timestamp,
-        dist: filteredDistM,
-        deltaSteps: deltaSteps,
-    });
-
-    // --- 창 집계 및 페이스 계산 ---
-    let rawPace: number | null;
-
-    if (GPS_PIPELINE_VERSION === "v2") {
-        // v2: EMA 기반 페이스 계산
-        const paceResult = paceCalculator.calculate(
-            filteredDistM,
-            dtMs,
-            sample.timestamp
-        );
-        rawPace = paceResult.currentPace;
-    } else {
-        // legacy: 윈도우 기반 페이스 계산
-        const winTimeSec =
-            next._window.length >= 2
-                ? (next._window[next._window.length - 1].ts -
-                      next._window[0].ts) /
-                  1000
-                : 0;
-
-        const sumDist = next._window.reduce((a, b) => a + b.dist, 0);
-        rawPace = secPerKmFrom(sumDist, winTimeSec);
     }
 
     let rawCadence = sample.steps ? (sample.steps.last5sSteps / 5) * 60 : null;

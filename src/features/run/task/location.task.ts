@@ -1,13 +1,18 @@
 import { devLog } from "@/src/utils/devLog";
-import { captureError, ERROR_PRIORITY } from "@/src/utils/sentryTools";
+import { addWarn, captureError, ERROR_PRIORITY } from "@/src/utils/sentryTools";
 import type { LocationObject } from "expo-location";
-import { Barometer } from "expo-sensors";
 import { getStepCountAsync } from "expo-sensors/build/Pedometer";
 import * as TaskManager from "expo-task-manager";
-import { LOCATION_TASK, MAX_ACCURACY_METERS } from "../constants";
+import { LOCATION_TASK } from "../constants";
 import { distanceAccumulator } from "../distance/DistanceAccumulator";
 import {
+    createEngineState,
+    engineStep,
+} from "../engine";
+import type { EngineState, RawFix } from "../engine/types";
+import {
     GPS_PIPELINE_VERSION,
+    GPS_SHADOW_MODE,
     movementClassifier,
     outlierDetector,
 } from "../filters";
@@ -16,8 +21,7 @@ import { paceCalculator } from "../pace/PaceCalculator";
 import { joinedState } from "../store/joinedState";
 import { StreamJoiner } from "../store/joiner";
 import { SensorStore, sharedSensorStore } from "../store/sensorStore";
-import { StepSample } from "../store/sensorTypes";
-import { haversineMeters } from "../utils/haversineMeters";
+import { ensureTs, StepSample } from "../store/sensorTypes";
 import { pressureAltitudeM } from "../utils/pressureAltitudeM";
 
 const joiner = new StreamJoiner(sharedSensorStore, 3000);
@@ -27,34 +31,424 @@ const joiner = new StreamJoiner(sharedSensorStore, 3000);
 const HEART_RATE_STALE_MS = 15_000;
 const PRESSURE_STALE_MS = 60_000;
 
-let lastAcceptedTs = 0;
-let lastAcceptedLat = 0;
-let lastAcceptedLng = 0;
-
 let lastAcceptedPressure: { pressure: number; timestamp: number } | null =
     null;
 let lastAcceptedSteps: StepSample | null = null;
 let lastAcceptedHeartRate: { bpm: number; timestamp: number } | null = null;
+
+// v3 엔진 상태 (순수 — 태스크가 소유하고 매 픽스마다 교체)
+let engineState: EngineState = createEngineState();
+
+// 섀도 모드: v2 파이프라인 병행 실행 괴리 추적
+let shadowSampleCount = 0;
+let shadowWarned = false;
 
 function isFirstSample(sharedSensorStore: SensorStore) {
     return sharedSensorStore.locations.last() === undefined;
 }
 
 function reset() {
-    lastAcceptedTs = 0;
-    lastAcceptedLat = 0;
-    lastAcceptedLng = 0;
     lastAcceptedPressure = null;
     lastAcceptedSteps = null;
     lastAcceptedHeartRate = null;
 
-    // v2 파이프라인 필터 초기화
-    if (GPS_PIPELINE_VERSION === "v2") {
-        outlierDetector.reset();
-        movementClassifier.reset();
-        distanceAccumulator.reset();
-        paceCalculator.reset();
+    engineState = createEngineState();
+    shadowSampleCount = 0;
+    shadowWarned = false;
+
+    // v2 필터 초기화 (플래그 전환/섀도 모드 대비)
+    outlierDetector.reset();
+    movementClassifier.reset();
+    distanceAccumulator.reset();
+    paceCalculator.reset();
+}
+
+/**
+ * 섀도 모드: v3 활성 시 v2 필터 체인을 같은 픽스로 병행 실행해
+ * 총거리 괴리를 관찰한다. 방출에는 절대 관여하지 않는다.
+ */
+function runShadowV2(
+    loc: LocationObject,
+    sanitizedSpeed: number | null,
+    stepDiff: number,
+    v3TotalM: number
+) {
+    try {
+        const { latitude, longitude, accuracy } = loc.coords;
+        const outlierResult = outlierDetector.detect({
+            latitude,
+            longitude,
+            accuracy: accuracy ?? null,
+            timestamp: loc.timestamp,
+            speed: sanitizedSpeed,
+            course: loc.coords.heading ?? null,
+        });
+        if (outlierResult.isOutlier) return;
+        if (outlierResult.reanchored) {
+            movementClassifier.reset();
+            distanceAccumulator.reanchor({ latitude, longitude }, loc.timestamp);
+        }
+        const estimatedSpeed =
+            sanitizedSpeed ?? outlierDetector.getAverageSpeed();
+        const movementState = movementClassifier.classify(
+            estimatedSpeed,
+            { latitude, longitude },
+            stepDiff > 0 ? stepDiff : null
+        );
+        distanceAccumulator.accumulate(
+            { latitude, longitude },
+            outlierResult.confidence ?? 0.5,
+            movementState,
+            loc.timestamp
+        );
+
+        shadowSampleCount++;
+        if (shadowSampleCount % 30 === 0) {
+            const v2TotalM = distanceAccumulator.getTotalDistance();
+            const divergencePct =
+                v3TotalM > 0
+                    ? Math.abs(v2TotalM - v3TotalM) / v3TotalM * 100
+                    : 0;
+            devLog("[LOCATION:shadow] v2/v3 거리 비교", {
+                v2TotalM: v2TotalM.toFixed(1),
+                v3TotalM: v3TotalM.toFixed(1),
+                divergencePct: divergencePct.toFixed(1),
+            });
+            if (!shadowWarned && v3TotalM > 500 && divergencePct > 10) {
+                shadowWarned = true;
+                addWarn("gps.shadow.divergence", {
+                    v2TotalM: Math.round(v2TotalM),
+                    v3TotalM: Math.round(v3TotalM),
+                    divergencePct: Math.round(divergencePct),
+                });
+            }
+        }
+    } catch (e) {
+        // 섀도는 관찰 전용 — 실패해도 본 파이프라인에 영향 없음
+        devLog("[LOCATION:shadow] 실패", e);
     }
+}
+
+/** v3: 순수 엔진 파이프라인으로 픽스 1개 처리 */
+async function processFixV3(loc: LocationObject): Promise<void> {
+    const { latitude, longitude, accuracy, altitude } = loc.coords;
+    const ts = ensureTs(loc.timestamp);
+
+    // iOS는 무효 시 -1을 보고하므로 음수는 null 처리
+    const sanitizedSpeed =
+        loc.coords.speed != null && loc.coords.speed >= 0
+            ? loc.coords.speed
+            : null;
+    const sanitizedCourse =
+        loc.coords.heading != null && loc.coords.heading >= 0
+            ? loc.coords.heading
+            : null;
+
+    // --- 조인 (스토어 push 없이 읽기만 — 거부 픽스가 스토어를 오염시키지 않도록)
+    const joined = joiner.onNewLocation({
+        latitude,
+        longitude,
+        accuracy: accuracy ?? null,
+        altitude: altitude ?? null,
+        altitudeAccuracy: loc.coords.altitudeAccuracy ?? null,
+        speed: loc.coords.speed ?? null,
+        course: loc.coords.heading ?? null,
+        timestamp: ts,
+    });
+
+    // 압력 스테일 폴백 (커밋은 수용 이후)
+    const effectivePressure =
+        joined.pressure?.pressure ??
+        (lastAcceptedPressure != null &&
+        ts - lastAcceptedPressure.timestamp <= PRESSURE_STALE_MS
+            ? lastAcceptedPressure.pressure
+            : null);
+    const blendedAltitude =
+        pressureAltitudeM(effectivePressure ?? undefined, altitude) ??
+        altitude ??
+        null;
+
+    // 스텝: RawRunData용은 v2 시맨틱 유지, 엔진용은 0(무스텝)/null(데이터 없음) 구분
+    const stepDiff =
+        joined.steps?.totalSteps != null
+            ? joined.steps.totalSteps - (lastAcceptedSteps?.totalSteps ?? 0)
+            : 0;
+    const knownTotalSteps =
+        joined.steps?.totalSteps ?? lastAcceptedSteps?.totalSteps ?? null;
+    const engineDeltaSteps =
+        knownTotalSteps == null
+            ? null
+            : Math.max(
+                  0,
+                  knownTotalSteps - (lastAcceptedSteps?.totalSteps ?? 0)
+              );
+
+    // --- 엔진 스텝
+    const fix: RawFix = {
+        timestampMs: ts,
+        latitude,
+        longitude,
+        accuracyM: accuracy ?? null,
+        speedMps: sanitizedSpeed,
+        courseDeg: sanitizedCourse,
+        altitudeM: blendedAltitude,
+        deltaSteps: engineDeltaSteps,
+    };
+    const result = engineStep(engineState, fix);
+    engineState = result.state;
+
+    if (!result.snapshot) {
+        devLog(`[LOCATION:v3] 이상치 제거: ${result.rejected}`, accuracy);
+        return;
+    }
+    const snapshot = result.snapshot;
+    if (result.reinitialized) {
+        devLog("[LOCATION:v3] 재초기화", { latitude, longitude });
+    }
+
+    // --- 수용: 스토어/스테일 상태 커밋 (v2와 동일 시점·시맨틱)
+    sharedSensorStore.pushLocation(loc);
+
+    if (joined.pressure?.pressure != null) {
+        lastAcceptedPressure = {
+            pressure: joined.pressure.pressure,
+            timestamp: joined.pressure.timestamp,
+        };
+    } else if (effectivePressure != null) {
+        joined.pressure = {
+            pressure: effectivePressure,
+            timestamp: ts,
+        };
+    }
+
+    if (joined.steps?.totalSteps != null) {
+        lastAcceptedSteps = joined.steps;
+    } else if (lastAcceptedSteps != null) {
+        joined.steps = lastAcceptedSteps;
+    }
+
+    if (joined.heartRate?.bpm != null) {
+        lastAcceptedHeartRate = {
+            bpm: joined.heartRate.bpm,
+            timestamp: joined.heartRate.timestamp,
+        };
+    } else if (
+        lastAcceptedHeartRate != null &&
+        ts - lastAcceptedHeartRate.timestamp <= HEART_RATE_STALE_MS
+    ) {
+        joined.heartRate = {
+            bpm: lastAcceptedHeartRate.bpm,
+            timestamp: ts,
+        };
+    }
+
+    const last5sSteps = await getStepCountAsync(
+        new Date(ts - 10000),
+        new Date(ts - 5000)
+    )
+        .then((steps) => steps.steps)
+        .catch(() => 0);
+
+    if (__DEV__) {
+        devLog("[LOCATION:v3]", {
+            motion: snapshot.motionState,
+            confidence: snapshot.confidence.toFixed(2),
+            delta: snapshot.deltaDistanceM.toFixed(2),
+            total: snapshot.totalDistanceM.toFixed(2),
+            pace: snapshot.currentPaceSecPerKm?.toFixed(0) ?? "-",
+        });
+    }
+
+    joinedState.push({
+        timestamp: ts,
+        // top-level lat/lng는 raw 유지 (코스 판정 계약 — KF 위치는 engine 메타에)
+        latitude,
+        longitude,
+        altitude: blendedAltitude,
+        pressure: joined.pressure?.pressure ?? null,
+        steps: joined.steps
+            ? {
+                  totalSteps: joined.steps.totalSteps,
+                  deltaSteps: stepDiff,
+                  last5sSteps: last5sSteps,
+                  timestamp: joined.steps.timestamp,
+              }
+            : null,
+        distance: snapshot.deltaDistanceM,
+        isRunning: null,
+        bpm: joined.heartRate?.bpm ?? null,
+        movementState: snapshot.motionState,
+        confidence: snapshot.confidence,
+        engine: snapshot,
+        raw: {
+            timestamp: ts,
+            latitude,
+            longitude,
+            accuracy: accuracy ?? null,
+            altitude: altitude ?? null,
+            altitudeAccuracy: loc.coords.altitudeAccuracy ?? null,
+            speed: loc.coords.speed ?? null,
+            course: loc.coords.heading ?? null,
+            pressure: joined.pressure?.pressure ?? null,
+        },
+    });
+
+    if (__DEV__ && GPS_SHADOW_MODE) {
+        runShadowV2(loc, sanitizedSpeed, stepDiff, snapshot.totalDistanceM);
+    }
+}
+
+/** v2: 기존 필터 체인 (한 릴리즈 동안 플래그 전환 가능하게 유지) */
+async function processFixV2(loc: LocationObject): Promise<void> {
+    const { latitude, longitude, accuracy, altitude } = loc.coords;
+
+    const sanitizedSpeed =
+        loc.coords.speed != null && loc.coords.speed >= 0
+            ? loc.coords.speed
+            : null;
+
+    const outlierResult: OutlierResult = outlierDetector.detect({
+        latitude,
+        longitude,
+        accuracy: accuracy ?? null,
+        timestamp: loc.timestamp,
+        speed: sanitizedSpeed,
+        course: loc.coords.heading ?? null,
+    });
+
+    if (outlierResult.isOutlier) {
+        devLog(`[LOCATION:v2] 이상치 제거: ${outlierResult.reason}`, accuracy);
+        return;
+    }
+
+    // 연속 거부 후 재앵커: 이전 위치와의 점프 거리를 누적하지 않도록
+    // 거리/분류 상태도 새 위치 기준으로 재설정
+    if (outlierResult.reanchored) {
+        devLog("[LOCATION:v2] 재앵커", { latitude, longitude });
+        movementClassifier.reset();
+        distanceAccumulator.reanchor({ latitude, longitude }, loc.timestamp);
+    }
+
+    const filtered = { latitude, longitude };
+
+    const sample = sharedSensorStore.pushLocation(loc);
+    const joined = joiner.onNewLocation(sample);
+
+    // 스텝 정보 미리 계산 (MovementClassifier에서 사용)
+    const stepDiff =
+        joined.steps?.totalSteps != null
+            ? joined.steps.totalSteps - (lastAcceptedSteps?.totalSteps ?? 0)
+            : 0;
+
+    const confidence = outlierResult.confidence ?? 0.5;
+
+    const estimatedSpeed = sanitizedSpeed ?? outlierDetector.getAverageSpeed();
+    const movementState: MovementState = movementClassifier.classify(
+        estimatedSpeed,
+        { latitude: filtered.latitude, longitude: filtered.longitude },
+        stepDiff > 0 ? stepDiff : null
+    );
+
+    const distanceResult = distanceAccumulator.accumulate(
+        { latitude: filtered.latitude, longitude: filtered.longitude },
+        confidence,
+        movementState,
+        loc.timestamp
+    );
+
+    const deltaDistance = distanceResult.delta;
+
+    if (__DEV__) {
+        devLog("[LOCATION:v2]", {
+            movementState,
+            confidence: confidence.toFixed(2),
+            delta: deltaDistance.toFixed(2),
+            rawDelta: distanceResult.rawDelta.toFixed(2),
+            total: distanceResult.total.toFixed(2),
+        });
+    }
+
+    if (joined.pressure?.pressure != null) {
+        lastAcceptedPressure = {
+            pressure: joined.pressure.pressure,
+            timestamp: joined.pressure.timestamp,
+        };
+    } else if (
+        lastAcceptedPressure != null &&
+        joined.timestamp - lastAcceptedPressure.timestamp <= PRESSURE_STALE_MS
+    ) {
+        joined.pressure = {
+            pressure: lastAcceptedPressure.pressure,
+            timestamp: joined.timestamp,
+        };
+    }
+
+    if (joined.steps?.totalSteps != null) {
+        lastAcceptedSteps = joined.steps;
+    } else if (lastAcceptedSteps != null) {
+        joined.steps = lastAcceptedSteps;
+    }
+
+    if (joined.heartRate?.bpm != null) {
+        lastAcceptedHeartRate = {
+            bpm: joined.heartRate.bpm,
+            timestamp: joined.heartRate.timestamp,
+        };
+    } else if (
+        lastAcceptedHeartRate != null &&
+        joined.timestamp - lastAcceptedHeartRate.timestamp <=
+            HEART_RATE_STALE_MS
+    ) {
+        joined.heartRate = {
+            bpm: lastAcceptedHeartRate.bpm,
+            timestamp: joined.timestamp,
+        };
+    }
+
+    // 압력 데이터 없어도 위치는 처리 (GPS 고도 사용)
+    const pressureAltitude = pressureAltitudeM(
+        joined.pressure?.pressure,
+        joined.location.altitude
+    );
+
+    const last5sSteps = await getStepCountAsync(
+        new Date(joined.timestamp - 10000),
+        new Date(joined.timestamp - 5000)
+    )
+        .then((steps) => steps.steps)
+        .catch(() => 0);
+
+    joinedState.push({
+        timestamp: joined.timestamp,
+        latitude: filtered.latitude,
+        longitude: filtered.longitude,
+        altitude: pressureAltitude ?? joined.location.altitude ?? null,
+        pressure: joined.pressure?.pressure ?? null,
+        steps: joined.steps
+            ? {
+                  totalSteps: joined.steps.totalSteps,
+                  deltaSteps: stepDiff,
+                  last5sSteps: last5sSteps,
+                  timestamp: joined.steps.timestamp,
+              }
+            : null,
+        distance: deltaDistance,
+        isRunning: null,
+        bpm: joined.heartRate?.bpm ?? null,
+        movementState,
+        confidence,
+        raw: {
+            timestamp: joined.timestamp,
+            latitude,
+            longitude,
+            accuracy,
+            altitude,
+            altitudeAccuracy: joined.location.altitudeAccuracy,
+            speed: joined.location.speed,
+            course: joined.location.course,
+            pressure: joined.pressure?.pressure ?? null,
+        },
+    });
 }
 
 async function handleLocationBatch({
@@ -85,203 +479,11 @@ async function handleLocationBatch({
     }
 
     for (const loc of locations) {
-        const { latitude, longitude, accuracy, altitude } = loc.coords;
-
-        // iOS는 속도가 무효일 때 -1을 보고하므로 음수는 null 처리
-        const sanitizedSpeed =
-            loc.coords.speed != null && loc.coords.speed >= 0
-                ? loc.coords.speed
-                : null;
-
-        // v2: OutlierDetector 사용
-        // legacy: 기존 accuracy 필터만 사용
-        let outlierResult: OutlierResult | null = null;
-
-        if (GPS_PIPELINE_VERSION === "v2") {
-            outlierResult = outlierDetector.detect({
-                latitude,
-                longitude,
-                accuracy: accuracy ?? null,
-                timestamp: loc.timestamp,
-                speed: sanitizedSpeed,
-                course: loc.coords.heading ?? null,
-            });
-
-            if (outlierResult.isOutlier) {
-                devLog(
-                    `[LOCATION:v2] 이상치 제거: ${outlierResult.reason}`,
-                    accuracy
-                );
-                continue;
-            }
-
-            // 연속 거부 후 재앵커: 이전 위치와의 점프 거리를 누적하지 않도록
-            // 거리/분류 상태도 새 위치 기준으로 재설정
-            if (outlierResult.reanchored) {
-                devLog("[LOCATION:v2] 재앵커", { latitude, longitude });
-                movementClassifier.reset();
-                distanceAccumulator.reanchor(
-                    { latitude, longitude },
-                    loc.timestamp
-                );
-            }
+        if (GPS_PIPELINE_VERSION === "v3") {
+            await processFixV3(loc);
         } else {
-            // legacy: 기존 정확도 필터
-            if (accuracy != null && accuracy > MAX_ACCURACY_METERS && !__DEV__) {
-                devLog("[LOCATION] 위치 불확실성 높음", accuracy);
-                continue;
-            }
+            await processFixV2(loc);
         }
-
-        // iOS BestForNavigation이 이미 칼만 필터를 적용하므로 직접 사용
-        const filtered = { latitude, longitude };
-
-        // 거리 계산
-        let deltaDistance = 0;
-        let movementState: MovementState | undefined;
-        let confidence: number | undefined;
-
-        const sample = sharedSensorStore.pushLocation(loc);
-        const joined = joiner.onNewLocation(sample);
-
-        // 스텝 정보 미리 계산 (MovementClassifier에서 사용)
-        const stepDiff =
-            joined.steps?.totalSteps != null
-                ? joined.steps.totalSteps - (lastAcceptedSteps?.totalSteps ?? 0)
-                : 0;
-
-        if (GPS_PIPELINE_VERSION === "v2") {
-            // v2: 새로운 파이프라인
-            // 1. 위에서 계산한 outlierResult에서 신뢰도 가져오기 (detect 재호출 안함!)
-            confidence = outlierResult?.confidence ?? 0.5;
-
-            // 2. 이동 상태 분류
-            const estimatedSpeed =
-                sanitizedSpeed ?? outlierDetector.getAverageSpeed();
-            movementState = movementClassifier.classify(
-                estimatedSpeed,
-                { latitude: filtered.latitude, longitude: filtered.longitude },
-                stepDiff > 0 ? stepDiff : null
-            );
-
-            // 3. 정확도 가중 거리 누적
-            const distanceResult = distanceAccumulator.accumulate(
-                { latitude: filtered.latitude, longitude: filtered.longitude },
-                confidence,
-                movementState,
-                loc.timestamp
-            );
-
-            deltaDistance = distanceResult.delta;
-
-            if (__DEV__) {
-                devLog("[LOCATION:v2]", {
-                    movementState,
-                    confidence: confidence.toFixed(2),
-                    delta: deltaDistance.toFixed(2),
-                    rawDelta: distanceResult.rawDelta.toFixed(2),
-                    total: distanceResult.total.toFixed(2),
-                });
-            }
-        } else {
-            // legacy: 기존 방식
-            if (lastAcceptedTs > 0) {
-                deltaDistance = haversineMeters(
-                    lastAcceptedLat,
-                    lastAcceptedLng,
-                    filtered.latitude,
-                    filtered.longitude
-                );
-            }
-        }
-
-        if (joined.pressure?.pressure != null) {
-            lastAcceptedPressure = {
-                pressure: joined.pressure.pressure,
-                timestamp: joined.pressure.timestamp,
-            };
-        } else if (
-            lastAcceptedPressure != null &&
-            joined.timestamp - lastAcceptedPressure.timestamp <=
-                PRESSURE_STALE_MS
-        ) {
-            joined.pressure = {
-                pressure: lastAcceptedPressure.pressure,
-                timestamp: joined.timestamp,
-            };
-        }
-
-        if (joined.steps?.totalSteps != null) {
-            lastAcceptedSteps = joined.steps;
-        } else if (lastAcceptedSteps != null) {
-            joined.steps = lastAcceptedSteps;
-        }
-
-        if (joined.heartRate?.bpm != null) {
-            lastAcceptedHeartRate = {
-                bpm: joined.heartRate.bpm,
-                timestamp: joined.heartRate.timestamp,
-            };
-        } else if (
-            lastAcceptedHeartRate != null &&
-            joined.timestamp - lastAcceptedHeartRate.timestamp <=
-                HEART_RATE_STALE_MS
-        ) {
-            joined.heartRate = {
-                bpm: lastAcceptedHeartRate.bpm,
-                timestamp: joined.timestamp,
-            };
-        }
-
-        // 압력 데이터 없어도 위치는 처리 (GPS 고도 사용)
-        const pressureAltitude = pressureAltitudeM(
-            joined.pressure?.pressure,
-            joined.location.altitude
-        );
-
-        const last5sSteps = await getStepCountAsync(
-            new Date(joined.timestamp - 10000),
-            new Date(joined.timestamp - 5000)
-        )
-            .then((steps) => steps.steps)
-            .catch(() => 0);
-
-        joinedState.push({
-            timestamp: joined.timestamp,
-            latitude: filtered.latitude,
-            longitude: filtered.longitude,
-            altitude: pressureAltitude ?? joined.location.altitude ?? null,
-            pressure: joined.pressure?.pressure ?? null,
-            steps: joined.steps
-                ? {
-                      totalSteps: joined.steps.totalSteps,
-                      deltaSteps: stepDiff,
-                      last5sSteps: last5sSteps,
-                      timestamp: joined.steps.timestamp,
-                  }
-                : null,
-            distance: deltaDistance,
-            isRunning: null,
-            bpm: joined.heartRate?.bpm ?? null,
-            // v2 파이프라인 전용 필드
-            movementState,
-            confidence,
-            raw: {
-                timestamp: joined.timestamp,
-                latitude,
-                longitude,
-                accuracy,
-                altitude,
-                altitudeAccuracy: joined.location.altitudeAccuracy,
-                speed: joined.location.speed,
-                course: joined.location.course,
-                pressure: joined.pressure?.pressure ?? null,
-            },
-        });
-
-        lastAcceptedTs = joined.timestamp;
-        lastAcceptedLat = filtered.latitude;
-        lastAcceptedLng = filtered.longitude;
     }
 }
 
