@@ -473,6 +473,22 @@ async function processFixV2(loc: LocationObject): Promise<void> {
     });
 }
 
+// CLError.locationUnknown(0): 잠깐 위치를 못 잡은 것. Core Location이 알아서 다시 잡으므로 보내지 않는다.
+// expo-location 태스크는 이 오류도 거르지 않고 { code, message: NSError.description }로 넘긴다.
+const CL_ERROR_LOCATION_UNKNOWN = 0;
+
+export function isTransientLocationError(error: unknown): boolean {
+    const { code, message } = (error ?? {}) as {
+        code?: unknown;
+        message?: unknown;
+    };
+    return (
+        code === CL_ERROR_LOCATION_UNKNOWN &&
+        typeof message === "string" &&
+        message.includes("kCLErrorDomain")
+    );
+}
+
 async function handleLocationBatch({
     data,
     error,
@@ -481,13 +497,16 @@ async function handleLocationBatch({
     error: unknown;
 }) {
     if (error) {
-        captureError(
-            "location.task.error",
-            error,
-            { taskName: LOCATION_TASK },
-            { "location.taskError": "true" },
-            ERROR_PRIORITY.HIGH
-        );
+        if (!isTransientLocationError(error)) {
+            // 같은 오류가 위치 갱신마다 되풀이되므로 MEDIUM(시간당 3건)으로 묶는다.
+            captureError(
+                "location.task.error",
+                error,
+                { taskName: LOCATION_TASK },
+                { "location.taskError": "true" },
+                ERROR_PRIORITY.MEDIUM
+            );
+        }
         return;
     }
     const { locations } = (data ?? {}) as { locations?: LocationObject[] };
