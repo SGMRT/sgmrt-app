@@ -10,7 +10,7 @@ import {
     UserTrackingMode,
     Viewport,
 } from "@rnmapbox/maps";
-import { useCallback, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useRef, useState } from "react";
 import { Image as RNImage, StyleSheet, View } from "react-native";
 
 import {
@@ -170,15 +170,20 @@ export default function MapViewWrapper({
                 </Images>
                 <StyleImport
                     id="basemap"
-                    config={{
-                        theme: "monochrome",
-                        lightPreset: "night",
-                        showPlaceLabels: "none",
-                        showRoadLabels: "none",
-                        showPointOfInterestLabels: "none",
-                        showTransitLabels: "none",
-                        show3dObjects: "none",
-                    }}
+                    // rnmapbox 10.1의 config 타입이 string만 받던 때 "none"을 넣었다.
+                    // 10.3은 show* 값을 boolean으로 정의하지만, SDK 업그레이드에서 지도
+                    // 모습이 바뀌지 않도록 값은 그대로 두고 타입만 맞춘다 (SA-12 메모 참고).
+                    config={
+                        {
+                            theme: "monochrome",
+                            lightPreset: "night",
+                            showPlaceLabels: "none",
+                            showRoadLabels: "none",
+                            showPointOfInterestLabels: "none",
+                            showTransitLabels: "none",
+                            show3dObjects: "none",
+                        } as unknown as ComponentProps<typeof StyleImport>["config"]
+                    }
                     existing={true}
                 />
                 <Camera

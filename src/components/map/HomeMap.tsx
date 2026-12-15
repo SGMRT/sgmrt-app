@@ -12,7 +12,7 @@ import {
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Camera } from "@rnmapbox/maps";
-import { Position } from "@rnmapbox/maps/lib/typescript/src/types/Position";
+import type { Position } from "geojson";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { usePathname, useRouter } from "expo-router";
