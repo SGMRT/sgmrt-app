@@ -21,7 +21,7 @@ import "@features/run/task/location.task";
 
 import PushNotificationGate from "../features/notifications/PushNotificationGate";
 
-import { DarkTheme, ThemeProvider } from "@react-navigation/native";
+import { DarkTheme, ThemeProvider } from "expo-router/react-navigation";
 import { ThemeProvider as DesignSystemThemeProvider } from "@/src/design-system/themes/ThemeProvider";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import CompactNativeAdRow from "../components/ads/CompactNativeAdRow";

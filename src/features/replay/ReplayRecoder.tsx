@@ -33,7 +33,7 @@ import {
 } from "react";
 import { AppState, AppStateStatus, Platform, View } from "react-native";
 import Share from "react-native-share";
-import ViewShot, { captureRef } from "react-native-view-shot";
+import ViewShot, { captureRef, type ViewShotRef } from "react-native-view-shot";
 import {
     getRecordingConfig,
     clampQuality,
@@ -95,7 +95,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
     const captureTargetWidth = widthProp ?? config.targetWidth;
 
     const cameraRef = useRef<Camera | null>(null);
-    const viewShotRef = useRef<ViewShot | null>(null);
+    const viewShotRef = useRef<ViewShotRef | null>(null);
 
     // 성능 메트릭 수집
     const metrics = useRecordingMetrics();

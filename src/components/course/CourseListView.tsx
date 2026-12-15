@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
      * 먼저 보였다. 라임은 그 자체로 충분히 눈에 띄어 가는 선으로 된다.
      */
     selectedRing: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         borderRadius: radius.base,
         borderWidth: 1,
         borderColor: darkTheme.primary,
