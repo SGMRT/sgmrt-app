@@ -7,7 +7,8 @@
  *
  * 증거 우선순위:
  * 1. 페도미터 (러너는 이동 시 반드시 스텝이 발생) — 0과 null(데이터 없음)을 구분
- * 2. Doppler 속도 (유효 시)
+ * 2. Doppler 속도 (유효 시) — 정지 탈출에도 쓴다. 정지 중 ZUPT가 KF 속도를
+ *    0에 묶으므로 KF 속도만으로는 탈출을 못 한다 (SA-10)
  * 3. KF 필터 속도 (지연이 있으므로 보조)
  */
 
@@ -116,6 +117,13 @@ export function fsmStep(
               kfSpeedMps < enterSpeed);
 
     const stepMoving = deltaSteps != null && deltaSteps > 0;
+    // 정지 중에는 ZUPT가 KF 속도 분산을 거의 0으로 줄여서 Doppler 갱신이
+    // 속도를 못 올린다. 그래서 KF 속도와 변위(accuracy에 비례해 커짐)만 보면
+    // 걸음 데이터가 없는 저품질 GPS에서 느린 이동이 정지에 갇힌다. Doppler는
+    // ZUPT와 무관한 독립 증거라 탈출 증거로 같이 쓴다 (SA-10, 실기록 1,533개 중
+    // 76개가 이동 시간의 20% 넘게 정지로 판정됐다)
+    const dopplerMoving =
+        dopplerSpeedMps != null && dopplerSpeedMps > exitSpeed;
 
     // --- 목표 상태 결정 ---
     let desired: FsmState["current"] = state.current;
@@ -126,7 +134,11 @@ export function fsmStep(
             // 스텝은 이동의 확실한 증거 — 즉시 탈출 (출발 감지 지연 최소화)
             desired = "WALKING";
             requiredStreak = 1;
-        } else if (kfSpeedMps > exitSpeed || displacementMoving) {
+        } else if (
+            kfSpeedMps > exitSpeed ||
+            displacementMoving ||
+            dopplerMoving
+        ) {
             desired = "WALKING";
             requiredStreak = config.stationaryExitStreak;
         }

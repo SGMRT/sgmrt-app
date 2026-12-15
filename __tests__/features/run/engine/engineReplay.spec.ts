@@ -228,6 +228,24 @@ describe("엔진 단독 리플레이", () => {
     expect(state.totalDistanceM).toBeLessThan(1100)
   })
 
+  it("저품질 GPS(acc 14.2m) 걷기 + 걸음 데이터 없음: 정지에 갇히지 않고 거리 ≥95% (SA-10)", () => {
+    // 회귀: 실기록에서 27분 2km 걷기가 0m로 나왔다. 정지 중 ZUPT가 KF 속도를
+    // 0에 묶고, 변위 탈출 임계(0.75×accuracy=10.6m)가 5픽스 걷기 변위(~5m)보다
+    // 커서 Doppler 1.3m/s가 계속 와도 정지에서 못 나왔다.
+    const trace = generateTrace(
+      [
+        { type: "run", durationSec: 300, speedMps: 1.3 },
+        { type: "stop", durationSec: 30 },
+        { type: "run", durationSec: 300, speedMps: 1.3 },
+      ],
+      { noiseSigmaM: 3, noiseRho: 0.9, accuracyM: 14.2 }
+    )
+    const { state } = replayEngine(trace, { noSteps: true })
+
+    expect(state.totalDistanceM).toBeGreaterThan(trace.trueDistanceM * 0.95)
+    expect(state.totalDistanceM).toBeLessThan(trace.trueDistanceM * 1.05)
+  })
+
   it("지속 Doppler 편향은 좌표로 되보정하지 않는다: 오차는 편향 방향·크기 이내", () => {
     // 예전에는 좌표 간 거리/시간을 기준으로 Doppler를 되보정했다. 그 기준이
     // 위치 지터에 위로 편향돼 실기기형 조건에서 거리를 +13~14% 부풀려서
