@@ -111,6 +111,26 @@ export interface TraceOptions {
   /** 노이즈 시간 상관 계수 (기본 0.95) */
   noiseRho?: number
   accuracyM?: number
+  /**
+   * 아래는 실기기에서 흔한 열화 조건(SA-1). 기본값은 모두 "끔"이라 기존
+   * 트레이스는 바뀌지 않는다. 켜면 그만큼 난수를 더 뽑으므로 같은 seed라도
+   * 위치 노이즈 열이 달라진다.
+   */
+  /** 픽스마다 독립인 위치 지터 1σ (m) — 좌표 함의 속도를 위로 부풀린다 */
+  whiteNoiseM?: number
+  /** speed 필드 노이즈 1σ (m/s, 시간 상관 0.9) */
+  speedNoiseSigmaMps?: number
+  /** heading 필드 노이즈 1σ (도) */
+  headingNoiseDeg?: number
+  /** speed·heading이 -1(무효)로 오는 확률 (0~1) */
+  speedInvalidProb?: number
+  /**
+   * 페도미터 배달 간격 (초). 지정하면 그 간격으로만 스텝 샘플을 보낸다
+   * (기본: 매 틱). 실기기 페도미터는 수 초 간격으로 묶어 보낸다.
+   */
+  pedometerIntervalSec?: number
+  /** true면 걸음 수가 바뀌었을 때만 배달 (iOS CMPedometer처럼 정지 중엔 침묵) */
+  pedometerOnlyOnChange?: boolean
 }
 
 const ORIGIN_LAT = 37.5
@@ -129,11 +149,20 @@ export function generateTrace(
     noiseSigmaM = 2,
     noiseRho = 0.95,
     accuracyM = 5,
+    whiteNoiseM = 0,
+    speedNoiseSigmaMps = 0,
+    headingNoiseDeg = 0,
+    speedInvalidProb = 0,
+    pedometerIntervalSec,
+    pedometerOnlyOnChange = false,
   } = options
 
-  const gaussian = gaussianFactory(mulberry32(seed))
+  const rng = mulberry32(seed)
+  const gaussian = gaussianFactory(rng)
   const noiseX = new CorrelatedNoise(gaussian, noiseSigmaM, noiseRho)
   const noiseY = new CorrelatedNoise(gaussian, noiseSigmaM, noiseRho)
+  const speedNoise = new CorrelatedNoise(gaussian, speedNoiseSigmaMps, 0.9)
+  let lastStepPushMs = -Infinity
 
   const dtSec = 1 / hz
   const cosLat = Math.cos((ORIGIN_LAT * Math.PI) / 180)
@@ -176,13 +205,40 @@ export function generateTrace(
       tMs += dtSec * 1000
 
       stepTimeline.push({ tMs, totalSteps })
-      stepSamples.push({ totalSteps: Math.floor(totalSteps), timestamp: tMs })
+      const flooredSteps = Math.floor(totalSteps)
+      const pedometerDue =
+        pedometerIntervalSec == null ||
+        tMs - lastStepPushMs >= pedometerIntervalSec * 1000
+      const stepsChanged =
+        stepSamples.length === 0 ||
+        stepSamples[stepSamples.length - 1].totalSteps !== flooredSteps
+      if (pedometerDue && (!pedometerOnlyOnChange || stepsChanged)) {
+        stepSamples.push({ totalSteps: flooredSteps, timestamp: tMs })
+        lastStepPushMs = tMs
+      }
 
       // gap 구간은 GPS 샘플을 방출하지 않음 (스텝은 계속 기록됨)
       if (segment.type === "gap") continue
 
-      const noisyX = xM + noiseX.next()
-      const noisyY = yM + noiseY.next()
+      const noisyX =
+        xM + noiseX.next() + (whiteNoiseM > 0 ? whiteNoiseM * gaussian() : 0)
+      const noisyY =
+        yM + noiseY.next() + (whiteNoiseM > 0 ? whiteNoiseM * gaussian() : 0)
+
+      const trueHeadingDeg = ((headingRad * 180) / Math.PI + 360) % 360
+      let reportedSpeed = speed
+      let reportedHeading = trueHeadingDeg
+      if (speedNoiseSigmaMps > 0) {
+        reportedSpeed = Math.max(0, speed + speedNoise.next())
+      }
+      if (headingNoiseDeg > 0) {
+        reportedHeading =
+          (((trueHeadingDeg + headingNoiseDeg * gaussian()) % 360) + 360) % 360
+      }
+      if (speedInvalidProb > 0 && rng() < speedInvalidProb) {
+        reportedSpeed = -1
+        reportedHeading = -1
+      }
 
       locations.push({
         timestamp: tMs,
@@ -192,8 +248,8 @@ export function generateTrace(
           accuracy: accuracyM,
           altitude: 50,
           altitudeAccuracy: 5,
-          speed,
-          heading: ((headingRad * 180) / Math.PI + 360) % 360,
+          speed: reportedSpeed,
+          heading: reportedHeading,
         },
       })
     }
@@ -227,9 +283,50 @@ export function generateTrace(
   }
 }
 
+// ---------- 배달 패턴 변형 ----------
+
+/**
+ * 불균일 배달 간격 트레이스 생성
+ *
+ * 내부적으로 10Hz로 정밀 생성한 뒤 patternMs 간격(예: [700, 1300] 교대)으로
+ * 픽스를 추출한다. AR(1) 상관 계수는 틱 주기에 맞게 보정하여
+ * 1Hz 기준 노이즈 특성(정상 분산·시간 상관)을 유지한다.
+ */
+export function generateJitterTrace(
+  segments: TraceSegment[],
+  patternMs: number[],
+  options: TraceOptions = {}
+): SyntheticTrace {
+  const BASE_HZ = 10
+  const tickMs = 1000 / BASE_HZ
+  const rho = options.noiseRho ?? 0.95
+  const base = generateTrace(segments, {
+    ...options,
+    hz: BASE_HZ,
+    // 1Hz 기준 rho를 10Hz 틱 기준으로 환산 (rho_tick^10 = rho)
+    noiseRho: Math.pow(rho, 1 / BASE_HZ),
+  })
+
+  const picked: SyntheticLocation[] = []
+  let tickIndex = 0
+  let patternIndex = 0
+  while (tickIndex < base.locations.length) {
+    picked.push(base.locations[tickIndex])
+    tickIndex += Math.round(patternMs[patternIndex % patternMs.length] / tickMs)
+    patternIndex++
+  }
+
+  return { ...base, locations: picked }
+}
+
 // ---------- 리플레이 러너 ----------
 
 type TaskCallback = (body: { data: unknown; error: unknown }) => Promise<void>
+
+export interface ReplayOptions {
+  /** 콜백당 위치 개수 (기본 1 — 배치 배달 시뮬레이션용) */
+  batchSize?: number
+}
 
 /**
  * 트레이스를 실제 location.task 콜백에 재생하고
@@ -240,18 +337,23 @@ type TaskCallback = (body: { data: unknown; error: unknown }) => Promise<void>
  */
 export async function replayThroughTask(
   taskCallback: TaskCallback,
-  trace: SyntheticTrace
+  trace: SyntheticTrace,
+  options: ReplayOptions = {}
 ): Promise<RawRunData[]> {
+  const { batchSize = 1 } = options
   const samples: RawRunData[] = []
   const unsubscribe = joinedState.subscribe((s) => samples.push(s))
 
   let stepIndex = 0
   try {
-    for (const location of trace.locations) {
-      // 위치 시각까지의 스텝 샘플을 먼저 스토어에 반영
+    for (let i = 0; i < trace.locations.length; i += batchSize) {
+      const batch = trace.locations.slice(i, i + batchSize)
+      const batchEndTs = batch[batch.length - 1].timestamp
+
+      // 배치 마지막 위치 시각까지의 스텝 샘플을 먼저 스토어에 반영
       while (
         stepIndex < trace.stepSamples.length &&
-        trace.stepSamples[stepIndex].timestamp <= location.timestamp
+        trace.stepSamples[stepIndex].timestamp <= batchEndTs
       ) {
         const step = trace.stepSamples[stepIndex]
         sharedSensorStore.pushSteps({
@@ -261,7 +363,7 @@ export async function replayThroughTask(
         stepIndex++
       }
 
-      await taskCallback({ data: { locations: [location] }, error: null })
+      await taskCallback({ data: { locations: batch }, error: null })
     }
   } finally {
     unsubscribe()
