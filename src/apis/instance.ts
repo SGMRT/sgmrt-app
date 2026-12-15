@@ -8,6 +8,21 @@ import {
     type ErrorPriority,
 } from "../utils/sentryTools";
 
+// 응답 없이 끝난 요청: 오프라인, 클라이언트 타임아웃, 취소.
+// 서버나 앱 코드가 아니라 기기 네트워크 사정이라 Sentry로 보내지 않는다.
+const CONNECTIVITY_ERROR_CODES = new Set([
+    "ERR_NETWORK",
+    "ECONNABORTED",
+    "ETIMEDOUT",
+    "ERR_CANCELED",
+]);
+
+export function isConnectivityFailure(error: unknown): boolean {
+    if (axios.isCancel(error)) return true;
+    const code = (error as { code?: unknown } | null)?.code;
+    return typeof code === "string" && CONNECTIVITY_ERROR_CODES.has(code);
+}
+
 let refreshingPromise: Promise<string> | null = null;
 
 async function refreshAccessToken(): Promise<string> {
@@ -137,6 +152,10 @@ server.interceptors.response.use(
         }
 
         if (typeof status === "number" && status >= 400 && status < 500) {
+            return Promise.reject(error);
+        }
+
+        if (status === undefined && isConnectivityFailure(error)) {
             return Promise.reject(error);
         }
 

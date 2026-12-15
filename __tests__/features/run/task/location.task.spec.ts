@@ -29,6 +29,7 @@ jest.mock("@/src/utils/sentryTools", () => ({
   ERROR_PRIORITY: { HIGH: "high", MEDIUM: "medium", LOW: "low" },
 }))
 
+import { captureError } from "@/src/utils/sentryTools"
 import { joinedState } from "@/src/features/run/store/joinedState"
 import { sharedSensorStore } from "@/src/features/run/store/sensorStore"
 
@@ -120,6 +121,41 @@ describe("location.task", () => {
     })
 
     expect(pushSpy).toHaveBeenCalledTimes(1)
+  })
+
+  describe("Sentry 보고", () => {
+    beforeEach(() => {
+      ;(captureError as jest.Mock).mockClear()
+    })
+
+    it("locationUnknown(kCLErrorDomain 0)은 보내지 않는다", async () => {
+      await taskCallback({
+        data: null,
+        error: {
+          code: 0,
+          message:
+            'Error Domain=kCLErrorDomain Code=0 "(null)"',
+        },
+      })
+
+      expect(captureError).not.toHaveBeenCalled()
+    })
+
+    it("그 밖의 위치 오류는 MEDIUM으로 보낸다", async () => {
+      const error = {
+        code: 1,
+        message: 'Error Domain=kCLErrorDomain Code=1 "(null)"',
+      }
+      await taskCallback({ data: null, error })
+
+      expect(captureError).toHaveBeenCalledWith(
+        "location.task.error",
+        error,
+        expect.any(Object),
+        expect.any(Object),
+        "medium"
+      )
+    })
   })
 
   describe("스테일 센서 값 처리", () => {
