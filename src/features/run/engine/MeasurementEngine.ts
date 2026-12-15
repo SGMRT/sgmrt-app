@@ -25,6 +25,11 @@ import {
 } from "./kalman";
 import { createFsmState, fsmStep, nextStepQuietMs } from "./motionFsm";
 import { createElevationState, elevationStep } from "./elevation";
+import {
+    createDopplerCalState,
+    dopplerCalStep,
+    resetDopplerCalWindow,
+} from "./dopplerCal";
 import { createPaceState, paceStep } from "./paceWindow";
 import type {
     EngineSnapshot,
@@ -51,6 +56,7 @@ export function createEngineState(
         fsm: createFsmState(),
         pace: createPaceState(),
         elevation: createElevationState(),
+        dopplerCal: createDopplerCalState(),
         totalDistanceM: 0,
         movingTimeMs: 0,
         lastSnapshot: null,
@@ -133,6 +139,7 @@ function buildSnapshot(
         gainM: state.elevation.gainM,
         lossM: state.elevation.lossM,
         confidence: confidenceOf(fix.accuracyM, config),
+        dopplerScale: state.dopplerCal.scale,
         ...(gapBridgedM != null ? { gapBridgedM } : {}),
     };
 }
@@ -168,6 +175,8 @@ function initializeAt(
         },
         consecutiveRejects: 0,
         rawPosWindow: [{ x: 0, y: 0 }],
+        // ENU 원점이 바뀌므로 보정 창은 비우고 학습한 배율은 유지
+        dopplerCal: resetDopplerCalWindow(state.dopplerCal),
         fsm: { ...state.fsm, candidate: null, candidateStreak: 0 },
         elevation: resetElevationChain
             ? { ...state.elevation, lastAltitudeM: fix.altitudeM ?? null }
@@ -300,24 +309,39 @@ export function engineStep(
         ) * config.kf.accuracyToSigmaScale;
     kf = kfUpdatePosition(kf, enu.x, enu.y, posSigma);
 
-    // Doppler 융합. 폰이 주는 속도값을 그대로 쓴다.
-    // (좌표 간 거리/시간으로 Doppler를 되보정하던 로직은 지터에 위로 편향돼
-    //  거리를 부풀려서 제거했다. SA-1)
+    // Doppler 융합. 폰 속도값은 기기마다 낮게 읽혀서(실기록 중앙 -3.4%) 직선 구간
+    // 긴 기준선으로 잰 배율을 곱한다 (dopplerCal.ts, SA-11). 1초 간격 좌표 거리로
+    // 되보정하던 예전 로직은 지터에 위로 편향돼 SA-1에서 지웠다.
     const doppler = fix.speedMps != null && fix.speedMps >= 0 ? fix.speedMps : null;
-    if (doppler != null) {
-        if (doppler >= config.kf.dopplerMinSpeedMps) {
+    const dopplerCal = config.dopplerCal.enabled
+        ? dopplerCalStep(
+              state.dopplerCal,
+              doppler != null && state.fsm.current !== "STATIONARY"
+                  ? {
+                        x: enu.x,
+                        y: enu.y,
+                        timestampMs: fix.timestampMs,
+                        speedMps: doppler,
+                    }
+                  : null,
+              config.dopplerCal
+          )
+        : state.dopplerCal;
+    const fusedDoppler = doppler != null ? doppler * dopplerCal.scale : null;
+    if (fusedDoppler != null) {
+        if (fusedDoppler >= config.kf.dopplerMinSpeedMps) {
             if (fix.courseDeg != null && fix.courseDeg >= 0) {
                 const rad = fix.courseDeg * DEG_TO_RAD;
                 kf = kfUpdateVelocityVector(
                     kf,
-                    doppler * Math.sin(rad),
-                    doppler * Math.cos(rad),
+                    fusedDoppler * Math.sin(rad),
+                    fusedDoppler * Math.cos(rad),
                     config.kf.dopplerSigmaMps
                 );
             } else if (kfSpeed(kf) >= config.kf.alongTrackMinEstSpeedMps) {
                 kf = kfUpdateAlongTrackSpeed(
                     kf,
-                    doppler,
+                    fusedDoppler,
                     config.kf.alongTrackSigmaMps
                 );
             }
@@ -325,7 +349,7 @@ export function engineStep(
             // 저속 Doppler(0 포함)는 방향 정보가 없어도 감속 증거로 크게 유효
             kf = kfUpdateAlongTrackSpeed(
                 kf,
-                doppler,
+                fusedDoppler,
                 config.kf.alongTrackSigmaMps
             );
         }
@@ -420,6 +444,7 @@ export function engineStep(
         consecutiveRejects: 0,
         rawPosWindow,
         fsm,
+        dopplerCal,
         pace: paceStep(
             state.pace,
             deltaDistanceM,

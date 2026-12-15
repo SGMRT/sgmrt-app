@@ -71,6 +71,23 @@ export interface GateAnchor {
     impliedSpeedMps: number;
 }
 
+/** Doppler 배율 보정용 샘플: raw ENU 위치 + 폰 속도값 */
+export interface DopplerCalSample {
+    x: number;
+    y: number;
+    timestampMs: number;
+    speedMps: number;
+}
+
+export interface DopplerCalState {
+    /** 지금 재고 있는 창 (정지·갭·재초기화 때 비운다) */
+    window: DopplerCalSample[];
+    /** 직선 창에서 잰 (직선거리 / Doppler 적분) 비율, 최근 maxRatios개 */
+    ratios: number[];
+    /** Doppler에 곱하는 배율 */
+    scale: number;
+}
+
 export interface EngineState {
     config: EngineConfig;
     /** ENU 로컬 평면 원점 (첫 수용 픽스) */
@@ -86,6 +103,7 @@ export interface EngineState {
     fsm: FsmState;
     pace: PaceState;
     elevation: ElevationState;
+    dopplerCal: DopplerCalState;
     totalDistanceM: number;
     movingTimeMs: number;
     lastSnapshot: EngineSnapshot | null;
@@ -112,6 +130,8 @@ export interface EngineSnapshot {
     confidence: number;
     /** 갭 직선보간으로 인정된 거리 (디버그) */
     gapBridgedM?: number;
+    /** 지금 Doppler에 곱하는 배율 (디버그) */
+    dopplerScale?: number;
 }
 
 export type RejectReason =
