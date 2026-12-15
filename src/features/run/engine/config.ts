@@ -35,33 +35,6 @@ export interface KalmanConfig {
     alongTrackSigmaMps: number;
     /** along-track 업데이트에 필요한 최소 추정 속도 (m/s) — 방향 정의 가능 조건 */
     alongTrackMinEstSpeedMps: number;
-    /**
-     * 적응형 Doppler 편향 보정 — 좌표 함의 속도와 Doppler 속도의
-     * 느린 EWMA 비율을 추적해, 지속 불일치가 데드밴드를 넘으면
-     * Doppler 측정값을 비율로 되보정한다. 좌표 스트림은 장기적으로
-     * 편향이 없으므로(노이즈만 있음) 진실의 기준이 된다.
-     * (Apple City Run 시나리오의 speed 필드 -6.2% 편향, 도심 멀티패스
-     * Doppler 편향 대응)
-     */
-    /** EWMA 시정수 (초) — 짧으면 노이즈 추종, 길면 보정 지연 */
-    dopplerBiasTauSec: number;
-    /** 이 비율 이내의 불일치는 무시 (정상 노이즈) */
-    dopplerBiasDeadband: number;
-    /** 보정 비율 상한 (|ratio-1| 클램프) */
-    dopplerBiasClampRatio: number;
-    /** 편향 추적에 포함할 최소 속도 (m/s) — 정지 근처는 비율 불안정 */
-    dopplerBiasMinSpeedMps: number;
-    /** 보정 발동 전 최소 샘플 수 (워밍업) */
-    dopplerBiasMinSamples: number;
-    /**
-     * 편향 추적 샘플의 accuracy 상한 (m)
-     * 좌표 함의 속도는 노이즈에 위로 편향되며 그 크기가 노이즈·픽스
-     * 주기에 의존한다 — 저노이즈 픽스에서만 기준으로 신뢰한다.
-     */
-    dopplerBiasMaxAccuracyM: number;
-    /** 편향 추적 샘플의 dt 범위 (초) — 고주기 배달의 노이즈 인플레이션 차단 */
-    dopplerBiasMinDtSec: number;
-    dopplerBiasMaxDtSec: number;
     /** ZUPT 의사측정 노이즈 1σ (m/s) */
     zuptSigmaMps: number;
     /**
@@ -70,11 +43,9 @@ export interface KalmanConfig {
      */
     candidateZuptSigmaMps: number;
     /**
-     * 페도미터 무스텝 지속 + Doppler 부재 시 속도≈0 의사측정 노이즈 1σ (m/s)
-     * 살아있는 페도미터가 스텝 0을 보고하면 보행자는 정지에 가깝다 —
-     * Doppler 없이 위치만으로는 느린 KF 감속을 가속한다.
-     * (차량 탑승 시 속도가 끌려 내려가지만, 러닝 앱에서 차량 이동을
-     * 거리에서 제외하는 것은 올바른 방향이다)
+     * Doppler가 없을 때 걸음 없음이 이어지면 속도≈0 의사측정을 넣는다 (노이즈 1σ, m/s).
+     * deltaSteps=0은 "새 걸음 샘플이 0걸음" 또는 "STEP_SILENCE_MS 넘게 샘플 없음"일
+     * 때만 온다(location.task). 배달 간격 사이의 빈틈은 null이라 여기 들어오지 않는다.
      */
     pedometerZuptSigmaMps: number;
     /** 위 의사측정을 발동할 무스텝 지속 시간 (ms) */
@@ -179,14 +150,6 @@ export const ENGINE_CONFIG: EngineConfig = {
         accuracyCeilM: 30,
         dopplerSigmaMps: 0.6,
         dopplerMinSpeedMps: 0.5,
-        dopplerBiasTauSec: 45,
-        dopplerBiasDeadband: 0.04,
-        dopplerBiasClampRatio: 0.2,
-        dopplerBiasMinSpeedMps: 1.0,
-        dopplerBiasMinSamples: 30,
-        dopplerBiasMaxAccuracyM: 6,
-        dopplerBiasMinDtSec: 0.8,
-        dopplerBiasMaxDtSec: 2,
         alongTrackSigmaMps: 0.9,
         alongTrackMinEstSpeedMps: 0.3,
         zuptSigmaMps: 0.05,

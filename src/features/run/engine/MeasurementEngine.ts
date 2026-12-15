@@ -27,7 +27,6 @@ import { createFsmState, fsmStep, nextStepQuietMs } from "./motionFsm";
 import { createElevationState, elevationStep } from "./elevation";
 import { createPaceState, paceStep } from "./paceWindow";
 import type {
-    DopplerBiasState,
     EngineSnapshot,
     EngineState,
     EngineStepResult,
@@ -48,7 +47,6 @@ export function createEngineState(
         lastFilteredSpeedMps: 0,
         gateAnchor: null,
         consecutiveRejects: 0,
-        dopplerBias: null,
         rawPosWindow: [],
         fsm: createFsmState(),
         pace: createPaceState(),
@@ -110,68 +108,6 @@ function confidenceOf(accuracyM: number | null, config: EngineConfig): number {
         1,
         Math.max(0, 1 - accuracyM / config.gates.hardAccuracyM)
     );
-}
-
-/**
- * 현재 추적된 Doppler 보정 비율 (1 = 보정 없음)
- * 워밍업 미달·데드밴드 이내면 1을 반환한다.
- */
-function dopplerBiasRatio(
-    bias: DopplerBiasState | null,
-    config: EngineConfig
-): number {
-    const cfg = config.kf;
-    if (bias == null || bias.samples < cfg.dopplerBiasMinSamples) return 1;
-    if (bias.ewmaDopplerMps < cfg.dopplerBiasMinSpeedMps) return 1;
-    const raw = bias.ewmaImpliedMps / bias.ewmaDopplerMps;
-    const clamped = Math.min(
-        1 + cfg.dopplerBiasClampRatio,
-        Math.max(1 - cfg.dopplerBiasClampRatio, raw)
-    );
-    return Math.abs(clamped - 1) <= cfg.dopplerBiasDeadband ? 1 : clamped;
-}
-
-/**
- * 이동 중 저노이즈 픽스에서 편향 추적기 갱신 (느린 EWMA)
- *
- * 함의 속도는 위치 노이즈에 위로 편향되고 그 크기가 노이즈 수준과
- * 픽스 주기에 의존하므로, accuracy·dt가 좋은 픽스에서만 샘플링한다
- * (그 외 구간에서는 보정 없이 기존 Doppler 신뢰를 유지).
- */
-function updateDopplerBias(
-    bias: DopplerBiasState | null,
-    impliedSpeedMps: number,
-    dopplerSpeedMps: number,
-    dtSec: number,
-    accuracyM: number | null,
-    config: EngineConfig
-): DopplerBiasState | null {
-    const cfg = config.kf;
-    if (
-        dopplerSpeedMps < cfg.dopplerBiasMinSpeedMps ||
-        impliedSpeedMps < cfg.dopplerBiasMinSpeedMps ||
-        accuracyM == null ||
-        accuracyM > cfg.dopplerBiasMaxAccuracyM ||
-        dtSec < cfg.dopplerBiasMinDtSec ||
-        dtSec > cfg.dopplerBiasMaxDtSec
-    ) {
-        return bias;
-    }
-    if (bias == null) {
-        return {
-            ewmaImpliedMps: impliedSpeedMps,
-            ewmaDopplerMps: dopplerSpeedMps,
-            samples: 1,
-        };
-    }
-    const alpha = Math.min(1, dtSec / cfg.dopplerBiasTauSec);
-    return {
-        ewmaImpliedMps:
-            bias.ewmaImpliedMps + alpha * (impliedSpeedMps - bias.ewmaImpliedMps),
-        ewmaDopplerMps:
-            bias.ewmaDopplerMps + alpha * (dopplerSpeedMps - bias.ewmaDopplerMps),
-        samples: bias.samples + 1,
-    };
 }
 
 function buildSnapshot(
@@ -364,39 +300,39 @@ export function engineStep(
         ) * config.kf.accuracyToSigmaScale;
     kf = kfUpdatePosition(kf, enu.x, enu.y, posSigma);
 
-    // Doppler 융합 — 지속 편향이 추적되면 좌표 기준으로 되보정한다
+    // Doppler 융합. 폰이 주는 속도값을 그대로 쓴다.
+    // (좌표 간 거리/시간으로 Doppler를 되보정하던 로직은 지터에 위로 편향돼
+    //  거리를 부풀려서 제거했다. SA-1)
     const doppler = fix.speedMps != null && fix.speedMps >= 0 ? fix.speedMps : null;
-    const biasRatio = dopplerBiasRatio(state.dopplerBias, config);
-    const biasSigmaScale = 1 + 2 * Math.abs(biasRatio - 1);
     if (doppler != null) {
-        const corrected = doppler * biasRatio;
         if (doppler >= config.kf.dopplerMinSpeedMps) {
             if (fix.courseDeg != null && fix.courseDeg >= 0) {
                 const rad = fix.courseDeg * DEG_TO_RAD;
                 kf = kfUpdateVelocityVector(
                     kf,
-                    corrected * Math.sin(rad),
-                    corrected * Math.cos(rad),
-                    config.kf.dopplerSigmaMps * biasSigmaScale
+                    doppler * Math.sin(rad),
+                    doppler * Math.cos(rad),
+                    config.kf.dopplerSigmaMps
                 );
             } else if (kfSpeed(kf) >= config.kf.alongTrackMinEstSpeedMps) {
                 kf = kfUpdateAlongTrackSpeed(
                     kf,
-                    corrected,
-                    config.kf.alongTrackSigmaMps * biasSigmaScale
+                    doppler,
+                    config.kf.alongTrackSigmaMps
                 );
             }
         } else if (kfSpeed(kf) >= config.kf.alongTrackMinEstSpeedMps) {
             // 저속 Doppler(0 포함)는 방향 정보가 없어도 감속 증거로 크게 유효
             kf = kfUpdateAlongTrackSpeed(
                 kf,
-                corrected,
+                doppler,
                 config.kf.alongTrackSigmaMps
             );
         }
     } else {
-        // Doppler 부재 시: 살아있는 페도미터의 무스텝 지속은 보행자 속도≈0의
-        // 증거 — 위치만으로는 느린 KF 감속을 의사측정으로 가속한다
+        // Doppler가 없을 때 걸음 없음이 이어지면 보행자 속도≈0의 증거다.
+        // 위치만으로는 느린 KF 감속을 의사측정으로 당긴다. deltaSteps=0은 실제로
+        // 걸음이 없을 때만 온다(location.task의 STEP_SILENCE_MS). SA-1
         const quietMs = nextStepQuietMs(
             state.fsm.stepQuietMs,
             fix.deltaSteps,
@@ -407,11 +343,7 @@ export function engineStep(
             quietMs >= config.kf.pedometerZuptQuietMs &&
             kfSpeed(kf) >= config.kf.alongTrackMinEstSpeedMps
         ) {
-            kf = kfUpdateAlongTrackSpeed(
-                kf,
-                0,
-                config.kf.pedometerZuptSigmaMps
-            );
+            kf = kfUpdateAlongTrackSpeed(kf, 0, config.kf.pedometerZuptSigmaMps);
         }
     }
 
@@ -486,17 +418,6 @@ export function engineStep(
             impliedSpeedMps: verdict.impliedSpeedMps,
         },
         consecutiveRejects: 0,
-        dopplerBias:
-            doppler != null
-                ? updateDopplerBias(
-                      state.dopplerBias,
-                      verdict.impliedSpeedMps,
-                      doppler,
-                      dtSec,
-                      fix.accuracyM,
-                      config
-                  )
-                : state.dopplerBias,
         rawPosWindow,
         fsm,
         pace: paceStep(

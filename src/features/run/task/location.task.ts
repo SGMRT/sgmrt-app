@@ -30,6 +30,11 @@ const joiner = new StreamJoiner(sharedSensorStore, 3000);
 // (끊긴 워치의 심박이 러닝 끝까지 살아있는 값처럼 기록되는 것 방지)
 const HEART_RATE_STALE_MS = 15_000;
 const PRESSURE_STALE_MS = 60_000;
+// 새 걸음 샘플 없이 이 시간이 지나야 "걸음 없음(0)"으로 본다. 그 전에는 "모름(null)".
+// 페도미터는 수 초 간격으로 묶어 배달하므로, 샘플 사이의 빈틈을 정지로 읽으면
+// 달리는 중에 정지 판정이 끼어든다. 정지했을 때는 iOS가 새 샘플을 보내지 않으므로
+// 이 시간이 지나면 0으로 넘어가 정지 판정이 동작한다. (SA-1)
+const STEP_SILENCE_MS = 4_000;
 
 let lastAcceptedPressure: { pressure: number; timestamp: number } | null =
     null;
@@ -42,6 +47,27 @@ let engineState: EngineState = createEngineState();
 // 섀도 모드: v2 파이프라인 병행 실행 괴리 추적
 let shadowSampleCount = 0;
 let shadowWarned = false;
+
+/**
+ * 엔진에 넘길 구간 걸음 수.
+ * - 새 샘플이 왔으면 직전 샘플과의 차이(0 이상)
+ * - 새 샘플이 없고 마지막 샘플 뒤로 STEP_SILENCE_MS가 지났으면 0(걸음 없음)
+ * - 그 밖에는 null(모름): 페도미터 배달 간격 사이이거나 데이터가 아예 없음
+ */
+export function engineStepDelta(
+    current: StepSample | null,
+    lastAccepted: StepSample | null,
+    nowMs: number
+): number | null {
+    const isNew =
+        current != null &&
+        (lastAccepted == null || current.timestamp > lastAccepted.timestamp);
+    if (isNew) {
+        return Math.max(0, current.totalSteps - (lastAccepted?.totalSteps ?? 0));
+    }
+    if (lastAccepted == null) return null;
+    return nowMs - lastAccepted.timestamp >= STEP_SILENCE_MS ? 0 : null;
+}
 
 function isFirstSample(sharedSensorStore: SensorStore) {
     return sharedSensorStore.locations.last() === undefined;
@@ -168,20 +194,16 @@ async function processFixV3(loc: LocationObject): Promise<void> {
         altitude ??
         null;
 
-    // 스텝: RawRunData용은 v2 시맨틱 유지, 엔진용은 0(무스텝)/null(데이터 없음) 구분
+    // 스텝: RawRunData용은 v2 시맨틱 유지, 엔진용은 0(무스텝)/null(모름) 구분
     const stepDiff =
         joined.steps?.totalSteps != null
             ? joined.steps.totalSteps - (lastAcceptedSteps?.totalSteps ?? 0)
             : 0;
-    const knownTotalSteps =
-        joined.steps?.totalSteps ?? lastAcceptedSteps?.totalSteps ?? null;
-    const engineDeltaSteps =
-        knownTotalSteps == null
-            ? null
-            : Math.max(
-                  0,
-                  knownTotalSteps - (lastAcceptedSteps?.totalSteps ?? 0)
-              );
+    const engineDeltaSteps = engineStepDelta(
+        joined.steps ?? null,
+        lastAcceptedSteps,
+        ts
+    );
 
     // --- 엔진 스텝
     const fix: RawFix = {

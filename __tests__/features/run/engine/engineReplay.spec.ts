@@ -228,11 +228,11 @@ describe("엔진 단독 리플레이", () => {
     expect(state.totalDistanceM).toBeLessThan(1100)
   })
 
-  it("지속 Doppler 편향(-7%)은 좌표 스트림으로 보정된다: 거리 ±3%", () => {
-    // Apple City Run 시나리오 실측에서 발견: speed 필드가 좌표 경로보다
-    // 6.2% 낮게 기록돼 있고, Doppler를 강하게 신뢰하는 엔진이 그대로
-    // 끌려가 거리 -6.9%. 실환경에서도 도심 멀티패스가 Doppler를
-    // 지속 편향시킬 수 있다 — 적응형 되보정의 회귀 테스트.
+  it("지속 Doppler 편향은 좌표로 되보정하지 않는다: 오차는 편향 방향·크기 이내", () => {
+    // 예전에는 좌표 간 거리/시간을 기준으로 Doppler를 되보정했다. 그 기준이
+    // 위치 지터에 위로 편향돼 실기기형 조건에서 거리를 +13~14% 부풀려서
+    // 제거했다(SA-1, replay/realisticNoise.spec.ts). -7% 편향은 iOS 시뮬레이터
+    // City Run의 speed 필드에서 나온 값이라 실기기 근거가 아니다.
     const trace = generateTrace([
       { type: "run", durationSec: 600, speedMps: PACE_5_00 },
     ])
@@ -241,9 +241,9 @@ describe("엔진 단독 리플레이", () => {
     }
     const { state } = replayEngine(trace)
 
-    // true 2000m — 보정 없으면 ~1860m(-7%)
-    expect(state.totalDistanceM).toBeGreaterThan(1940)
-    expect(state.totalDistanceM).toBeLessThan(2060)
+    // true 2000m. 위치 측정이 일부 끌어올리므로 -7%보다는 덜 빠진다
+    expect(state.totalDistanceM).toBeGreaterThan(2000 * 0.92)
+    expect(state.totalDistanceM).toBeLessThan(2000)
   })
 
   it("스텝 데이터 없이도(GPS 단독) 정지 유령 거리 15m 미만", () => {

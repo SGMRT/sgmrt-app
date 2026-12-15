@@ -71,13 +71,6 @@ export interface GateAnchor {
     impliedSpeedMps: number;
 }
 
-/** Doppler 편향 추적기 — 좌표 함의 속도 vs Doppler 속도의 느린 EWMA */
-export interface DopplerBiasState {
-    ewmaImpliedMps: number;
-    ewmaDopplerMps: number;
-    samples: number;
-}
-
 export interface EngineState {
     config: EngineConfig;
     /** ENU 로컬 평면 원점 (첫 수용 픽스) */
@@ -88,8 +81,6 @@ export interface EngineState {
     lastFilteredSpeedMps: number;
     gateAnchor: GateAnchor | null;
     consecutiveRejects: number;
-    /** Doppler 편향 추적 (센서 속성이므로 재초기화에도 유지) */
-    dopplerBias: DopplerBiasState | null;
     /** spread 계산용 최근 raw 위치 (ENU) */
     rawPosWindow: { x: number; y: number }[];
     fsm: FsmState;
