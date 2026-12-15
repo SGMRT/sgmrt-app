@@ -44,6 +44,38 @@ describe("motionFsm", () => {
     expect(s.current).toBe("WALKING")
   })
 
+  it("STATIONARY → WALKING: Doppler 2연속 (ZUPT로 KF 속도가 묶여도, SA-10)", () => {
+    // 실기록: accuracy 14.2m 고정 + 1.3m/s 걷기 + 걸음 데이터 없음에서
+    // KF 속도 0.01, 5픽스 변위 5m(임계 10.6m)라 예전에는 정지에서 못 나왔다
+    let s = createFsmState()
+    const walking = {
+      kfSpeedMps: 0.01,
+      dopplerSpeedMps: 1.3,
+      windowDisplacementM: 5,
+      spreadM: 2,
+      accuracyM: 14.2,
+      deltaSteps: null,
+    }
+    s = step(s, walking)
+    expect(s.current).toBe("STATIONARY")
+    s = step(s, walking)
+    expect(s.current).toBe("WALKING")
+  })
+
+  it("정지 중 Doppler 잡음(임계 미만)은 탈출 증거가 아니다", () => {
+    // accuracy 14.2m → 탈출 임계 0.6 × 1.42 = 0.85m/s
+    let s = createFsmState()
+    for (let i = 0; i < 10; i++) {
+      s = step(s, {
+        kfSpeedMps: 0.01,
+        dopplerSpeedMps: 0.7,
+        windowDisplacementM: 3,
+        accuracyM: 14.2,
+      })
+    }
+    expect(s.current).toBe("STATIONARY")
+  })
+
   it("WALKING → RUNNING: 2.2m/s 초과 3연속 (히스테리시스)", () => {
     let s: FsmState = {
       current: "WALKING",

@@ -228,22 +228,63 @@ describe("엔진 단독 리플레이", () => {
     expect(state.totalDistanceM).toBeLessThan(1100)
   })
 
-  it("지속 Doppler 편향은 좌표로 되보정하지 않는다: 오차는 편향 방향·크기 이내", () => {
-    // 예전에는 좌표 간 거리/시간을 기준으로 Doppler를 되보정했다. 그 기준이
-    // 위치 지터에 위로 편향돼 실기기형 조건에서 거리를 +13~14% 부풀려서
-    // 제거했다(SA-1, replay/realisticNoise.spec.ts). -7% 편향은 iOS 시뮬레이터
-    // City Run의 speed 필드에서 나온 값이라 실기기 근거가 아니다.
+  it("저품질 GPS(acc 14.2m) 걷기 + 걸음 데이터 없음: 정지에 갇히지 않고 거리 ≥95% (SA-10)", () => {
+    // 회귀: 실기록에서 27분 2km 걷기가 0m로 나왔다. 정지 중 ZUPT가 KF 속도를
+    // 0에 묶고, 변위 탈출 임계(0.75×accuracy=10.6m)가 5픽스 걷기 변위(~5m)보다
+    // 커서 Doppler 1.3m/s가 계속 와도 정지에서 못 나왔다.
+    const trace = generateTrace(
+      [
+        { type: "run", durationSec: 300, speedMps: 1.3 },
+        { type: "stop", durationSec: 30 },
+        { type: "run", durationSec: 300, speedMps: 1.3 },
+      ],
+      { noiseSigmaM: 3, noiseRho: 0.9, accuracyM: 14.2 }
+    )
+    const { state } = replayEngine(trace, { noSteps: true })
+
+    expect(state.totalDistanceM).toBeGreaterThan(trace.trueDistanceM * 0.95)
+    expect(state.totalDistanceM).toBeLessThan(trace.trueDistanceM * 1.05)
+  })
+
+  it("폰 속도값이 7% 낮게 읽혀도 직선 구간 긴 기준선으로 보정: 20분 거리 ±2.5% (SA-11)", () => {
+    // 실기록 직선 구간에서 폰 속도값은 끝점 직선거리보다 중앙 -3.4%(기기마다 0~-15%)였다.
+    // 보정이 없으면 v3는 이 편향을 그대로 물려받아 -7%가 된다.
+    // (SA-1에서 지운 1초 간격 좌표 되보정과 달리 지터에 부풀지 않는다: dopplerCal.spec.ts)
     const trace = generateTrace([
-      { type: "run", durationSec: 600, speedMps: PACE_5_00 },
+      { type: "run", durationSec: 1200, speedMps: PACE_5_00 },
     ])
     for (const loc of trace.locations) {
       if (loc.coords.speed >= 0) loc.coords.speed *= 0.93
     }
     const { state } = replayEngine(trace)
 
-    // true 2000m. 위치 측정이 일부 끌어올리므로 -7%보다는 덜 빠진다
-    expect(state.totalDistanceM).toBeGreaterThan(2000 * 0.92)
-    expect(state.totalDistanceM).toBeLessThan(2000)
+    expect(state.dopplerCal.scale).toBeGreaterThan(1.06)
+    expect(state.totalDistanceM).toBeGreaterThan(trace.trueDistanceM * 0.975)
+    expect(state.totalDistanceM).toBeLessThan(trace.trueDistanceM * 1.01)
+  })
+
+  it("폰 속도값이 정확하면 보정 배율은 1.0 근처에 머문다", () => {
+    const trace = generateTrace([
+      { type: "run", durationSec: 600, speedMps: PACE_5_00 },
+    ])
+    const { state } = replayEngine(trace)
+
+    expect(state.dopplerCal.ratios.length).toBeGreaterThan(5)
+    expect(state.dopplerCal.scale).toBeGreaterThan(0.98)
+    expect(state.dopplerCal.scale).toBeLessThan(1.02)
+  })
+
+  it("폰 속도값이 5% 높게 읽히면 아래로 보정: 거리 ±1.5%", () => {
+    const trace = generateTrace([
+      { type: "run", durationSec: 600, speedMps: PACE_5_00 },
+    ])
+    for (const loc of trace.locations) {
+      if (loc.coords.speed >= 0) loc.coords.speed *= 1.05
+    }
+    const { state } = replayEngine(trace)
+
+    expect(state.dopplerCal.scale).toBeLessThan(0.97)
+    expect(Math.abs(state.totalDistanceM / trace.trueDistanceM - 1)).toBeLessThan(0.015)
   })
 
   it("스텝 데이터 없이도(GPS 단독) 정지 유령 거리 15m 미만", () => {

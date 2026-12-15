@@ -123,10 +123,41 @@ export interface EnginePaceConfig {
     minWindowTimeMs: number;
 }
 
+/**
+ * Doppler 배율 보정 (dopplerCal.ts, SA-11)
+ * 직선 창의 끝점 직선거리 / Doppler 적분 비율을 모아 폰 속도값에 곱한다.
+ */
+export interface DopplerCalConfig {
+    enabled: boolean;
+    /** 비율을 재는 창 길이 (초) */
+    windowSec: number;
+    /** 끝점 평균에 쓰는 앞뒤 구간 (초) — 1Hz에서 5픽스 */
+    endpointSec: number;
+    /** 이보다 짧은 직선거리는 쓰지 않는다 (m) — 끝점 잡음 대비 기준선 확보 */
+    minChordM: number;
+    /** 5픽스 평활 궤적이 끝점 직선에서 벗어나도 되는 최대 거리 (m) */
+    maxDeviationM: number;
+    /** 이보다 긴 픽스 간격이 생기면 창을 새로 시작한다 (초) */
+    maxSampleGapSec: number;
+    /** 직선이 아니면 창 앞을 이만큼 버리고 다시 본다 (초) */
+    slideSec: number;
+    /** 이 범위 밖 비율은 이상치로 버린다 */
+    minRatio: number;
+    maxRatio: number;
+    /** 최근 몇 개 비율의 중앙값을 쓸지 */
+    maxRatios: number;
+    /** 표본 n개일 때 (중앙값-1)×n/(n+priorWeight)로 1.0 쪽에 당긴다 */
+    priorWeight: number;
+    /** 최종 배율 범위 */
+    minScale: number;
+    maxScale: number;
+}
+
 export interface EngineConfig {
     kf: KalmanConfig;
     gates: GateConfig;
     motion: MotionConfig;
+    dopplerCal: DopplerCalConfig;
     pace: EnginePaceConfig;
     distance: {
         /**
@@ -180,6 +211,23 @@ export const ENGINE_CONFIG: EngineConfig = {
         stationaryExitStreak: 2,
         gaitConfirmStreak: 3,
         spreadWindowSize: 5,
+    },
+    // 실기록 직선 구간: Doppler/직선거리 중앙 -3.4%, 기기마다 0~-15%,
+    // 같은 기록 안 창별 편차 1σ 약 4.6% (SA-11)
+    dopplerCal: {
+        enabled: true,
+        windowSec: 45,
+        endpointSec: 4,
+        minChordM: 80,
+        maxDeviationM: 4,
+        maxSampleGapSec: 1.5,
+        slideSec: 10,
+        minRatio: 0.85,
+        maxRatio: 1.25,
+        maxRatios: 21,
+        priorWeight: 0.5,
+        minScale: 0.95,
+        maxScale: 1.2,
     },
     pace: {
         windowSec: 10,
