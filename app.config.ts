@@ -127,6 +127,10 @@ const config = {
                         // Xcode 26 은 iOS 15 미만을 지원하지 않는다.
                         // 일부 서드파티 Pod 가 12.0 을 지정하고 있어 명시적으로 올린다.
                         deploymentTarget: "16.4",
+                        // dev client 네트워크 인스펙터는 모든 요청을 가로채는데, 업로드 진행 콜백을
+                        // 원래 세션의 delegate 큐가 아닌 자기 큐에서 바로 불러 Alamofire 의
+                        // dispatchPrecondition 을 깨뜨린다. 카카오 SDK 토큰 요청(POST)에서 앱이 죽어 끈다.
+                        networkInspector: false,
                         forceStaticLinking: [
                             "RNFBApp",
                             "RNFBAuth",
