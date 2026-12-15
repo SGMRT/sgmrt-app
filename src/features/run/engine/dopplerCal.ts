@@ -41,10 +41,75 @@ export function dopplerScaleOf(
     return Math.min(config.maxScale, Math.max(config.minScale, shrunk));
 }
 
+function integrateDopplerBetween(
+    window: DopplerCalSample[],
+    tA: number,
+    tB: number
+): number {
+    let dopplerM = 0;
+    for (let i = 1; i < window.length; i++) {
+        const s0 = window[i - 1];
+        const s1 = window[i];
+        const t0 = s0.timestampMs;
+        const t1 = s1.timestampMs;
+        if (t1 <= t0) continue;
+        const lo = Math.max(t0, tA);
+        const hi = Math.min(t1, tB);
+        if (hi <= lo) continue;
+        const span = t1 - t0;
+        const vLo = s0.speedMps + ((s1.speedMps - s0.speedMps) * (lo - t0)) / span;
+        const vHi = s0.speedMps + ((s1.speedMps - s0.speedMps) * (hi - t0)) / span;
+        dopplerM += (0.5 * (vLo + vHi) * (hi - lo)) / 1000;
+    }
+    return dopplerM;
+}
+
+function meanSample(
+    window: DopplerCalSample[],
+    from: number,
+    to: number
+): { x: number; y: number; timestampMs: number } {
+    let x = 0;
+    let y = 0;
+    let timestampMs = 0;
+    for (let i = from; i < to; i++) {
+        x += window[i].x;
+        y += window[i].y;
+        timestampMs += window[i].timestampMs;
+    }
+    const count = to - from;
+    return { x: x / count, y: y / count, timestampMs: timestampMs / count };
+}
+
+/** 5픽스 평활 궤적이 끝점 직선에서 벗어나거나 역주행하지 않는지 확인한다 */
+function isStraightCorridor(
+    window: DopplerCalSample[],
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+    chord: number,
+    maxDevM: number
+): boolean {
+    const n = window.length;
+    const ux = (b.x - a.x) / chord;
+    const uy = (b.y - a.y) / chord;
+    let maxAlong = -Infinity;
+    for (let i = 0; i < n; i++) {
+        const p = meanSample(window, Math.max(0, i - 2), Math.min(n, i + 3));
+        const dx = p.x - a.x;
+        const dy = p.y - a.y;
+        const deviation = Math.abs(dx * uy - dy * ux);
+        if (deviation > maxDevM) return false;
+        const along = dx * ux + dy * uy;
+        if (along < maxAlong - maxDevM) return false;
+        if (along > maxAlong) maxAlong = along;
+    }
+    return true;
+}
+
 /**
  * 창 하나의 (끝점 직선거리 / Doppler 적분) 비율. 직선이 아니거나 짧으면 null.
- * 끝점은 앞뒤 endpointSec 안의 픽스 평균(홀수 개로 맞춰 가운데 픽스가 시간 중심)이고,
- * Doppler는 두 시간 중심 사이를 사다리꼴로 적분한다.
+ * 끝점은 앞뒤 endpointSec 안의 픽스 평균이고,
+ * Doppler는 양 끝점 평균 시각 tA와 tB 사이를 사다리꼴로 적분한다.
  */
 export function windowRatio(
     window: DopplerCalSample[],
@@ -59,42 +124,24 @@ export function windowRatio(
     while (head < n && window[head].timestampMs - t0 <= endMs) head++;
     let tail = 0;
     while (tail < n && tN - window[n - 1 - tail].timestampMs <= endMs) tail++;
-    let k = Math.min(head, tail);
-    if (k % 2 === 0) k -= 1;
-    if (k < 3 || n < 2 * k + 1) return null;
+    const k = Math.min(head, tail);
+    if (k < 3 || n < 2 * k) return null;
 
-    const meanOf = (from: number, to: number) => {
-        let x = 0;
-        let y = 0;
-        for (let i = from; i < to; i++) {
-            x += window[i].x;
-            y += window[i].y;
-        }
-        return { x: x / (to - from), y: y / (to - from) };
-    };
-    const a = meanOf(0, k);
-    const b = meanOf(n - k, n);
+    const a = meanSample(window, 0, k);
+    const b = meanSample(window, n - k, n);
     const chord = Math.hypot(b.x - a.x, b.y - a.y);
     if (chord < config.minChordM) return null;
 
-    // 직선 판정: 5픽스 이동평균 궤적이 끝점 직선에서 maxDeviationM 안
-    const ux = (b.x - a.x) / chord;
-    const uy = (b.y - a.y) / chord;
-    for (let i = 0; i < n; i++) {
-        const from = Math.max(0, i - 2);
-        const to = Math.min(n, i + 3);
-        const p = meanOf(from, to);
-        const deviation = Math.abs((p.x - a.x) * uy - (p.y - a.y) * ux);
-        if (deviation > config.maxDeviationM) return null;
+    if (!isStraightCorridor(window, a, b, chord, config.maxDeviationM)) {
+        return null;
     }
 
-    const first = (k - 1) / 2;
-    const last = n - 1 - (k - 1) / 2;
-    let dopplerM = 0;
-    for (let i = first + 1; i <= last; i++) {
-        const dtSec = (window[i].timestampMs - window[i - 1].timestampMs) / 1000;
-        dopplerM += 0.5 * (window[i].speedMps + window[i - 1].speedMps) * dtSec;
-    }
+    if (b.timestampMs <= a.timestampMs) return null;
+    const dopplerM = integrateDopplerBetween(
+        window,
+        a.timestampMs,
+        b.timestampMs
+    );
     if (dopplerM <= 0) return null;
 
     const ratio = chord / dopplerM;
@@ -113,6 +160,12 @@ export function dopplerCalStep(
     config: DopplerCalConfig
 ): DopplerCalState {
     if (!sample) return resetDopplerCalWindow(state);
+    if (
+        sample.accuracyM != null &&
+        sample.accuracyM > config.maxAccuracyM
+    ) {
+        return resetDopplerCalWindow(state);
+    }
 
     const prev = state.window[state.window.length - 1];
     let window =

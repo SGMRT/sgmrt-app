@@ -110,7 +110,8 @@ export function fsmStep(
     const stationaryEvidence =
         dopplerQuiet &&
         (stepsQuiet
-            ? kfSpeedMps < Math.max(enterSpeed, 1.5)
+            ? kfSpeedMps <
+              Math.max(enterSpeed, config.quietStepsSpeedGuardMps)
             : stepsUnavailable &&
               spreadQuiet &&
               !displacementMoving &&
@@ -122,8 +123,15 @@ export function fsmStep(
     // 걸음 데이터가 없는 저품질 GPS에서 느린 이동이 정지에 갇힌다. Doppler는
     // ZUPT와 무관한 독립 증거라 탈출 증거로 같이 쓴다 (SA-10, 실기록 1,533개 중
     // 76개가 이동 시간의 20% 넘게 정지로 판정됐다)
+    // 고 accuracy 환경에서 exitSpeed 과도 상승으로 느린 걷기가 고착되지 않도록
+    // dopplerExitMaxSpeedMps로 상한을 두고, 반대로 무스텝 확정 시에는
+    // 도심 멀티패스 스파이크를 막기 위해 quietStepsSpeedGuardMps를 적용한다.
+    const dopplerExitSpeed = Math.min(exitSpeed, config.dopplerExitMaxSpeedMps);
+    const effectiveDopplerExitSpeed = stepsQuiet
+        ? Math.max(dopplerExitSpeed, config.quietStepsSpeedGuardMps)
+        : dopplerExitSpeed;
     const dopplerMoving =
-        dopplerSpeedMps != null && dopplerSpeedMps > exitSpeed;
+        dopplerSpeedMps != null && dopplerSpeedMps > effectiveDopplerExitSpeed;
 
     // --- 목표 상태 결정 ---
     let desired: FsmState["current"] = state.current;

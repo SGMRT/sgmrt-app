@@ -322,6 +322,7 @@ export function engineStep(
                         y: enu.y,
                         timestampMs: fix.timestampMs,
                         speedMps: doppler,
+                        accuracyM: fix.accuracyM,
                     }
                   : null,
               config.dopplerCal

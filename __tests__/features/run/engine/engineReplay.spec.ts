@@ -246,6 +246,41 @@ describe("엔진 단독 리플레이", () => {
     expect(state.totalDistanceM).toBeLessThan(trace.trueDistanceM * 1.05)
   })
 
+  it("초저품질 GPS(acc 28m) 느린 걷기(1.2m/s) + 걸음 데이터 없음: 정지에 갇히지 않고 거리 ±10%", () => {
+    const trace = generateTrace(
+      [
+        { type: "run", durationSec: 300, speedMps: 1.2 },
+        { type: "stop", durationSec: 30 },
+        { type: "run", durationSec: 300, speedMps: 1.2 },
+      ],
+      { noiseSigmaM: 4, noiseRho: 0.9, accuracyM: 28 }
+    )
+    const { state } = replayEngine(trace, { noSteps: true })
+
+    expect(state.totalDistanceM).toBeGreaterThan(trace.trueDistanceM * 0.9)
+    expect(state.totalDistanceM).toBeLessThan(trace.trueDistanceM * 1.1)
+  })
+
+  it("정지 60초 + 무스텝 확정 + 간헐적 도심 멀티패스 Doppler(1.1m/s): 정지 유령 거리 5m 미만", () => {
+    const trace = generateTrace([
+      { type: "run", durationSec: 60, speedMps: PACE_5_00 },
+      { type: "stop", durationSec: 60 },
+      { type: "run", durationSec: 60, speedMps: PACE_5_00 },
+    ])
+    const t0 = trace.locations[0].timestamp
+    for (const loc of trace.locations) {
+      const elapsedSec = (loc.timestamp - t0) / 1000
+      if (elapsedSec >= 65 && elapsedSec < 115 && Math.floor(elapsedSec) % 3 === 0) {
+        loc.coords.speed = 1.1
+      }
+    }
+    const { snapshots } = replayEngine(trace)
+
+    const before = atSec(trace, snapshots, 60)
+    const after = atSec(trace, snapshots, 120)
+    expect(after.totalDistanceM - before.totalDistanceM).toBeLessThan(5)
+  })
+
   it("폰 속도값이 7% 낮게 읽혀도 직선 구간 긴 기준선으로 보정: 20분 거리 ±2.5% (SA-11)", () => {
     // 실기록 직선 구간에서 폰 속도값은 끝점 직선거리보다 중앙 -3.4%(기기마다 0~-15%)였다.
     // 보정이 없으면 v3는 이 편향을 그대로 물려받아 -7%가 된다.
