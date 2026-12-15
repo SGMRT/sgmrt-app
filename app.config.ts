@@ -271,6 +271,7 @@ const config = {
                 },
             ],
             "expo-font",
+            "./plugins/withFmtConstevalFix",
         ],
         experiments: {
             typedRoutes: true,
