@@ -88,8 +88,8 @@ const config = {
             [
                 "@rnmapbox/maps",
                 {
-                    RNMapboxMapsDownloadToken:
-                        process.env.MAPBOX_DOWNLOAD_TOKEN,
+                    // Mapbox SDK 를 받는 데 더는 다운로드 토큰이 필요 없다(rnmapbox 10.3).
+                    // 예전 옵션은 토큰을 생성되는 Podfile 에 그대로 적어 넣었다.
                     RNMapboxMapsVersion: "11.33.0",
                 },
             ],

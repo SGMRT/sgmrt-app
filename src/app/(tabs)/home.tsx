@@ -40,6 +40,7 @@ export default function Home() {
     const mapBottomSheetRef = useRef<BottomSheetModal>(null);
 
     const [showOnboarding, setShowOnboarding] = useState(false);
+    const [confettiPlaying, setConfettiPlaying] = useState(false);
 
     // 코스 시트는 "고스트와 러닝" 이라는 주 행동을 달고 열린다.
     // 그동안 탭 바를 숨긴다. 시트가 화면 아래를 맡고 있는데 탭 바까지 서 있으면
@@ -166,23 +167,35 @@ export default function Home() {
 
             {/* react-native-fast-confetti 2.0: v1의 cannonsPositions·blastDuration은
                 CannonConfetti.Origin·sprayDuration으로 옮겨졌다. 같은 자리에서 쏘던
-                대포 두 대는 한 Origin으로 합쳤다. */}
-            <CannonConfetti
-                ref={confettiRef}
-                // 색종이는 장식 그래픽이라 면·글자 토큰을 쓰지 않는다.
-                // 강조색만 토큰에서 가져와 Primary 가 바뀌면 함께 따라간다.
-                colors={["#D9D9D9", darkTheme.primary, core.white]}
-                fadeOutOnEnd={true}
-                sprayDuration={800}
-                autoplay={false}
+                대포 두 대는 한 Origin으로 합쳤다.
+                2.0은 쏘기 전에도 조각을 발사 자리에 그려 두어, 셔플 버튼 위에
+                작은 점으로 남았다. 쏘는 동안만 보이게 감싼다. */}
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    { opacity: confettiPlaying ? 1 : 0 },
+                ]}
+                pointerEvents="none"
             >
-                <CannonConfetti.Origin
-                    position={{ x: windowWidth / 2, y: windowHeight - 200 }}
-                    count={100}
+                <CannonConfetti
+                    ref={confettiRef}
+                    // 색종이는 장식 그래픽이라 면·글자 토큰을 쓰지 않는다.
+                    // 강조색만 토큰에서 가져와 Primary 가 바뀌면 함께 따라간다.
+                    colors={["#D9D9D9", darkTheme.primary, core.white]}
+                    fadeOutOnEnd={true}
+                    sprayDuration={800}
+                    autoplay={false}
+                    onAnimationStart={() => setConfettiPlaying(true)}
+                    onAnimationEnd={() => setConfettiPlaying(false)}
                 >
-                    <CannonConfetti.Flake width={12} height={8} />
-                </CannonConfetti.Origin>
-            </CannonConfetti>
+                    <CannonConfetti.Origin
+                        position={{ x: windowWidth / 2, y: windowHeight - 200 }}
+                        count={100}
+                    >
+                        <CannonConfetti.Flake width={12} height={8} />
+                    </CannonConfetti.Origin>
+                </CannonConfetti>
+            </View>
             {showOnboarding && (
                 <WelcomeOnboarding
                     show={showOnboarding}

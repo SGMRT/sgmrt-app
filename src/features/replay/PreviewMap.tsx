@@ -148,10 +148,10 @@ export default function PreviewMap({
                     config={{
                         theme: "monochrome",
                         lightPreset: "night",
-                        showPlaceLabels: true as any,
-                        showRoadLabels: false as any,
-                        showPointOfInterestLabels: false as any,
-                        showTransitLabels: false as any,
+                        showPlaceLabels: true,
+                        showRoadLabels: false,
+                        showPointOfInterestLabels: false,
+                        showTransitLabels: false,
                     }}
                     existing={true}
                 />
@@ -166,7 +166,7 @@ export default function PreviewMap({
                         <ShapeSource
                             id="route"
                             shape={routeFC}
-                            lineMetrics={1 as any}
+                            lineMetrics
                         >
                             <LineLayer
                                 id="route-inactive"
