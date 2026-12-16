@@ -8,6 +8,7 @@
 import SwiftUI
 import WatchKit
 
+/// 워치에서 끝낸 러닝의 결과. 첫 화면은 러닝 화면과 같은 배치이고, 돌리면 나머지 기록과 확인 버튼이 나온다.
 struct CompletePage: View {
   @EnvironmentObject var workout: WorkoutController
 
@@ -18,18 +19,6 @@ struct CompletePage: View {
     workout.summary ?? .init(distanceM: 0, elapsed: 0, paceSecPerKm: nil, cadenceSpm: nil, calories: 0)
   }
 
-  private var statItems: [StatsGrid.Item] {
-    var arr: [StatsGrid.Item] = [
-      .init(icon: "clock.fill", label: "시간", value: formatElapsedShort(summary.elapsed), valueColor: .white),
-      .init(icon: "bolt.fill", label: "페이스", value: formatPaceText(summary.paceSecPerKm), valueColor: .white),
-    ]
-    if let c = summary.cadenceSpm {
-      arr.append(.init(icon: "figure.run", label: "케이던스", value: "\(c) spm", valueColor: .white))
-    }
-    arr.append(.init(icon: "flame.fill", label: "칼로리", value: "\(summary.calories) kcal", valueColor: .orange))
-    return arr
-  }
-
   private var importNote: String {
     summary.distanceM >= Self.importableDistanceM
       ? "폰 앱을 열면 기록에 추가돼요"
@@ -38,140 +27,56 @@ struct CompletePage: View {
 
   var body: some View {
     ScrollView(.vertical, showsIndicators: false) {
-      VStack(spacing: 10) {
-        VStack(spacing: 8) {
-          Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: 36, weight: .medium))
-            .foregroundStyle(.brand)
-            .accessibilityHidden(true)
-
-          Text("러닝 완료")
-            .font(.spoqa(.bold, size: 18))
-            .foregroundStyle(.white)
-            .singleLine()
+      VStack(spacing: 11) {
+        VStack(spacing: 6) {
+          HStack(spacing: 4) {
+            Image(systemName: "checkmark.circle.fill")
+              .font(.system(size: 14, weight: .semibold))
+              .foregroundStyle(.brand)
+              .accessibilityHidden(true)
+            HeaderText(text: "러닝 완료")
+              .fixedSize()
+          }
+          DistanceHero(distanceM: summary.distanceM)
         }
-        .padding(.top, 6)
-        .onAppear { WKInterfaceDevice.current().play(.success) }
 
-        Text(formatDistanceKm(summary.distanceM) + " km")
-          .font(.spoqa(.bold, size: 40))
-          .foregroundStyle(.brand)
-          .monospacedDigit()
-          .singleLine(scale: 0.6)
+        VStack(spacing: 10) {
+          LineDivider()
+          VStack(spacing: 8) {
+            HStack(spacing: 0) {
+              StatChip(icon: .clock, text: formatElapsedShort(summary.elapsed),
+                       accessibilityLabel: "시간")
+              StatChip(icon: .bolt, text: formatPaceText(summary.paceSecPerKm),
+                       accessibilityLabel: "페이스")
+            }
+            HStack(spacing: 0) {
+              StatChip(icon: .flame, text: "\(summary.calories)", unit: "kcal",
+                       accessibilityLabel: "칼로리")
+              StatChip(icon: .cadence, text: summary.cadenceSpm.map(String.init) ?? "--", unit: "spm",
+                       accessibilityLabel: "케이던스")
+            }
+          }
+          .padding(.horizontal, 4)
+          LineDivider()
+        }
 
-        Text(importNote)
-          .font(.spoqa(.regular, size: 12))
-          .foregroundStyle(.gray40)
-          .multilineTextAlignment(.center)
-
-        DividerLine()
-
-        StatsGrid(items: statItems)
-          .padding(.horizontal, 6)
-          .padding(.bottom, 10)
+        CaptionText(text: importNote)
 
         Button(action: workout.dismissSummary) {
-          HStack(spacing: 6) {
-            Image(systemName: "chevron.left")
-              .font(.system(size: 12, weight: .semibold))
-            Text("처음으로")
-              .font(.spoqa(.regular, size: 14))
-          }
-          .foregroundStyle(.black)
-          .frame(maxWidth: .infinity, minHeight: 36)
-          .background(RoundedRectangle(cornerRadius: 10).fill(Color.brand))
+          Text("확인")
+            .font(.spoqa(.bold, size: 14))
+            .tracking(-0.6)
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(Capsule().fill(.brand))
         }
         .buttonStyle(.plain)
+        .padding(.bottom, 4)
       }
-      .padding(.horizontal, 10)
-      .padding(.vertical, 2)
+      .padding(.horizontal, 7)
+      .padding(.top, -5)
     }
     .background(Color.black.ignoresSafeArea())
-  }
-}
-
-// MARK: - Subviews
-
-private struct DividerLine: View {
-  var body: some View {
-    Rectangle()
-      .fill(Color.border)
-      .frame(height: 1)
-      .padding(.horizontal, 8)
-      .accessibilityHidden(true)
-  }
-}
-
-private struct StatsGrid: View {
-  struct Item: Identifiable, Equatable {
-    let id = UUID()
-    let icon: String
-    let label: String
-    let value: String
-    let valueColor: Color
-  }
-
-  let items: [Item]
-
-  private var paddedItems: [Item?] {
-    var arr = items.map { Optional($0) }
-    if arr.count == 3 { arr.append(nil) }
-    if arr.count == 1 { arr.append(nil) }
-    return arr
-  }
-
-  private let columns = [
-    GridItem(.flexible(), spacing: 8, alignment: .top),
-    GridItem(.flexible(), spacing: 8, alignment: .top)
-  ]
-
-  var body: some View {
-    LazyVGrid(columns: columns, alignment: .center, spacing: 8) {
-      ForEach(Array(paddedItems.enumerated()), id: \.offset) { _, maybeItem in
-        if let item = maybeItem {
-          StatTile(item: item).frame(maxWidth: .infinity)
-        } else {
-          Color.clear.frame(height: 0)
-        }
-      }
-    }
-  }
-}
-
-private struct StatTile: View {
-  let item: StatsGrid.Item
-  var body: some View {
-    VStack(alignment: .center, spacing: 4) {
-      HStack(spacing: 4) {
-        Image(systemName: item.icon)
-          .font(.system(size: 12, weight: .semibold))
-          .foregroundStyle(.brand)
-          .accessibilityHidden(true)
-
-        Text(item.label)
-          .font(.spoqa(.regular, size: 12))
-          .foregroundStyle(.gray60)
-          .singleLine(scale: 0.7)
-      }
-
-      Text(item.value)
-        .font(.spoqa(.bold, size: 16))
-        .foregroundStyle(item.valueColor)
-        .monospacedDigit()
-        .singleLine(scale: 0.6)
-        .frame(maxWidth: .infinity)
-    }
-    .padding(.horizontal, 4)
-    .padding(.vertical, 6)
-    .background(
-      RoundedRectangle(cornerRadius: 10)
-        .fill(Color.black.opacity(0.25))
-        .overlay(
-          RoundedRectangle(cornerRadius: 10)
-            .stroke(Color.border, lineWidth: 1)
-        )
-    )
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(item.label) \(item.value)")
+    .onAppear { WKInterfaceDevice.current().play(.success) }
   }
 }

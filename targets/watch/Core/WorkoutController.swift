@@ -62,12 +62,13 @@ final class WorkoutController: NSObject, ObservableObject {
     }
   }
 
-  static let runningConfiguration: HKWorkoutConfiguration = {
+  /// 기본 인자로 쓰이므로 액터 밖에서도 만들 수 있게 매번 새로 만든다.
+  nonisolated static var runningConfiguration: HKWorkoutConfiguration {
     let c = HKWorkoutConfiguration()
     c.activityType = .running
     c.locationType = .outdoor
     return c
-  }()
+  }
 
   var isActive: Bool { phase == .running || phase == .paused }
 
