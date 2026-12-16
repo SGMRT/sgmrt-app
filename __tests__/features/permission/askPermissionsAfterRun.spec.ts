@@ -31,6 +31,13 @@ jest.mock("@/src/features/notifications/registerPushDevice", () => ({
   registerPushDevice: (...a: unknown[]) => mockRegisterDevice(...a),
 }))
 
+const mockGatherConsent = jest.fn()
+const mockStartAds = jest.fn()
+jest.mock("@/src/features/ads/adsConsent", () => ({
+  gatherAdsConsent: (...a: unknown[]) => mockGatherConsent(...a),
+  startAdsIfAllowed: (...a: unknown[]) => mockStartAds(...a),
+}))
+
 jest.mock("@/src/utils/devLog", () => ({ devLog: jest.fn(), errorLog: jest.fn() }))
 
 import {
@@ -65,6 +72,8 @@ describe("askPermissionsAfterRun", () => {
     mockRequestATT.mockResolvedValue({ status: "granted" })
     mockGetToken.mockResolvedValue("ExponentPushToken[test]")
     mockRegisterDevice.mockResolvedValue(undefined)
+    mockGatherConsent.mockResolvedValue(undefined)
+    mockStartAds.mockResolvedValue(true)
   })
 
   afterAll(() => {
@@ -76,7 +85,42 @@ describe("askPermissionsAfterRun", () => {
     await askPermissionsAfterRun()
 
     expect(mockRequestNotif).not.toHaveBeenCalled()
+    expect(mockGatherConsent).not.toHaveBeenCalled()
     expect(mockRequestATT).not.toHaveBeenCalled()
+  })
+
+  it("알림, 광고 동의 폼, 광고 켜기 순서로 진행한다", async () => {
+    markRunFinished()
+    await askPermissionsAfterRun()
+
+    const notif = mockRequestNotif.mock.invocationCallOrder[0]
+    const consent = mockGatherConsent.mock.invocationCallOrder[0]
+    const start = mockStartAds.mock.invocationCallOrder[0]
+    expect(notif).toBeLessThan(consent)
+    expect(consent).toBeLessThan(start)
+  })
+
+  it("동의 폼이 광고 추적을 물었으면 다시 묻지 않고 그 답을 Facebook SDK에 알린다", async () => {
+    // AdMob 에 ATT 메시지가 있으면 동의 폼이 ATT 창을 띄운다
+    mockGatherConsent.mockImplementation(async () => {
+      mockGetATT.mockResolvedValue({ status: "granted" })
+    })
+
+    markRunFinished()
+    await askPermissionsAfterRun()
+
+    expect(mockRequestATT).not.toHaveBeenCalled()
+    expect(mockSetTracking).toHaveBeenCalledWith(true)
+  })
+
+  it("동의 폼이 실패해도 광고 추적은 직접 묻고 광고를 켠다", async () => {
+    mockGatherConsent.mockRejectedValue(new Error("form failed"))
+
+    markRunFinished()
+    await askPermissionsAfterRun()
+
+    expect(mockRequestATT).toHaveBeenCalledTimes(1)
+    expect(mockStartAds).toHaveBeenCalledTimes(1)
   })
 
   it("알림을 먼저 묻고, 답한 뒤에 광고 추적을 묻는다", async () => {

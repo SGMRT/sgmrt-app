@@ -15,67 +15,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import { Settings } from "react-native-fbsdk-next";
-import mobileAds, {
-    AdsConsent,
-    AdsConsentDebugGeography,
-    AdsConsentStatus,
-    MaxAdContentRating,
-} from "react-native-google-mobile-ads";
+import {
+    refreshAdsConsentInfo,
+    startAdsIfAllowed,
+} from "../ads/adsConsent";
 import { LOCATION_TASK } from "../run/constants";
 
 const FIRST_LAUNCH_KEY = "first_launch_v1";
 const VERSION_KEY = "version_v1";
 
 type Status = "idle" | "running" | "blocked" | "done" | "error";
-
-let ADS_INIT_DONE = false;
-
-// 개발 빌드는 광고를 그리지 않으므로(useShouldShowAd) 광고 동의(UMP) 창을
-// EEA 기준으로 강제로 띄우지 않는다. 동의 창을 시험할 때만
-// EXPO_PUBLIC_ADS_DEBUG_EEA=true 로 켠다.
-const ADS_DEBUG_EEA = __DEV__ && process.env.EXPO_PUBLIC_ADS_DEBUG_EEA === "true";
-
-async function initAds() {
-    if (ADS_INIT_DONE) return;
-    const testDeviceId = process.env.EXPO_PUBLIC_AD_TEST_DEVICE_ID ?? "";
-    try {
-        // UMP 동의 정보 요청
-        const consentInfo = await AdsConsent.requestInfoUpdate({
-            debugGeography: ADS_DEBUG_EEA
-                ? AdsConsentDebugGeography.EEA
-                : AdsConsentDebugGeography.DISABLED,
-            testDeviceIdentifiers: __DEV__
-                ? ["EMULATOR", testDeviceId]
-                : [testDeviceId],
-        });
-
-        // 동의 폼이 필요할 경우 표시
-        if (
-            consentInfo.isConsentFormAvailable &&
-            consentInfo.status === AdsConsentStatus.REQUIRED
-        ) {
-            const { canRequestAds } =
-                await AdsConsent.loadAndShowConsentFormIfRequired();
-            if (!canRequestAds) {
-                return;
-            }
-        }
-
-        await mobileAds().setRequestConfiguration({
-            maxAdContentRating: MaxAdContentRating.T,
-            tagForChildDirectedTreatment: false,
-            tagForUnderAgeOfConsent: false,
-            testDeviceIdentifiers: __DEV__
-                ? ["EMULATOR", testDeviceId]
-                : [testDeviceId],
-        });
-
-        await mobileAds().initialize();
-        ADS_INIT_DONE = true;
-    } catch (e) {
-        errorLog("AdMob init error:", e);
-    }
-}
 
 /** 이미 답한 광고 추적(ATT) 결과를 Facebook SDK 에 알린다. 묻지는 않는다. */
 async function syncAdvertiserTracking() {
@@ -217,8 +166,9 @@ export function useBootstrapApp(
                 //  - 건강: 러닝을 시작할 때 (useStartRun)
                 //  - 알림·광고 추적(ATT): 첫 러닝을 마친 뒤 결과 화면에서
                 //    (useAskPermissionsAfterRun)
-                // 광고는 로그인한 뒤에만 초기화해, 광고 동의(UMP) 창이 로그인 화면에
-                // 뜨지 않게 한다. ATT 전에 받은 광고는 맞춤 광고가 아닐 뿐 보여 줄 수 있다.
+                // 광고 동의(UMP) 폼도 ATT 창을 띄우므로 여기서는 띄우지 않는다.
+                // 로그인했으면 동의 상태만 받아, 이미 받은 동의로 광고를 켠다.
+                // 동의 받기 전에도 켜지면 맞춤 광고가 아닐 뿐 보여 줄 수 있다.
                 if (isLoggedIn) {
                     runAfterInteractions(async () => {
                         try {
@@ -226,7 +176,13 @@ export function useBootstrapApp(
                         } catch (e) {
                             errorLog("ATT status error:", e);
                         }
-                        await initAds();
+                        try {
+                            await refreshAdsConsentInfo();
+                        } catch (e) {
+                            // 받지 못해도 지난번 동의로 광고를 켜 본다.
+                            errorLog("Ads consent info error:", e);
+                        }
+                        await startAdsIfAllowed();
                     });
                 }
             } catch (e) {

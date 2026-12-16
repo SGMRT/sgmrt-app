@@ -1,10 +1,8 @@
 import { DefaultLogo } from "@/assets/icons/icons";
 import { ChevronIcon } from "@/assets/svgs/svgs";
 import { CourseResponse } from "@/src/apis/types/course";
-import { errorLog } from "@/src/utils/devLog";
 import { getDistance } from "@/src/utils/mapUtils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Pressable, StyleSheet, View } from "react-native";
 import { BottomModal, DualFilter, EmptyListView, FilterButton, FilterRow, GhostLabel, Section, useTabBarHeight, Typography, UserCount } from "@/src/components/ui";
@@ -18,6 +16,7 @@ import { core } from "@/src/design-system/tokens/colors";
 import { LinearGradient } from "expo-linear-gradient";
 import { Tabs } from "@/src/design-system/molecules/Tabs";
 import { useAuthStore } from "@/src/store/authState";
+import { useLocationInfoStore } from "@/src/store/locationInfo";
 
 interface CourseListViewProps {
     courses: CourseResponse[];
@@ -46,59 +45,28 @@ const CourseListView = ({
     const [filter, setFilter] = useState<"near" | "trend">("near");
     const [sortedCourses, setSortedCourses] = useState<CourseResponse[]>([]);
 
+    // 가까운 순은 위치 갱신 훅(useLocationInfoUpdater)이 저장해 둔 위치로 정렬한다.
+    //
+    // 여기서 위치 권한을 다시 묻고 현재 위치를 새로 받으면, 홈 지도가 묻는 권한 창과
+    // 겹치고 허용 직후에는 위치가 아직 없어 실패한다(kCLError 0). 저장된 위치가
+    // 없으면 인기순으로 보여 주고, 위치가 들어오면 다시 정렬한다.
+    const userCoords = useLocationInfoStore((s) => s.coords);
     useEffect(() => {
-        const sortCourses = async () => {
-            if (filter === "near") {
-                try {
-                    const { status } =
-                        await Location.requestForegroundPermissionsAsync();
-                    if (status !== "granted") {
-                        errorLog("Permission to access location was denied");
-                        // 권한이 없으면 인기순으로 대체하거나 사용자에게 알림
-                        setSortedCourses(
-                            [...courses].sort(
-                                (a, b) => b.runnersCount - a.runnersCount
-                            )
-                        );
-                        return;
-                    }
-
-                    const userLocation =
-                        await Location.getCurrentPositionAsync();
-                    const newSorted = [...courses].sort((a, b) => {
-                        const distanceA = getDistance(
-                            {
-                                lat: userLocation.coords.latitude,
-                                lng: userLocation.coords.longitude,
-                            },
-                            { lat: a.startLat, lng: a.startLng }
-                        );
-                        const distanceB = getDistance(
-                            {
-                                lat: userLocation.coords.latitude,
-                                lng: userLocation.coords.longitude,
-                            },
-                            { lat: b.startLat, lng: b.startLng }
-                        );
-                        return distanceA - distanceB;
-                    });
-                    setSortedCourses(newSorted);
-                } catch (error) {
-                    errorLog("Failed to get location or sort courses:", error);
-                    // 에러 발생 시 기본 정렬 또는 다른 처리
-                    setSortedCourses(courses);
-                }
-            } else {
-                // filter === "trend"
-                const newSorted = [...courses].sort(
-                    (a, b) => b.runnersCount - a.runnersCount
-                );
-                setSortedCourses(newSorted);
-            }
-        };
-
-        sortCourses();
-    }, [filter, courses]);
+        const byRunners = [...courses].sort(
+            (a, b) => b.runnersCount - a.runnersCount
+        );
+        if (filter !== "near" || !userCoords) {
+            setSortedCourses(byRunners);
+            return;
+        }
+        setSortedCourses(
+            [...courses].sort(
+                (a, b) =>
+                    getDistance(userCoords, { lat: a.startLat, lng: a.startLng }) -
+                    getDistance(userCoords, { lat: b.startLat, lng: b.startLng })
+            )
+        );
+    }, [filter, courses, userCoords]);
 
     // 정렬 고르기는 따로 떠오르는 시트로 연다.
     //
