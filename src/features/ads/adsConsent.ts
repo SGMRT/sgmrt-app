@@ -5,6 +5,7 @@ import mobileAds, {
     AdsConsentInfoOptions,
     MaxAdContentRating,
 } from "react-native-google-mobile-ads";
+import { ADS_ENABLED } from "./adsEnabled";
 
 // 개발 빌드는 광고를 그리지 않으므로(useShouldShowAd) 광고 동의(UMP) 창을
 // EEA 기준으로 강제로 띄우지 않는다. 동의 창을 시험할 때만
@@ -36,6 +37,7 @@ function consentInfoOptions(): AdsConsentInfoOptions {
  * (gatherAdsConsent) 띄운다.
  */
 export async function refreshAdsConsentInfo(): Promise<void> {
+    if (!ADS_ENABLED) return;
     await AdsConsent.requestInfoUpdate(consentInfoOptions());
 }
 
@@ -44,6 +46,7 @@ export async function refreshAdsConsentInfo(): Promise<void> {
  * 러닝을 마친 뒤 알림 다음에 부른다.
  */
 export async function gatherAdsConsent(): Promise<void> {
+    if (!ADS_ENABLED) return;
     await AdsConsent.gatherConsent(consentInfoOptions());
 }
 
@@ -52,6 +55,7 @@ export async function gatherAdsConsent(): Promise<void> {
  * 동의를 아직 받지 못했으면 켜지 않고, 동의를 받은 뒤 다시 부르면 켠다.
  */
 export async function startAdsIfAllowed(): Promise<boolean> {
+    if (!ADS_ENABLED) return false;
     if (adsStarted) return true;
     try {
         const { canRequestAds } = await AdsConsent.getConsentInfo();
