@@ -47,6 +47,9 @@ export default function CompactNativeAdRow({ style }: Props) {
 
         AdsConsent.getConsentInfo().then((info) => {
             if (!isMountedRef.current) return;
+            // 동의를 받지 못했으면(새 사용자는 첫 러닝 전까지) 요청하지 않는다.
+            // 비맞춤 광고(npa)도 요청은 요청이다. 광고 SDK 도 이때는 켜지 않는다.
+            if (!info.canRequestAds) return;
 
             const npa = info.status !== AdsConsentStatus.OBTAINED;
 

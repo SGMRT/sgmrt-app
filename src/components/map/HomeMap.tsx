@@ -330,9 +330,11 @@ export default function HomeMap({
             });
     }, [center, locationGranted, onRefreshableChange]);
 
+    // 처음 위치를 못 받으면 새로고침 버튼이 뜬다. 그 버튼(refreshKey)이 다시 잡게 한다.
+    // 중심이 이미 있으면 initializeCenter 가 아무것도 하지 않는다.
     useEffect(() => {
         initializeCenter();
-    }, [initializeCenter]);
+    }, [initializeCenter, refreshKey]);
 
     useEffect(() => {
         setShowListView(false);

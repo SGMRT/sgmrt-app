@@ -76,10 +76,13 @@ describe("useAppPermissions — HEALTHKIT", () => {
 
     await request("HEALTHKIT")
 
+    // 훅은 쓰기 목록을 toWrite 로, 원시 API 는 toShare 로 받는다
+    const hook = (useHealthkitAuthorization as jest.Mock).mock.calls[0][0]
     const asked = getStatus.mock.calls[0][0]
-    expect(asked.toRead).toContain("HKQuantityTypeIdentifierHeartRate")
-    expect(asked.toWrite).toContain("HKWorkoutRouteTypeIdentifier")
-    expect((useHealthkitAuthorization as jest.Mock).mock.calls[0][0]).toBe(asked)
+    expect(asked.toRead).toEqual(hook.toRead)
+    expect(asked.toShare).toEqual(hook.toWrite)
+    expect(asked.toShare).toContain("HKWorkoutRouteTypeIdentifier")
+    expect(asked).not.toHaveProperty("toWrite")
   })
 
   it("이미 답했으면 다시 묻지 않는다", async () => {

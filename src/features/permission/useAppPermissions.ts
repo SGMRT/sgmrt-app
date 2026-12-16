@@ -124,7 +124,12 @@ async function readHealthKitStatus(): Promise<AuthorizationRequestStatus> {
     if (Platform.OS !== "ios" || !isHealthDataAvailable()) {
         return AuthorizationRequestStatus.unknown;
     }
-    return await getRequestStatusForAuthorization(HEALTHKIT_AUTH);
+    // 훅은 쓰기 목록을 toWrite 로 받지만 원시 API 는 toShare 로 받는다.
+    // 그대로 넘기면 쓰기 권한이 빠져, 읽기만 허용된 상태를 "물을 필요 없음"으로 본다.
+    return await getRequestStatusForAuthorization({
+        toRead: HEALTHKIT_AUTH.toRead,
+        toShare: HEALTHKIT_AUTH.toWrite,
+    });
 }
 
 /**

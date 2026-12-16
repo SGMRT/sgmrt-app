@@ -181,7 +181,7 @@ export default function Run() {
                     runTime: Math.round(context.stats.totalTimeMs / 1000),
                     isPublic: true,
                 });
-                markRunFinished();
+                markRunFinished(response.runningId);
                 router.replace({
                     pathname:
                         "/stats/result/[runningId]/[courseId]/[ghostRunningId]",

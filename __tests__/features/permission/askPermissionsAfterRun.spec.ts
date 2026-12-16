@@ -47,11 +47,15 @@ import {
 } from "@/src/features/permission/askPermissionsAfterRun"
 import { markRunFinished } from "@/src/features/permission/runFinishedSignal"
 
+/** 방금 저장한 기록과, 목록에서 여는 지난 기록 */
+const RUN = 3420
+const PAST_RUN = 3000
+
 /** 앞 테스트가 남긴 "방금 러닝을 마쳤다" 표시를 비운다 */
 async function drainRunFinished() {
   mockGetNotif.mockResolvedValue({ status: "denied" })
   mockGetATT.mockResolvedValue({ status: "denied" })
-  await askPermissionsAfterRun()
+  await askPermissionsAfterRun(RUN)
   jest.clearAllMocks()
 }
 
@@ -82,7 +86,7 @@ describe("askPermissionsAfterRun", () => {
 
   it("러닝을 마치지 않았으면 아무것도 묻지 않는다", async () => {
 
-    await askPermissionsAfterRun()
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestNotif).not.toHaveBeenCalled()
     expect(mockGatherConsent).not.toHaveBeenCalled()
@@ -90,8 +94,8 @@ describe("askPermissionsAfterRun", () => {
   })
 
   it("알림, 광고 동의 폼, 광고 켜기 순서로 진행한다", async () => {
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     const notif = mockRequestNotif.mock.invocationCallOrder[0]
     const consent = mockGatherConsent.mock.invocationCallOrder[0]
@@ -106,8 +110,8 @@ describe("askPermissionsAfterRun", () => {
       mockGetATT.mockResolvedValue({ status: "granted" })
     })
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestATT).not.toHaveBeenCalled()
     expect(mockSetTracking).toHaveBeenCalledWith(true)
@@ -116,8 +120,8 @@ describe("askPermissionsAfterRun", () => {
   it("동의 폼이 실패해도 광고 추적은 직접 묻고 광고를 켠다", async () => {
     mockGatherConsent.mockRejectedValue(new Error("form failed"))
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestATT).toHaveBeenCalledTimes(1)
     expect(mockStartAds).toHaveBeenCalledTimes(1)
@@ -127,8 +131,8 @@ describe("askPermissionsAfterRun", () => {
     let answerNotif: (v: { status: string }) => void = () => {}
     mockRequestNotif.mockReturnValue(new Promise((r) => (answerNotif = r)))
 
-    markRunFinished()
-    const pending = askPermissionsAfterRun()
+    markRunFinished(RUN)
+    const pending = askPermissionsAfterRun(RUN)
     await flush()
     expect(mockRequestNotif).toHaveBeenCalledTimes(1)
     expect(mockRequestATT).not.toHaveBeenCalled()
@@ -140,8 +144,8 @@ describe("askPermissionsAfterRun", () => {
 
   it("알림을 허용하면 푸시 토큰을 서버에 등록한다", async () => {
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
     await flush()
 
     expect(mockRegisterDevice).toHaveBeenCalledWith("ExponentPushToken[test]")
@@ -150,8 +154,8 @@ describe("askPermissionsAfterRun", () => {
   it("알림을 거절하면 토큰을 받지 않는다", async () => {
     mockRequestNotif.mockResolvedValue({ status: "denied" })
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
     await flush()
 
     expect(mockGetToken).not.toHaveBeenCalled()
@@ -161,8 +165,8 @@ describe("askPermissionsAfterRun", () => {
   it("광고 추적 결과를 Facebook SDK에 알린다", async () => {
     mockRequestATT.mockResolvedValue({ status: "denied" })
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockSetTracking).toHaveBeenCalledWith(false)
   })
@@ -171,8 +175,8 @@ describe("askPermissionsAfterRun", () => {
     mockGetNotif.mockResolvedValue({ status: "denied" })
     mockGetATT.mockResolvedValue({ status: "granted" })
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestNotif).not.toHaveBeenCalled()
     expect(mockRequestATT).not.toHaveBeenCalled()
@@ -180,9 +184,9 @@ describe("askPermissionsAfterRun", () => {
 
   it("러닝 한 번에 한 번만 묻는다", async () => {
 
-    markRunFinished()
-    await askPermissionsAfterRun()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestNotif).toHaveBeenCalledTimes(1)
     expect(mockRequestATT).toHaveBeenCalledTimes(1)
@@ -191,17 +195,40 @@ describe("askPermissionsAfterRun", () => {
   it("알림 권한 확인이 실패해도 광고 추적은 묻는다", async () => {
     mockGetNotif.mockRejectedValue(new Error("boom"))
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestATT).toHaveBeenCalledTimes(1)
+  })
+
+  it("다른 기록의 결과에서는 묻지 않고, 그 기록의 결과에서 묻는다", async () => {
+    // 결과 화면을 1초 안에 나가 표시가 남은 채 지난 기록을 연 경우
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(PAST_RUN)
+    expect(mockRequestNotif).not.toHaveBeenCalled()
+    expect(mockGatherConsent).not.toHaveBeenCalled()
+
+    await askPermissionsAfterRun(RUN)
+    expect(mockRequestNotif).toHaveBeenCalledTimes(1)
+  })
+
+  it("알림을 이미 허용했으면 묻지 않고 기기만 등록한다", async () => {
+    // 프로필에서 먼저 허용한 경우
+    mockGetNotif.mockResolvedValue({ status: "granted" })
+
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
+    await flush()
+
+    expect(mockRequestNotif).not.toHaveBeenCalled()
+    expect(mockRegisterDevice).toHaveBeenCalledWith("ExponentPushToken[test]")
   })
 
   it("iOS가 아니면 광고 추적을 묻지 않는다", async () => {
     Object.defineProperty(Platform, "OS", { value: "android", configurable: true })
 
-    markRunFinished()
-    await askPermissionsAfterRun()
+    markRunFinished(RUN)
+    await askPermissionsAfterRun(RUN)
 
     expect(mockRequestNotif).toHaveBeenCalledTimes(1)
     expect(mockGetATT).not.toHaveBeenCalled()
@@ -222,8 +249,8 @@ describe("useAskPermissionsAfterRun", () => {
   })
 
   it("결과 화면이 뜨고 잠시 뒤에 묻는다", async () => {
-    markRunFinished()
-    await renderHook(() => useAskPermissionsAfterRun())
+    markRunFinished(RUN)
+    await renderHook(() => useAskPermissionsAfterRun(RUN))
 
     jest.advanceTimersByTime(PROMPT_DELAY_MS - 1)
     await flush()
@@ -236,8 +263,8 @@ describe("useAskPermissionsAfterRun", () => {
   })
 
   it("그 전에 화면을 떠나면 묻지 않는다", async () => {
-    markRunFinished()
-    const { unmount } = await renderHook(() => useAskPermissionsAfterRun())
+    markRunFinished(RUN)
+    const { unmount } = await renderHook(() => useAskPermissionsAfterRun(RUN))
 
     await unmount()
     jest.advanceTimersByTime(PROMPT_DELAY_MS * 2)

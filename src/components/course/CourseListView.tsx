@@ -17,6 +17,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Tabs } from "@/src/design-system/molecules/Tabs";
 import { useAuthStore } from "@/src/store/authState";
 import { useLocationInfoStore } from "@/src/store/locationInfo";
+import { useForegroundLocationGranted } from "@/src/features/permission/useForegroundLocationGranted";
+import { devLog } from "@/src/utils/devLog";
+import * as Location from "expo-location";
 
 interface CourseListViewProps {
     courses: CourseResponse[];
@@ -45,12 +48,36 @@ const CourseListView = ({
     const [filter, setFilter] = useState<"near" | "trend">("near");
     const [sortedCourses, setSortedCourses] = useState<CourseResponse[]>([]);
 
-    // 가까운 순은 위치 갱신 훅(useLocationInfoUpdater)이 저장해 둔 위치로 정렬한다.
+    // 가까운 순은 기기가 마지막으로 잰 위치로 정렬한다.
     //
     // 여기서 위치 권한을 다시 묻고 현재 위치를 새로 받으면, 홈 지도가 묻는 권한 창과
-    // 겹치고 허용 직후에는 위치가 아직 없어 실패한다(kCLError 0). 저장된 위치가
-    // 없으면 인기순으로 보여 주고, 위치가 들어오면 다시 정렬한다.
-    const userCoords = useLocationInfoStore((s) => s.coords);
+    // 겹치고 허용 직후에는 위치가 아직 없어 실패한다(kCLError 0). 그래서 권한이 있을
+    // 때만, 새로 재지 않는 getLastKnownPositionAsync 로 읽는다. 그것도 없으면 주소를
+    // 갱신할 때 저장한 위치(몇 km 낡을 수 있다)를 쓰고, 그것도 없으면 인기순으로 둔다.
+    const locationGranted = useForegroundLocationGranted();
+    const storedCoords = useLocationInfoStore((s) => s.coords);
+    const [lastKnownCoords, setLastKnownCoords] = useState<{
+        lat: number;
+        lng: number;
+    } | null>(null);
+    useEffect(() => {
+        if (filter !== "near" || !locationGranted) return;
+        let cancelled = false;
+        Location.getLastKnownPositionAsync()
+            .then((position) => {
+                if (cancelled || !position) return;
+                setLastKnownCoords({
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                });
+            })
+            .catch((e) => devLog("last known position unavailable", e));
+        return () => {
+            cancelled = true;
+        };
+    }, [filter, locationGranted, courses]);
+    const userCoords = lastKnownCoords ?? storedCoords;
+
     useEffect(() => {
         const byRunners = [...courses].sort(
             (a, b) => b.runnersCount - a.runnersCount

@@ -207,7 +207,7 @@ export function useRunSaveFlow({
                 });
                 // 저장 성공 시 HealthKit 저장 완료로 표시
                 healthKitSavedRef.current = true;
-                markRunFinished();
+                markRunFinished(response.runningId);
 
                 setRunSaveResult({
                     runningId: response.runningId,

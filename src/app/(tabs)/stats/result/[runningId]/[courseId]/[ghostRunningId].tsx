@@ -60,8 +60,8 @@ export default function Result() {
     const [isTabBar, setIsTabBar] = useState(false);
     // 아래 버튼 띠를 쓰는 동안에는 탭 바를 감춘다.
     useHideTabBar(!isTabBar);
-    // 러닝을 막 마치고 들어왔을 때만 알림·광고 추적 권한을 묻는다
-    useAskPermissionsAfterRun();
+    // 이 기록을 막 저장하고 들어왔을 때만 알림·광고 추적 권한을 묻는다
+    useAskPermissionsAfterRun(Number(runningId));
     const [recordTitle, setRecordTitle] = useState("");
 
     const bottomSheetRef = useRef<BottomSheetModal>(null);
