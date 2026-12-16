@@ -23,6 +23,14 @@ jest.mock("react-native-google-mobile-ads", () => ({
 
 jest.mock("@/src/utils/devLog", () => ({ devLog: jest.fn(), errorLog: jest.fn() }))
 
+// 광고 스위치. 기존 테스트는 켜진 상태를, 마지막 묶음은 꺼진 상태를 본다.
+const mockAds = { enabled: true }
+jest.mock("@/src/features/ads/adsEnabled", () => ({
+  get ADS_ENABLED() {
+    return mockAds.enabled
+  },
+}))
+
 type AdsConsentModule = typeof import("@/src/features/ads/adsConsent")
 
 /** 광고를 켰는지 기억하는 모듈 상태를 테스트마다 새로 시작한다 */
@@ -97,5 +105,33 @@ describe("adsConsent", () => {
     const { startAdsIfAllowed } = loadModule()
 
     await expect(startAdsIfAllowed()).resolves.toBe(false)
+  })
+
+  describe("광고를 꺼 두면", () => {
+    beforeEach(() => {
+      mockAds.enabled = false
+      mockGetConsentInfo.mockResolvedValue({ canRequestAds: true })
+    })
+    afterEach(() => {
+      mockAds.enabled = true
+    })
+
+    it("동의 상태도 받지 않고 동의 폼도 띄우지 않는다", async () => {
+      const { refreshAdsConsentInfo, gatherAdsConsent } = loadModule()
+
+      await refreshAdsConsentInfo()
+      await gatherAdsConsent()
+
+      expect(mockRequestInfoUpdate).not.toHaveBeenCalled()
+      expect(mockGatherConsent).not.toHaveBeenCalled()
+    })
+
+    it("동의가 있어도 광고 SDK 를 켜지 않는다", async () => {
+      const { startAdsIfAllowed } = loadModule()
+
+      await expect(startAdsIfAllowed()).resolves.toBe(false)
+      expect(mockInitialize).not.toHaveBeenCalled()
+      expect(mockSetRequestConfiguration).not.toHaveBeenCalled()
+    })
   })
 })

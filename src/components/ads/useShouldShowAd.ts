@@ -1,5 +1,6 @@
 import { usePathname, useRootNavigationState } from "expo-router";
 import { useMemo } from "react";
+import { ADS_ENABLED } from "@/src/features/ads/adsEnabled";
 
 export function useShouldShowAd() {
     const pathname = usePathname();
@@ -7,6 +8,9 @@ export function useShouldShowAd() {
     const routerReady = !!navState?.key;
 
     return useMemo(() => {
+        // 광고를 꺼 두었으면(adsEnabled) 어디에도 그리지 않는다. 그리지 않으면 광고 요청도 없다.
+        if (!ADS_ENABLED) return false;
+
         // 개발 빌드에서는 광고를 그리지 않는다.
         //
         // 개발 빌드는 TestIds.NATIVE 를 쓰는데, 구글의 테스트 광고 응답이
