@@ -90,7 +90,15 @@ type HKAuthState = {
 
 /** 앱이 읽고 쓰는 HealthKit 타입 */
 const HEALTHKIT_AUTH = {
-    toRead: ["HKQuantityTypeIdentifierHeartRate", "HKWorkoutTypeIdentifier"],
+    // 경로·거리·속도·칼로리는 워치가 저장한 운동을 폰 기록으로 옮길 때 읽는다
+    toRead: [
+        "HKQuantityTypeIdentifierHeartRate",
+        "HKWorkoutTypeIdentifier",
+        "HKWorkoutRouteTypeIdentifier",
+        "HKQuantityTypeIdentifierActiveEnergyBurned",
+        "HKQuantityTypeIdentifierDistanceWalkingRunning",
+        "HKQuantityTypeIdentifierRunningSpeed",
+    ],
     toWrite: [
         "HKQuantityTypeIdentifierDistanceWalkingRunning",
         "HKQuantityTypeIdentifierActiveEnergyBurned",

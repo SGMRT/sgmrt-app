@@ -3,7 +3,7 @@ import {
     pause,
     resume,
     start,
-    startWorkout,
+    startFlowSafely,
     stop,
 } from "@/modules/expo-watch-module";
 import { captureError, ERROR_PRIORITY } from "@/src/utils/sentryTools";
@@ -14,6 +14,11 @@ import { RunStatus } from "../types";
 export function useHeartRate(context: RunContext) {
     const prevStatus = useRef<RunStatus>("IDLE");
     const isWatchAvailable = useRef(true);
+    const contextRef = useRef(context);
+
+    useEffect(() => {
+        contextRef.current = context;
+    }, [context]);
 
     useEffect(() => {
         if (!isWatchAvailable.current) return;
@@ -21,7 +26,6 @@ export function useHeartRate(context: RunContext) {
         const prev = prevStatus.current;
         const curr = context.status;
         prevStatus.current = curr;
-
         const ts = nowIso();
 
         // 워치 네이티브 호출은 실패 시 reject하는 async 함수다.
@@ -43,7 +47,7 @@ export function useHeartRate(context: RunContext) {
         if ((prev === "IDLE" || prev === "READY") && curr === "RUNNING") {
             // start 실패 시 워치를 비활성화해 이후 호출을 막는다
             start()
-                .then(() => startWorkout("running", ts))
+                .then(() => startFlowSafely(ts))
                 .catch(onFailure("start", true));
         } else if (curr === "RUNNING" || curr === "RUNNING_EXTENDED") {
             // pause/resume 실패는 일시적일 수 있으므로 비활성화하지 않고 복구 여지를 남긴다

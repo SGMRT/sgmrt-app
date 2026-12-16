@@ -8,7 +8,7 @@ import type { RunStatus } from "@/src/features/run/types"
 jest.mock("@/modules/expo-watch-module", () => ({
   nowIso: () => "2026-01-01T00:00:00.000Z",
   start: jest.fn(() => Promise.resolve()),
-  startWorkout: jest.fn(() => Promise.resolve()),
+  startFlowSafely: jest.fn(() => Promise.resolve(() => {})),
   resume: jest.fn(() => Promise.resolve()),
   pause: jest.fn(() => Promise.resolve()),
   stop: jest.fn(() => Promise.resolve()),
@@ -38,17 +38,17 @@ describe("useHeartRate", () => {
   beforeEach(async () => {
     jest.clearAllMocks()
     ;(watch.start as jest.Mock).mockResolvedValue(undefined)
-    ;(watch.startWorkout as jest.Mock).mockResolvedValue(undefined)
+    ;(watch.startFlowSafely as jest.Mock).mockResolvedValue(() => {})
     ;(watch.resume as jest.Mock).mockResolvedValue(undefined)
     ;(watch.pause as jest.Mock).mockResolvedValue(undefined)
     ;(watch.stop as jest.Mock).mockResolvedValue(undefined)
   })
 
-  it("IDLE→RUNNING 전환 시 start와 startWorkout을 호출한다", async () => {
+  it("IDLE→RUNNING 전환 시 워치를 깨우고 운동을 시작한다", async () => {
     const { rerender } = await render(ctx("IDLE"))
     await rerender({ c: ctx("RUNNING") })
 
-    await waitFor(() => expect(watch.startWorkout).toHaveBeenCalled())
+    await waitFor(() => expect(watch.startFlowSafely).toHaveBeenCalled())
     expect(watch.start).toHaveBeenCalled()
   })
 
