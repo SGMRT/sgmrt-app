@@ -3,13 +3,20 @@ import HealthKit
 import WatchConnectivity
 import os
 
-// 브리지: NSObject 상속 + WCSessionDelegate 구현
-fileprivate final class WCBridge: NSObject, WCSessionDelegate {
+/// 폰과 워치 앱 사이의 WatchConnectivity 연결.
+///
+/// 폰이 보내는 것은 두 가지다.
+/// - 명령(pause·resume·stop): 늦게라도 닿아야 한다. 워치가 바로 받을 수 있으면 메시지로,
+///   아니면 applicationContext 로 보낸다. applicationContext 는 마지막 값만 남으므로
+///   지난 명령이 쌓였다가 나중에 한꺼번에 재생되지 않는다.
+/// - 동기화(거리·시간·페이스): 자주 보내고 낡으면 쓸모가 없다. 바로 받을 수 있을 때만 보낸다.
+fileprivate final class WatchLink: NSObject, WCSessionDelegate {
   weak var module: ExpoWatchModule?
   private let logger = Logger(subsystem: "ExpoWatchModule", category: "WC")
-  private var pending: [[String: Any]] = []
+  private var activationWaiters: [CheckedContinuation<Void, Never>] = []
+  private let lock = NSLock()
 
-  fileprivate let iso: ISO8601DateFormatter = {
+  let iso: ISO8601DateFormatter = {
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     return f
@@ -18,199 +25,171 @@ fileprivate final class WCBridge: NSObject, WCSessionDelegate {
   func activate() {
     guard WCSession.isSupported() else { return }
     let s = WCSession.default
-    if s.delegate == nil { // 중복 세팅 방지
-      s.delegate = self
-    }
-    if s.activationState != .activated {
-      s.activate()
+    if s.delegate == nil { s.delegate = self }
+    if s.activationState != .activated { s.activate() }
+  }
+
+  /// 활성화가 끝날 때까지 기다린다. isPaired·isWatchAppInstalled 는 그 뒤에야 맞는 값이다.
+  func waitUntilActivated(timeout: TimeInterval = 2) async {
+    activate()
+    guard WCSession.isSupported(), WCSession.default.activationState != .activated else { return }
+    await withTaskGroup(of: Void.self) { group in
+      group.addTask {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+          self.lock.lock()
+          if WCSession.default.activationState == .activated {
+            self.lock.unlock()
+            cont.resume()
+            return
+          }
+          self.activationWaiters.append(cont)
+          self.lock.unlock()
+        }
+      }
+      group.addTask { try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000)) }
+      await group.next()
+      group.cancelAll()
     }
   }
 
-  @discardableResult
-  func sendCommand(_ dict: [String: Any]) async -> Bool {
-    activate()
+  /// 워치 앱을 쓸 수 있는가. 짝지은 워치가 없거나 앱이 깔리지 않았으면 false.
+  var canReachWatchApp: Bool {
     guard WCSession.isSupported() else { return false }
     let s = WCSession.default
-    guard s.isPaired, s.isWatchAppInstalled else { return false }
+    return s.activationState == .activated && s.isPaired && s.isWatchAppInstalled
+  }
 
-    var payload = dict
-    if payload["eventTs"] == nil { payload["eventTs"] = iso.string(from: Date()) }
-
-    guard let data = try? JSONSerialization.data(withJSONObject: payload) else {
-      return false
-    }
-
-    // 1) reachable이면 즉시 전송
+  func sendCommand(_ cmd: String, eventTs: String?) -> Bool {
+    guard canReachWatchApp else { return false }
+    let payload: [String: Any] = [
+      "cmd": cmd,
+      "eventTs": eventTs ?? iso.string(from: Date()),
+    ]
+    let s = WCSession.default
     if s.isReachable {
-      s.sendMessageData(data, replyHandler: nil) { err in
-        self.logger.debug("sendMessageData failed: \(err.localizedDescription)")
-        // 실패 시 큐에 넣어 재시도
-        self.pending.append(payload)
+      s.sendMessage(payload, replyHandler: nil) { [weak self] err in
+        self?.logger.debug("command \(cmd, privacy: .public) failed, using context: \(err.localizedDescription, privacy: .public)")
+        try? s.updateApplicationContext(payload)
       }
       return true
     }
-
-    // 2) reachable이 아니면, 최신 상태 보장용으로 applicationContext 시도
     do {
       try s.updateApplicationContext(payload)
       return true
     } catch {
-      self.logger.debug("updateApplicationContext failed: \(error.localizedDescription)")
-      // 3) 최후 폴백: 배달 보장(지연 가능)
-      s.transferUserInfo(payload)
-      return true
+      logger.debug("updateApplicationContext failed: \(error.localizedDescription, privacy: .public)")
+      return false
     }
   }
 
-  // MARK: - 재전송 훅
-  private func flushPendingIfPossible() {
-    let s = WCSession.default
-    guard s.isReachable, !pending.isEmpty else { return }
-    let items = pending
-    pending.removeAll()
-    for p in items {
-      if let data = try? JSONSerialization.data(withJSONObject: p) {
-        s.sendMessageData(data, replyHandler: nil) { err in
-          self.logger.debug("retry sendMessageData failed: \(err.localizedDescription)")
-          // 다시 실패하면 applicationContext → transferUserInfo 순으로 보전
-          do { try s.updateApplicationContext(p) }
-          catch { s.transferUserInfo(p) }
-        }
-      }
-    }
+  func sendSync(_ payload: [String: Any]) {
+    guard canReachWatchApp, WCSession.default.isReachable else { return }
+    // JS 의 null 은 NSNull 로 온다. WatchConnectivity 는 property list 타입만 받으므로 뺀다.
+    var body = payload.filter { !($0.value is NSNull) }
+    body["type"] = "sync"
+    WCSession.default.sendMessage(body, replyHandler: nil, errorHandler: nil)
   }
 
-  // MARK: - WCSessionDelegate
+  // MARK: WCSessionDelegate
+
   func session(_ session: WCSession,
                activationDidCompleteWith activationState: WCSessionActivationState,
                error: Error?) {
-    module?.emit("watchState", [
-      "state": "\(activationState.rawValue)",
-      "error": error?.localizedDescription ?? NSNull()
-    ])
-    flushPendingIfPossible()
-  }
-
-  func sessionReachabilityDidChange(_ session: WCSession) {
-    flushPendingIfPossible()
+    if let error { logger.debug("activation failed: \(error.localizedDescription, privacy: .public)") }
+    lock.lock()
+    let waiters = activationWaiters
+    activationWaiters.removeAll()
+    lock.unlock()
+    waiters.forEach { $0.resume() }
   }
 
   func sessionDidBecomeInactive(_ session: WCSession) {}
   func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
 
-  func session(_ session: WCSession, didReceiveMessageData messageData: Data) {
-    guard let obj = try? JSONSerialization.jsonObject(with: messageData) as? [String: Any] else { return }
-    forward(obj)
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    forward(message)
   }
 
-  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String : Any] = [:]) {
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
     forward(userInfo)
   }
 
   private func forward(_ obj: [String: Any]) {
-    print("forward", obj);
-    let type = (obj["type"] as? String) ?? inferTypeFallback(obj)
-    switch type {
+    switch obj["type"] as? String {
     case "state":
       module?.emit("watchState", [
         "state": obj["state"] ?? NSNull(),
         "reason": obj["reason"] ?? NSNull(),
-        "ts": obj["ts"] ?? NSNull()
+        "ts": obj["ts"] ?? NSNull(),
       ])
     case "bpm":
       module?.emit("heartRate", [
         "bpm": obj["bpm"] ?? 0,
-        "ts": obj["ts"] ?? NSNull()
+        "ts": obj["ts"] ?? NSNull(),
+      ])
+    case "control":
+      module?.emit("watchControl", [
+        "action": obj["action"] ?? NSNull(),
+        "ts": obj["ts"] ?? NSNull(),
       ])
     default:
       break
     }
   }
-
-  private func inferTypeFallback(_ obj: [String: Any]) -> String {
-    if obj["bpm"] != nil { return "bpm" }
-    if obj["state"] != nil { return "state" }
-    return "unknown"
-  }
 }
 
-// 실제 Expo 모듈: BaseModule만 상속 (NSObject 상속 금지)
 public final class ExpoWatchModule: Module {
   private let healthStore = HKHealthStore()
   private let logger = Logger(subsystem: "ExpoWatchModule", category: "HK")
   private var hasListeners = false
-  private let wc = WCBridge() // 델리게이트 보유
+  private let link = WatchLink()
 
   public func definition() -> ModuleDefinition {
     Name("ExpoWatchModule")
 
     OnCreate {
-      self.wc.module = self
-      self.wc.activate()
+      self.link.module = self
+      self.link.activate()
     }
 
-    Events("heartRate", "watchState")
+    Events("heartRate", "watchState", "watchControl")
     OnStartObserving { self.hasListeners = true }
-    OnStopObserving  { self.hasListeners = false }
-    
+    OnStopObserving { self.hasListeners = false }
 
-    // 워치 앱 띄우고 → 즉시 start 명령
-    AsyncFunction("startWatchApp") { () -> Bool in
-      guard WCSession.isSupported(),
-            WCSession.default.isPaired,
-            WCSession.default.isWatchAppInstalled,
-            HKHealthStore.isHealthDataAvailable() else { return false }
-
-      do {
-        let config = HKWorkoutConfiguration()
-        config.activityType = .running
-        config.locationType = .outdoor
-        try await self.healthStore.startWatchApp(toHandle: config)
-
-        // 🔽 바로 워치에 start 명령 (워치가 단독 러닝 중이면 무시됨)
-        _ = await self.wc.sendCommand([
-          "cmd": "start",
-          "activity": "running",
-          "eventTs": self.wc.iso.string(from: Date()),
-          "origin": "phone"
-        ])
-
-        return true
-      } catch {
-        self.logger.debug("startWatchApp failed: \(error.localizedDescription)")
-        return false
+    /// 워치 앱을 띄우고 러닝을 시작하게 한다.
+    ///
+    /// 워치 앱은 `handle(_ workoutConfiguration:)` 에서 스스로 운동을 시작하므로
+    /// 시작 명령을 따로 보내지 않는다. 짝지은 워치나 워치 앱이 없으면 오류가 아니라
+    /// "unavailable" 을 돌려준다.
+    AsyncFunction("startWatchWorkout") { () async throws -> String in
+      await self.link.waitUntilActivated()
+      guard self.link.canReachWatchApp, HKHealthStore.isHealthDataAvailable() else {
+        return "unavailable"
       }
+      let config = HKWorkoutConfiguration()
+      config.activityType = .running
+      config.locationType = .outdoor
+      try await self.healthStore.startWatchApp(toHandle: config)
+      return "started"
     }
 
-    AsyncFunction("sendSync") { (payload: [String: Any]) in
-      await self.wc.sendCommand(payload)
+    Function("pauseWatch") { (eventTs: String?) -> Bool in
+      self.link.sendCommand("pause", eventTs: eventTs)
     }
 
-    AsyncFunction("startWorkout") { (activity: String, eventTs: String?) -> Bool in
-      await self.wc.sendCommand([
-        "cmd": "start",
-        "activity": activity,
-        "eventTs": eventTs as Any,
-        "origin": "phone"
-      ])
+    Function("resumeWatch") { (eventTs: String?) -> Bool in
+      self.link.sendCommand("resume", eventTs: eventTs)
     }
 
-    AsyncFunction("pauseWatch")  { (eventTs: String?) -> Bool in
-      await self.wc.sendCommand(["cmd": "pause", "eventTs": eventTs as Any])
+    Function("stopWatch") { (eventTs: String?) -> Bool in
+      self.link.sendCommand("stop", eventTs: eventTs)
     }
 
-    AsyncFunction("resumeWatch") { (eventTs: String?) -> Bool in
-      await self.wc.sendCommand(["cmd": "resume", "eventTs": eventTs as Any])
+    Function("syncWatch") { (payload: [String: Any]) in
+      self.link.sendSync(payload)
     }
-
-    AsyncFunction("stopWatch")   { (eventTs: String?) -> Bool in
-      await self.wc.sendCommand(["cmd": "stop", "eventTs": eventTs as Any])
-    }
-
-    Function("activateWC") { self.wc.activate() }
   }
 
-  // JS 이벤트 내보내기 (리스너 있을 때만)
   fileprivate func emit(_ name: String, _ body: [String: Any]) {
     guard hasListeners else { return }
     sendEvent(name, body)

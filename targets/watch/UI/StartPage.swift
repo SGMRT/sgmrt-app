@@ -8,35 +8,30 @@
 import SwiftUI
 
 struct StartPage: View {
-  @EnvironmentObject var ui: WorkoutUI
-  
+  @EnvironmentObject var workout: WorkoutController
+  @State private var isStarting = false
+
   var body: some View {
-    ZStack {
-      VStack() {
-        
-        Spacer()
-        
-        // 러닝 시작 버튼
-        Button(action: {
-          print("== WATCH START BUTTON PRESSED ==")
-          AppDelegate.shared?.startOnWatch(activity: "running")
-        }) {
-          ZStack {
-            Circle()
-              .fill(.brand)
-              .frame(width: 120, height: 120)
-            Image(systemName: "play.fill")
-              .font(.system(size: 40, weight: .bold))
-              .foregroundStyle(.widgetBackground)
-          }
-        }
-        .buttonStyle(.plain)
-      
-        
-        Spacer()
+    Button {
+      isStarting = true
+      Task {
+        await workout.start(source: .watch)
+        isStarting = false
       }
-      .padding(.horizontal, 20)
-      .padding(.bottom, 24)
+    } label: {
+      ZStack {
+        Circle()
+          .fill(.brand)
+          .frame(width: 120, height: 120)
+        Image(systemName: "play.fill")
+          .font(.system(size: 40, weight: .bold))
+          .foregroundStyle(.black)
+      }
     }
+    .buttonStyle(.plain)
+    .disabled(isStarting)
+    .accessibilityLabel("러닝 시작")
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.black.ignoresSafeArea())
   }
 }

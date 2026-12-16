@@ -8,5 +8,4 @@ import SwiftUI
 
 extension ShapeStyle where Self == Color {
   static var brand: Color { Color("$accent") }
-  static var widgetBackground: Color { Color("$widgetBackground") }
 }

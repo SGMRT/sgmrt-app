@@ -9,6 +9,7 @@ import { ButtonWithMap, Countdown, LoadingLayer, StatsIndicator, TopBlurView, sh
 import { useRunVoice } from "@/src/features/audio/useRunVoice";
 import { useNow } from "@/src/features/run/hooks/useNow";
 import { useRunningSession } from "@/src/features/run/hooks/useRunningSession";
+import { useWatchControl } from "@/src/features/run/hooks/useWatchSession";
 import { buildUserRecordData } from "@/src/features/run/context/record";
 import {
     selectPolylineSegments,
@@ -162,6 +163,30 @@ export default function Run() {
         setIsSaving(true);
         controls.stop();
     }, [isSaving, context.telemetries, controls]);
+
+    /** 저장하기: 500m 미만이면 저장하지 않고 끝낸다 */
+    const finishRun = useCallback(() => {
+        if (context.stats.totalDistanceM < 500) {
+            controls.stop();
+            router.back();
+        } else {
+            requestSave();
+        }
+    }, [context.stats.totalDistanceM, controls, router, requestSave]);
+
+    useWatchControl({
+        onPause: () => {
+            if (context.status === "RUNNING") controls.pauseUser();
+        },
+        onResume: () => {
+            if (context.status === "PAUSED_USER") controls.resume();
+        },
+        onStop: () => {
+            if (context.status === "RUNNING" || context.status === "PAUSED_USER") {
+                finishRun();
+            }
+        },
+    });
 
     // 캡처 완료(성공/실패) 시 저장 수행
     useEffect(() => {
@@ -331,16 +356,7 @@ export default function Run() {
                                 {
                                     text: "저장하기",
                                     style: "default",
-                                    onPress: () => {
-                                        if (
-                                            context.stats.totalDistanceM < 500
-                                        ) {
-                                            controls.stop();
-                                            router.back();
-                                        } else {
-                                            requestSave();
-                                        }
-                                    },
+                                    onPress: finishRun,
                                 },
                                 {
                                     text: "뒤로가기",
@@ -381,16 +397,7 @@ export default function Run() {
                                 {
                                     text: "저장하기",
                                     style: "default",
-                                    onPress: () => {
-                                        if (
-                                            context.stats.totalDistanceM < 500
-                                        ) {
-                                            controls.stop();
-                                            router.back();
-                                        } else {
-                                            requestSave();
-                                        }
-                                    },
+                                    onPress: finishRun,
                                 },
                                 {
                                     text: "뒤로가기",

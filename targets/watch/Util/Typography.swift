@@ -8,29 +8,16 @@
 import SwiftUI
 
 extension View {
-  /// 글자 간격 (letter-spacing)
-  func letterSpacing(_ value: CGFloat) -> some View {
-    self.tracking(value)
+  /// 한 줄 글자를 피그마 글자 상자 높이(글자 크기 × 줄 높이 배수)에 맞춘다.
+  func lineBox(_ fontSize: CGFloat, multiple: CGFloat = 1.5) -> some View {
+    frame(height: fontSize * multiple)
   }
 
-  /// multiple = 1.2 → 기본 라인 높이의 120%
-  func lineHeight(_ multiple: CGFloat, fontSize: CGFloat) -> some View {
-    // multiple * fontSize - fontSize = 추가 여백 px
-    let extra = max(0, (multiple - 1.0) * fontSize)
-    return self.lineSpacing(extra)
-  }
-
-  /// 숫자 모노스페이스 (페이스/심박/거리용)
-  func monoDigits() -> some View {
-    self.monospacedDigit()
-  }
-  
-  /// 한 줄 고정 + 자동 축소 + 말줄임 + 숫자 타이포 최적화
+  /// 한 줄 고정 + 넘치면 줄여서 맞춤
   func singleLine(scale: CGFloat = 0.8) -> some View {
     self
       .lineLimit(1)
-      .minimumScaleFactor(scale)  // 80%까지 축소
-      .truncationMode(.tail)
-      .allowsTightening(true)     // 커닝을 살짝 줄여서 더 잘 맞춤
+      .minimumScaleFactor(scale)
+      .allowsTightening(true)
   }
 }

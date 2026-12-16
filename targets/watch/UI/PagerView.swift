@@ -8,31 +8,30 @@
 import SwiftUI
 
 struct PagerView: View {
-  @EnvironmentObject var ui: WorkoutUI
-  
-  private var isNotStarted: Bool {
-    ui.state == "idle" || ui.state == "ready"
-  }
-  
-  private var isEnded: Bool {
-    ui.state == "ended"
-  }
-  
+  @EnvironmentObject var workout: WorkoutController
+
   var body: some View {
-    if isNotStarted {
-      // 러닝 시작 전: 시작 화면
+    switch workout.phase {
+    case .idle:
       StartPage()
-    } else if isEnded {
-      // 완료 화면
+    case .ended:
       CompletePage()
-    } else {
-      // 러닝 시작 후: 메트릭스 및 컨트롤 페이지
-      TabView {
-        MetricsPage().tag(0)
-        ControlPage().tag(1)
-      }
-      .tabViewStyle(.page(indexDisplayMode: .always))
-      .indexViewStyle(.page(backgroundDisplayMode: .automatic))
+    case .running, .paused:
+      RunPager()
     }
+  }
+}
+
+/// 러닝 중: 오른쪽이 기록, 왼쪽으로 넘기면 조작(운동 앱과 같은 배치)
+private struct RunPager: View {
+  private enum Page { case controls, metrics }
+  @State private var page: Page = .metrics
+
+  var body: some View {
+    TabView(selection: $page) {
+      ControlPage(onDone: { page = .metrics }).tag(Page.controls)
+      MetricsPage().tag(Page.metrics)
+    }
+    .tabViewStyle(.page(indexDisplayMode: .automatic))
   }
 }

@@ -9,92 +9,84 @@ import SwiftUI
 import WatchKit
 
 struct CompletePage: View {
-  @EnvironmentObject var ui: WorkoutUI
-  @Environment(\.dismiss) private var dismiss
+  @EnvironmentObject var workout: WorkoutController
 
-  // MARK: - Display Texts
-  private var distanceKmText: String { formatDistanceKm(ui.distanceM) }
-  private var elapsedText: String { formatHMS(ui.elapsed()) }
-  private var paceText: String { formatPaceText(ui.paceSecPerKm) }
-  private var cadenceText: String? { ui.cadenceSpm.map { "\($0) spm" } }
-  private var calorieText: String? { "\(ui.calories) kcal" }
+  /// 폰 앱이 가져가는 최소 거리. 폰 기록 저장 기준과 같다.
+  private static let importableDistanceM: Double = 500
+
+  private var summary: WorkoutController.Summary {
+    workout.summary ?? .init(distanceM: 0, elapsed: 0, paceSecPerKm: nil, cadenceSpm: nil, calories: 0)
+  }
 
   private var statItems: [StatsGrid.Item] {
     var arr: [StatsGrid.Item] = [
-      .init(icon: "clock.fill",  label: "시간",   value: elapsedText, valueColor: .white),
-      .init(icon: "bolt.fill",   label: "페이스", value: paceText,    valueColor: .white),
+      .init(icon: "clock.fill", label: "시간", value: formatElapsedShort(summary.elapsed), valueColor: .white),
+      .init(icon: "bolt.fill", label: "페이스", value: formatPaceText(summary.paceSecPerKm), valueColor: .white),
     ]
-    if let c = cadenceText {
-      arr.append(.init(icon: "figure.walk", label: "케이던스", value: c, valueColor: .white))
+    if let c = summary.cadenceSpm {
+      arr.append(.init(icon: "figure.run", label: "케이던스", value: "\(c) spm", valueColor: .white))
     }
-    if let kcal = calorieText {
-      arr.append(.init(icon: "flame.fill", label: "칼로리", value: kcal, valueColor: .orange))
-    }
-    return Array(arr.prefix(4))
+    arr.append(.init(icon: "flame.fill", label: "칼로리", value: "\(summary.calories) kcal", valueColor: .orange))
+    return arr
+  }
+
+  private var importNote: String {
+    summary.distanceM >= Self.importableDistanceM
+      ? "폰 앱을 열면 기록에 추가돼요"
+      : "500m 이하라 기록에 추가되지 않아요"
   }
 
   var body: some View {
-    ZStack {
-      Color.widgetBackground.ignoresSafeArea()
+    ScrollView(.vertical, showsIndicators: false) {
+      VStack(spacing: 10) {
+        VStack(spacing: 8) {
+          Image(systemName: "checkmark.circle.fill")
+            .font(.system(size: 36, weight: .medium))
+            .foregroundStyle(.brand)
+            .accessibilityHidden(true)
 
-      VStack(spacing: 8) {
-
-        ScrollView(.vertical, showsIndicators: false) {
-          VStack(spacing: 10) {
-            // Header
-            VStack(spacing: 8) {
-              Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 36, weight: .medium))
-                .foregroundStyle(.brand)
-                .accessibilityHidden(true)
-
-              Text("러닝 완료")
-                .font(.spoqa(.bold, size: 18))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            }
-            .padding(.top, 6)
-            .onAppear { WKInterfaceDevice.current().play(.success) }
-
-            // Distance
-            Text(distanceKmText + " km")
-              .font(.spoqa(.bold, size: 40))
-              .foregroundStyle(.brand)
-              .lineLimit(1)
-              .minimumScaleFactor(0.6)
-
-            DividerLine()
-
-            // Grid
-            StatsGrid(items: statItems)
-              .padding(.horizontal, 6)
-              .padding(.bottom, 10)
-            
-            Button(action: {
-              AppDelegate.shared?.resetToMain()
-            }) {
-              HStack(spacing: 6) {
-                Image(systemName: "chevron.left")
-                  .font(.system(size: 12, weight: .semibold))
-                Text("뒤로가기")
-                  .font(.spoqa(.regular, size: 14))
-              }
-              .foregroundStyle(.black)
-              .frame(maxWidth: .infinity, minHeight: 36)
-              .background(RoundedRectangle(cornerRadius: 10).fill(Color.brand))
-            }
-            .buttonStyle(.plain)
-          }
-          .padding(.horizontal, 10)
-          .padding(.top, 2)
-          .padding(.bottom, 2)
+          Text("러닝 완료")
+            .font(.spoqa(.bold, size: 18))
+            .foregroundStyle(.white)
+            .singleLine()
         }
+        .padding(.top, 6)
+        .onAppear { WKInterfaceDevice.current().play(.success) }
 
-        
+        Text(formatDistanceKm(summary.distanceM) + " km")
+          .font(.spoqa(.bold, size: 40))
+          .foregroundStyle(.brand)
+          .monospacedDigit()
+          .singleLine(scale: 0.6)
 
+        Text(importNote)
+          .font(.spoqa(.regular, size: 12))
+          .foregroundStyle(.gray40)
+          .multilineTextAlignment(.center)
+
+        DividerLine()
+
+        StatsGrid(items: statItems)
+          .padding(.horizontal, 6)
+          .padding(.bottom, 10)
+
+        Button(action: workout.dismissSummary) {
+          HStack(spacing: 6) {
+            Image(systemName: "chevron.left")
+              .font(.system(size: 12, weight: .semibold))
+            Text("처음으로")
+              .font(.spoqa(.regular, size: 14))
+          }
+          .foregroundStyle(.black)
+          .frame(maxWidth: .infinity, minHeight: 36)
+          .background(RoundedRectangle(cornerRadius: 10).fill(Color.brand))
+        }
+        .buttonStyle(.plain)
       }
+      .padding(.horizontal, 10)
+      .padding(.vertical, 2)
     }
+    .background(Color.black.ignoresSafeArea())
   }
 }
 
@@ -159,22 +151,17 @@ private struct StatTile: View {
         Text(item.label)
           .font(.spoqa(.regular, size: 12))
           .foregroundStyle(.gray60)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
+          .singleLine(scale: 0.7)
       }
 
-      HStack {
-        Spacer()
-        Text(item.value)
-          .font(.spoqa(.bold, size: 16))
-          .foregroundStyle(item.valueColor)
-          .monoDigits()
-          .lineLimit(1)
-          .minimumScaleFactor(0.6)
-        Spacer()
-      }
+      Text(item.value)
+        .font(.spoqa(.bold, size: 16))
+        .foregroundStyle(item.valueColor)
+        .monospacedDigit()
+        .singleLine(scale: 0.6)
+        .frame(maxWidth: .infinity)
     }
-    .padding(.horizontal, 6)
+    .padding(.horizontal, 4)
     .padding(.vertical, 6)
     .background(
       RoundedRectangle(cornerRadius: 10)

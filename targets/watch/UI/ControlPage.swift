@@ -7,106 +7,57 @@
 
 import SwiftUI
 
+/// 일시정지·재개·종료. 폰에서 시작한 러닝도 여기서 조작하면 폰 러닝이 같이 움직인다.
 struct ControlPage: View {
-  @EnvironmentObject var ui: WorkoutUI
-  
-  private var isRunning: Bool { ui.state == "running" }
-  private var isPaused: Bool { ui.state == "paused" }
-  private var isEnded: Bool { ui.state == "ended" }
-  private var isWatchStandalone: Bool { ui.mode == .watchStandalone }
-  private var isPhoneControlled: Bool { ui.mode == .phoneControlled }
-  
-  // 일시정지/재개 버튼 활성화 여부
-  private var canPauseResume: Bool {
-    guard isWatchStandalone else { return false }
-    return isRunning || isPaused
-  }
-  
-  // 정지 버튼 활성화 여부
-  private var canStop: Bool {
-    guard isWatchStandalone else { return false }
-    return isRunning || isPaused
-  }
-  
+  @EnvironmentObject var workout: WorkoutController
+  /// 조작한 뒤 기록 화면으로 돌아가게 한다.
+  let onDone: () -> Void
+  @State private var confirmingStop = false
+
+  private var isPaused: Bool { workout.phase == .paused }
+
   var body: some View {
-    ZStack {
-      Color.widgetBackground.ignoresSafeArea()
-      
-      VStack(spacing: 0) {
-        Spacer()
-        
-        if isEnded {
-          ControlButton(
-            icon: "xmark.circle.fill",
-            label: "나가기",
-            color: .gray60,
-            isEnabled: true,
-            action: { AppDelegate.shared?.resetToMain() }
-          )
-        } else {
-          HStack(spacing: 16) {
-            ControlButton(
-              icon: isPaused ? "play.fill" : "pause.fill",
-              label: isPaused ? "재개" : "일시정지",
-              color: isPaused ? .green : .orange,
-              isEnabled: canPauseResume,
-              action: {
-                if isPaused {
-                  AppDelegate.shared?.resumeFromUI()
-                } else {
-                  AppDelegate.shared?.pauseFromUI()
-                }
-              }
-            )
-            
-            ControlButton(
-              icon: "stop.fill",
-              label: "정지",
-              color: .red,
-              isEnabled: canStop,
-              action: { AppDelegate.shared?.stopFromUI() }
-            )
-          }
-          .padding(.horizontal, 20)
-          
-          if isPhoneControlled {
-            Text("앱에서 시작됨 — 워치에서만 제어 가능")
-              .font(.footnote)
-              .foregroundColor(.gray60)
-              .padding(.top, 8)
-          }
-        }
-        
-        Spacer()
+    HStack(spacing: 12) {
+      ControlButton(icon: isPaused ? "play.fill" : "pause.fill",
+                    label: isPaused ? "재개" : "일시정지",
+                    color: .brand) {
+        if isPaused { workout.resume() } else { workout.pause() }
+        onDone()
       }
+      ControlButton(icon: "stop.fill", label: "종료", color: .red) {
+        confirmingStop = true
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.black.ignoresSafeArea())
+    .confirmationDialog("러닝을 종료할까요?", isPresented: $confirmingStop, titleVisibility: .visible) {
+      Button("종료", role: .destructive) { workout.stop() }
+      Button("계속 러닝", role: .cancel) {}
+    } message: {
+      Text("500m 이하의 러닝은 저장되지 않아요")
     }
   }
 }
 
-struct ControlButton: View {
+private struct ControlButton: View {
   let icon: String
   let label: String
   let color: Color
-  let isEnabled: Bool
   let action: () -> Void
-  
-  private var displayColor: Color { isEnabled ? color : .gray60 }
-  private var backgroundColor: Color { isEnabled ? color.opacity(0.15) : Color.gray60.opacity(0.15) }
-  
+
   var body: some View {
-    Button(action: isEnabled ? action : {}) {
-      VStack(spacing: 8) {
+    Button(action: action) {
+      VStack(spacing: 6) {
         Image(systemName: icon)
-          .font(.system(size: 24, weight: .medium))
-          .foregroundStyle(displayColor)
+          .font(.system(size: 24, weight: .semibold))
+          .foregroundStyle(color)
+          .frame(width: 64, height: 48)
+          .background(RoundedRectangle(cornerRadius: 14).fill(color.opacity(0.18)))
+        Text(label)
+          .font(.spoqa(.regular, size: 12))
+          .foregroundStyle(.gray40)
       }
-      .frame(width: 60, height: 40)
-      .background(
-        RoundedRectangle(cornerRadius: 12)
-          .fill(backgroundColor)
-      )
     }
     .buttonStyle(.plain)
-    .disabled(!isEnabled)
   }
 }

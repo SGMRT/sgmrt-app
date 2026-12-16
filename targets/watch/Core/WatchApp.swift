@@ -11,6 +11,6 @@ import SwiftUI
 struct WatchApp: App {
   @WKApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
   var body: some Scene {
-    WindowGroup { PagerView().environmentObject(appDelegate.ui) }
+    WindowGroup { PagerView().environmentObject(appDelegate.workout) }
   }
 }
