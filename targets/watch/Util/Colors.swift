@@ -30,16 +30,11 @@ extension Color {
 extension Color {
   static let gray40 = Color(rgb: 0xB5B5B5)
   static let gray60 = Color(rgb: 0x676767)
-  static let gray80 = Color(rgb: 0x3F3F3F)
   static let border = Color(rgb: 0x2E2E2E)
-  /// 폰 앱의 colors.red
-  static let danger = Color(rgb: 0xFF3358)
 }
 
 extension ShapeStyle where Self == Color {
   static var gray40: Color { .gray40 }
   static var gray60: Color { .gray60 }
-  static var gray80: Color { .gray80 }
   static var border: Color { .border }
-  static var danger: Color { .danger }
 }
