@@ -9,7 +9,7 @@ import { initialRunContext, runReducer } from "../context/reducer";
 import { joinedState } from "../store/joinedState";
 import { RunMode } from "../types";
 import { CourseMetadata, CourseVariant } from "../types/status";
-import { useHeartRate } from "./useHeartRate";
+import { useWatchSession } from "./useWatchSession";
 import { useLiveActivityBridge } from "./useLiveActivityBridge";
 import { useRunAnalytics } from "./useRunAnalytics";
 import { useSensors } from "./useSensors";
@@ -21,7 +21,7 @@ export function useRunningSession() {
 
     const sensorsEnabled =
         context.status !== "IDLE" && context.status !== "STOPPED";
-    useHeartRate(context);
+    useWatchSession(context);
     useSensors(sensorsEnabled);
     useRunAnalytics(context);
 

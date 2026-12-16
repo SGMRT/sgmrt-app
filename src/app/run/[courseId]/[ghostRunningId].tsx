@@ -24,6 +24,7 @@ import RunStatsPanel from "@/src/features/run/components/RunStatsPanel";
 import { useNow } from "@/src/features/run/hooks/useNow";
 import { useRunningSession } from "@/src/features/run/hooks/useRunningSession";
 import { useRunSaveFlow } from "@/src/features/run/hooks/useRunSaveFlow";
+import { useWatchControl } from "@/src/features/run/hooks/useWatchSession";
 import {
     selectPolylineSegments,
     selectStatsDisplay,
@@ -108,6 +109,25 @@ export default function Run() {
     });
 
     useRunVoice(context);
+
+    // 워치에서 누른 조작. 종료는 컨트롤 버튼의 "저장하기"와 같다.
+    useWatchControl({
+        onPause: () => {
+            if (context.status === "RUNNING") controls.pauseUser();
+        },
+        onResume: () => {
+            if (context.status === "PAUSED_USER") controls.resume();
+        },
+        onStop: () => {
+            if (context.status !== "RUNNING" && context.status !== "PAUSED_USER") return;
+            if (context.stats.totalDistanceM < 500) {
+                controls.stop();
+                router.back();
+            } else {
+                requestSave();
+            }
+        },
+    });
 
     const { initializeCourse, offcourseAnchor, legIndex, legs } =
         useCourseProgress({

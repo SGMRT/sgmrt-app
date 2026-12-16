@@ -88,7 +88,7 @@ function RootLayout() {
         "SpoqaHanSansNeo-Bold": require("@/assets/fonts/SpoqaHanSansNeo-Bold.ttf"),
     });
 
-    const { status, error } = useBootstrapApp(isLoggedIn, loaded);
+    const { status, error } = useBootstrapApp(isLoggedIn, loaded, false);
     const bootReady = status === "done" || status === "error";
     const shouldShowAd = useShouldShowAd();
 
