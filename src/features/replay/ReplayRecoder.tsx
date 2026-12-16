@@ -21,7 +21,7 @@ import {
 } from "@/src/utils/sentryTools";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { Camera } from "@rnmapbox/maps";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import {
     forwardRef,
     useCallback,
@@ -33,7 +33,7 @@ import {
 } from "react";
 import { AppState, AppStateStatus, Platform, View } from "react-native";
 import Share from "react-native-share";
-import ViewShot, { captureRef } from "react-native-view-shot";
+import ViewShot, { captureRef, type ViewShotRef } from "react-native-view-shot";
 import {
     getRecordingConfig,
     clampQuality,
@@ -95,7 +95,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
     const captureTargetWidth = widthProp ?? config.targetWidth;
 
     const cameraRef = useRef<Camera | null>(null);
-    const viewShotRef = useRef<ViewShot | null>(null);
+    const viewShotRef = useRef<ViewShotRef | null>(null);
 
     // 성능 메트릭 수집
     const metrics = useRecordingMetrics();
@@ -158,7 +158,7 @@ export default forwardRef<ReplayRecorderHandle, Props>(function ReplayRecorder(
     type TimeoutId = ReturnType<typeof setTimeout>;
     const timerRef = useRef<TimeoutId | null>(null);
 
-    const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+    const appStateRef = useRef<AppStateStatus | string | null | undefined>(AppState.currentState);
     const microYield = () => new Promise((r) => setTimeout(r, 0));
 
     // 다운스케일 해상도

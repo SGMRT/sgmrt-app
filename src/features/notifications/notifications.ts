@@ -12,6 +12,12 @@ Notifications.setNotificationHandler({
     }),
 });
 
+/**
+ * 푸시 토큰을 받는다. 알림 권한이 없으면 묻지 않고 실패한다.
+ *
+ * 앱을 켤 때 권한 창을 띄우지 않으려고, 권한은 첫 러닝을 마친 뒤
+ * 결과 화면에서 묻는다(askPermissionsAfterRun).
+ */
 export async function registerForPushNotificationsAsync(): Promise<
     string | undefined
 > {
@@ -30,16 +36,10 @@ export async function registerForPushNotificationsAsync(): Promise<
         );
     }
 
-    const { status: existingStatus } =
-        await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== "granted") {
-        const { status } = await Notifications.requestPermissionsAsync();
-        finalStatus = status;
-    }
-    if (finalStatus !== "granted") {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== "granted") {
         throw new Error(
-            "[Push Notifications] Permission for getting push token was denied."
+            "[Push Notifications] Permission for getting push token is not granted."
         );
     }
 

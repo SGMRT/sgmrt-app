@@ -1,9 +1,11 @@
-import { renderHook, waitFor } from "@testing-library/react-native"
+import { act, renderHook, waitFor } from "@testing-library/react-native"
 
 const mockWatch = jest.fn()
 const mockReverseGeocode = jest.fn()
+const mockGetFg = jest.fn()
 jest.mock("expo-location", () => ({
   Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: (...args: unknown[]) => mockGetFg(...args),
   watchPositionAsync: (...args: unknown[]) => mockWatch(...args),
   reverseGeocodeAsync: (...args: unknown[]) => mockReverseGeocode(...args),
 }))
@@ -19,6 +21,7 @@ jest.mock("@/src/utils/devLog", () => ({ devLog: jest.fn() }))
 import { WeatherRequestError } from "@/src/apis/weather"
 import { useLocationInfoUpdater } from "@/src/components/map/useLocationInfoUpdater"
 import { useLocationInfoStore } from "@/src/store/locationInfo"
+import { useLocationPermissionStore } from "@/src/store/locationPermission"
 
 const seoulFix = { coords: { latitude: 37.5, longitude: 127.0 } }
 
@@ -30,10 +33,12 @@ async function emitLocation() {
 }
 
 describe("useLocationInfoUpdater", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     mockWatch.mockReset().mockResolvedValue({ remove: jest.fn() })
     mockReverseGeocode.mockReset().mockResolvedValue([{ district: "강남구" }])
     mockFetch.mockReset()
+    mockGetFg.mockReset().mockResolvedValue({ status: "granted" })
+    useLocationPermissionStore.setState({ foregroundGranted: false })
     useLocationInfoStore.setState({
       coords: null,
       address: null,
@@ -45,9 +50,23 @@ describe("useLocationInfoUpdater", () => {
     })
   })
 
+  it("위치 권한이 없으면 지켜보지 않다가, 허용되면 지켜보기 시작한다", async () => {
+    mockGetFg.mockResolvedValue({ status: "undetermined" })
+    await renderHook(() => useLocationInfoUpdater())
+    await waitFor(() => expect(mockGetFg).toHaveBeenCalled())
+    expect(mockWatch).not.toHaveBeenCalled()
+
+    // 홈 지도가 권한을 물어 허용받은 순간
+    await act(async () => {
+      useLocationPermissionStore.getState().setForegroundGranted(true)
+    })
+
+    await waitFor(() => expect(mockWatch).toHaveBeenCalledTimes(1))
+  })
+
   it("캐시가 없으면 기온과 주소를 받아 저장한다", async () => {
     mockFetch.mockResolvedValue(4)
-    renderHook(() => useLocationInfoUpdater())
+    await renderHook(() => useLocationInfoUpdater())
     await emitLocation()
 
     const state = useLocationInfoStore.getState()
@@ -62,7 +81,7 @@ describe("useLocationInfoUpdater", () => {
       weatherLastUpdated: new Date(),
       weatherCoords: { lat: 37.5, lng: 127.0 },
     })
-    renderHook(() => useLocationInfoUpdater())
+    await renderHook(() => useLocationInfoUpdater())
     await emitLocation()
 
     expect(mockFetch).not.toHaveBeenCalled()
@@ -70,7 +89,7 @@ describe("useLocationInfoUpdater", () => {
 
   it("요청이 429로 실패하면 재시도 시각을 미루고, 그 전에는 다시 부르지 않는다", async () => {
     mockFetch.mockRejectedValue(new WeatherRequestError("blocked", 429))
-    renderHook(() => useLocationInfoUpdater())
+    await renderHook(() => useLocationInfoUpdater())
     await emitLocation()
 
     const { weatherFailures, weatherRetryAt } = useLocationInfoStore.getState()

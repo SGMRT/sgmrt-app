@@ -37,7 +37,8 @@ export function createRoutePath(
 ): ReturnType<typeof Skia.Path.Make> | null {
     if (samples.length < 2) return null;
 
-    const path = Skia.Path.Make();
+    // Skia 2.14부터 SkPath는 바꿀 수 없어 PathBuilder로 만든다.
+    const path = Skia.PathBuilder.Make();
     const first = geoToCanvas(samples[0].x, samples[0].y, bounds, width, height, padding);
     path.moveTo(first.x, first.y);
 
@@ -46,7 +47,7 @@ export function createRoutePath(
         path.lineTo(point.x, point.y);
     }
 
-    return path;
+    return path.build();
 }
 
 /**
@@ -125,7 +126,8 @@ export function createProgressPath(
     if (samples.length < 2 || progress <= 0) return null;
 
     const progressIndex = getProgressIndex(samples, progress);
-    const path = Skia.Path.Make();
+    // Skia 2.14부터 SkPath는 바꿀 수 없어 PathBuilder로 만든다.
+    const path = Skia.PathBuilder.Make();
 
     const first = geoToCanvas(samples[0].x, samples[0].y, bounds, width, height, padding);
     path.moveTo(first.x, first.y);
@@ -141,7 +143,7 @@ export function createProgressPath(
         path.lineTo(pos.x, pos.y);
     }
 
-    return path;
+    return path.build();
 }
 
 /**

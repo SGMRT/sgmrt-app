@@ -18,7 +18,7 @@ jest.mock("@sentry/react-native", () => ({
   setContext: jest.fn(),
 }))
 
-jest.mock("expo-file-system", () => ({
+jest.mock("expo-file-system/legacy", () => ({
   cacheDirectory: "/mock/cache/",
   writeAsStringAsync: jest.fn(() => Promise.resolve()),
   getInfoAsync: jest.fn(() => Promise.resolve({ exists: true, size: 100 })),

@@ -9,13 +9,6 @@ import {
 import { Telemetry } from "@/src/apis/types/run"
 import { Dimensions } from "react-native"
 
-// react-native Dimensions mock
-jest.mock("react-native", () => ({
-  Dimensions: {
-    get: jest.fn(() => ({ width: 400, height: 800 })),
-  },
-}))
-
 // 테스트용 좌표 생성
 const createCoordinate = (lat: number, lng: number): Coordinate => ({
   lat,
@@ -271,7 +264,11 @@ describe("convertTelemetriesToCourse", () => {
 
 describe("calculateZoomLevelFromSize", () => {
   beforeEach(() => {
-    ;(Dimensions.get as jest.Mock).mockReturnValue({ width: 400, height: 800 })
+    // 모듈 전체를 mock하지 않고 Dimensions.get만 바꾼다 — SDK 56부터 전역 fetch
+    // 폴리필이 react-native의 다른 export(Platform)를 쓰기 때문
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 400, height: 800, scale: 1, fontScale: 1 })
   })
 
   it("작은 영역에서 높은 줌 레벨을 반환한다", () => {

@@ -8,6 +8,8 @@ import {
 import { queryKeys } from "@/src/apis/queryKeys";
 import { GetUserInfoResponse } from "@/src/apis/types/user";
 import { useLocalNotificationPermission } from "@/src/features/notifications/useLocalNotificationPermission";
+import { syncPushDevice } from "@/src/features/notifications/syncPushDevice";
+import { devLog } from "@/src/utils/devLog";
 import { useAuthStore } from "@/src/store/authState";
 import { useLocalPrefs } from "@/src/store/localPrefs";
 import colors from "@/src/theme/colors";
@@ -25,6 +27,7 @@ import {
     Linking,
     RefreshControl,
     ScrollView,
+    type ScrollViewInstance,
     TouchableOpacity,
     View,
 } from "react-native";
@@ -48,7 +51,7 @@ export const Info = ({
 }: {
     setModalType: (type: "logout" | "withdraw") => void;
     modalRef: React.RefObject<BottomSheetModal | null>;
-    scrollViewRef: React.RefObject<ScrollView | null>;
+    scrollViewRef: React.RefObject<ScrollViewInstance | null>;
     onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
     scrollEventThrottle?: number;
 }) => {
@@ -161,6 +164,8 @@ export const Info = ({
                     return;
                 }
             }
+            // 알림 권한을 앱을 켤 때 묻지 않으므로, 여기서 처음 허용하면 기기를 등록한다.
+            syncPushDevice().catch((e) => devLog("registerDevice skipped", e));
         }
         patchSettingsMutation.mutate({ pushAlarmEnabled: next });
     };

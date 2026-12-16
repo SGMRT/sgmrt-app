@@ -80,12 +80,13 @@ export function ProgressRing({
     const d = size - stroke;
 
     const arc = useDerivedValue<SkPath>(() => {
-        const p = Skia.Path.Make();
         // 0 일 때 호를 그리면 둥근 끝 때문에 점 하나가 찍힌다.
         // 아직 한 걸음도 안 뗀 것과 아주 조금 뗀 것은 달라야 한다.
-        if (value.value < 0.002) return p;
-        p.addArc(Skia.XYWHRect(inset, inset, d, d), -90, value.value * 360);
-        return p;
+        if (value.value < 0.002) return Skia.Path.Make();
+        // Skia 2.14부터 SkPath는 바꿀 수 없어 PathBuilder로 만든다.
+        return Skia.PathBuilder.Make()
+            .addArc(Skia.XYWHRect(inset, inset, d, d), -90, value.value * 360)
+            .build();
     }, [inset, d]);
 
     return (

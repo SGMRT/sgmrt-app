@@ -13,10 +13,10 @@ import { spacing } from "@/src/design-system/tokens/spacing";
 import { devLog } from "@/src/utils/devLog";
 import { getDate, getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { useQuery } from "@tanstack/react-query";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View, type ScrollViewInstance } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Divider } from "@/src/design-system/atoms/Divider";
@@ -24,7 +24,7 @@ import { Divider } from "@/src/design-system/atoms/Divider";
 export default function Result() {
     const { courseId } = useLocalSearchParams();
 
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<ScrollViewInstance>(null);
     const scrollTop = useScrollTopButton();
     const router = useRouter();
     const tabBarHeight = useTabBarHeight();

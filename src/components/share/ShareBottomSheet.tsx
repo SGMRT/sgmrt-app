@@ -8,11 +8,10 @@ import {
 import { ShareVariantWithVideo } from "@/src/app/(tabs)/stats/result/[runningId]/[courseId]/[ghostRunningId]";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { BlurView } from "expo-blur";
-import { Image } from "expo-image";
+import { Image, type ImageProps } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import {
     Dimensions,
-    ImageSourcePropType,
     ScrollView,
     TouchableOpacity,
     View,
@@ -124,7 +123,7 @@ const ShareCard = ({
     selected,
 }: {
     title: string;
-    asset: ImageSourcePropType;
+    asset: ImageProps["source"];
     onPress: () => void;
     selected: boolean;
 }) => {

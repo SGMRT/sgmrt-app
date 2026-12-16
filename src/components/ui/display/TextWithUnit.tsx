@@ -1,5 +1,4 @@
 import {
-    FlexAlignType,
     StyleProp,
     StyleSheet,
     View,
@@ -12,7 +11,7 @@ export interface TextWithUnitProps {
     value: string | number;
     unit?: string;
     description?: string;
-    align?: FlexAlignType;
+    align?: ViewStyle["alignItems"];
     color?: TypographyColor;
     unitColor?: TypographyColor;
     variant?: TypographyVariant;

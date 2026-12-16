@@ -2,12 +2,12 @@ import { errorLog } from "@/src/utils/devLog";
 import { useEffect, useRef, useState } from "react";
 import {
     Image,
-    InteractionManager,
     Platform,
     StyleSheet,
     View,
     ViewStyle,
 } from "react-native";
+import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import {
     AdsConsent,
     AdsConsentStatus,
@@ -47,6 +47,9 @@ export default function CompactNativeAdRow({ style }: Props) {
 
         AdsConsent.getConsentInfo().then((info) => {
             if (!isMountedRef.current) return;
+            // 동의를 받지 못했으면(새 사용자는 첫 러닝 전까지) 요청하지 않는다.
+            // 비맞춤 광고(npa)도 요청은 요청이다. 광고 SDK 도 이때는 켜지 않는다.
+            if (!info.canRequestAds) return;
 
             const npa = info.status !== AdsConsentStatus.OBTAINED;
 
@@ -90,7 +93,7 @@ export default function CompactNativeAdRow({ style }: Props) {
         }
 
         // 레이아웃 완료 후 추가로 한 프레임 대기
-        const handle = InteractionManager.runAfterInteractions(() => {
+        const handle = runAfterInteractions(() => {
             if (isMountedRef.current && isLayoutReady) {
                 setIsViewReady(true);
             }

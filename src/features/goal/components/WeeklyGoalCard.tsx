@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     card: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         borderRadius: radius.base,
         overflow: "hidden",
         /** 반투명 유리 면. 탭 바·셔플 버튼과 같은 흐림과 바탕색을 쓴다 */

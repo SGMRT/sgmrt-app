@@ -46,7 +46,7 @@ jest.mock("@/src/features/run/utils/extractRawData", () => ({
   extractRawData: jest.fn(() => []),
 }))
 
-jest.mock("expo-file-system", () => ({
+jest.mock("expo-file-system/legacy", () => ({
   cacheDirectory: "/mock/cache/",
   copyAsync: jest.fn(() => Promise.resolve()),
 }))
@@ -117,7 +117,7 @@ describe("useRunSaveFlow", () => {
   let showCompactToast: jest.Mock
   let captureError: jest.Mock
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks()
     jest.useFakeTimers()
 
@@ -127,13 +127,13 @@ describe("useRunSaveFlow", () => {
     captureError = require("@/src/utils/sentryTools").captureError
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     jest.useRealTimers()
   })
 
   describe("초기 상태", () => {
-    it("초기 상태가 올바르게 설정됨", () => {
-      const { result } = renderHook(() =>
+    it("초기 상태가 올바르게 설정됨", async () => {
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),
@@ -155,9 +155,9 @@ describe("useRunSaveFlow", () => {
   })
 
   describe("requestSave", () => {
-    it("텔레메트리가 있으면 저장 시작", () => {
+    it("텔레메트리가 있으면 저장 시작", async () => {
       const controls = createMockControls()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls,
@@ -170,7 +170,7 @@ describe("useRunSaveFlow", () => {
         })
       )
 
-      act(() => {
+      await act(() => {
         result.current.requestSave()
       })
 
@@ -179,8 +179,8 @@ describe("useRunSaveFlow", () => {
       expect(controls.stop).toHaveBeenCalled()
     })
 
-    it("텔레메트리가 없으면 저장 시작 안함", () => {
-      const { result } = renderHook(() =>
+    it("텔레메트리가 없으면 저장 시작 안함", async () => {
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext({ telemetries: [] }),
           controls: createMockControls(),
@@ -193,7 +193,7 @@ describe("useRunSaveFlow", () => {
         })
       )
 
-      act(() => {
+      await act(() => {
         result.current.requestSave()
       })
 
@@ -201,9 +201,9 @@ describe("useRunSaveFlow", () => {
       expect(result.current.isSaving).toBe(false)
     })
 
-    it("이미 저장 중이면 무시", () => {
+    it("이미 저장 중이면 무시", async () => {
       const controls = createMockControls()
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls,
@@ -216,13 +216,13 @@ describe("useRunSaveFlow", () => {
         })
       )
 
-      act(() => {
+      await act(() => {
         result.current.requestSave()
       })
 
       const firstCallCount = controls.stop.mock.calls.length
 
-      act(() => {
+      await act(() => {
         result.current.requestSave() // 두 번째 호출
       })
 
@@ -232,7 +232,7 @@ describe("useRunSaveFlow", () => {
 
   describe("triggerCapture", () => {
     it("캡처 상태가 IDLE → PENDING → DONE으로 전환", async () => {
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),
@@ -246,14 +246,14 @@ describe("useRunSaveFlow", () => {
       )
 
       // runShotRef가 null이므로 캡처 실패 → 10초 타임아웃
-      act(() => {
+      await act(() => {
         result.current.triggerCapture()
       })
 
       // 타임아웃 전까지 PENDING 상태 (내부 상태이므로 직접 확인 불가)
       // 10초 후 DONE 상태
 
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(10000) // CAPTURE_TIMEOUT_MS
       })
 
@@ -264,8 +264,8 @@ describe("useRunSaveFlow", () => {
       )
     })
 
-    it("triggerCapture 함수가 정의됨", () => {
-      const { result } = renderHook(() =>
+    it("triggerCapture 함수가 정의됨", async () => {
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),
@@ -283,8 +283,8 @@ describe("useRunSaveFlow", () => {
   })
 
   describe("isClearCourse ref 동기화", () => {
-    it("isClearCourse 변경 시 ref가 업데이트됨", () => {
-      const { result, rerender } = renderHook(
+    it("isClearCourse 변경 시 ref가 업데이트됨", async () => {
+      const { result, rerender } = await renderHook(
         ({ isClearCourse }) =>
           useRunSaveFlow({
             context: createMockContext(),
@@ -303,7 +303,7 @@ describe("useRunSaveFlow", () => {
       expect(result.current.isSaving).toBe(false)
 
       // isClearCourse 변경
-      rerender({ isClearCourse: true })
+      await rerender({ isClearCourse: true })
 
       // ref가 업데이트됨 (직접 확인은 불가하지만 저장 시 사용됨)
       expect(result.current.isSaving).toBe(false)
@@ -311,10 +311,10 @@ describe("useRunSaveFlow", () => {
   })
 
   describe("저장 성공 시나리오", () => {
-    it("저장 요청 후 isSaving이 true로 변경됨", () => {
+    it("저장 요청 후 isSaving이 true로 변경됨", async () => {
       saveRunning.mockResolvedValue({ runningId: 123 })
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),
@@ -327,17 +327,17 @@ describe("useRunSaveFlow", () => {
         })
       )
 
-      act(() => {
+      await act(() => {
         result.current.requestSave()
       })
 
       expect(result.current.isSaving).toBe(true)
     })
 
-    it("setWithRouting으로 라우팅 여부 설정", () => {
+    it("setWithRouting으로 라우팅 여부 설정", async () => {
       saveRunning.mockResolvedValue({ runningId: 123 })
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),
@@ -351,7 +351,7 @@ describe("useRunSaveFlow", () => {
       )
 
       // 초기값은 false
-      act(() => {
+      await act(() => {
         result.current.setWithRouting(true)
       })
 
@@ -361,10 +361,10 @@ describe("useRunSaveFlow", () => {
   })
 
   describe("저장 실패 시나리오", () => {
-    it("저장 중 에러 발생해도 isSaving 상태 변경됨", () => {
+    it("저장 중 에러 발생해도 isSaving 상태 변경됨", async () => {
       saveRunning.mockRejectedValue(new Error("Unknown error"))
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),
@@ -377,7 +377,7 @@ describe("useRunSaveFlow", () => {
         })
       )
 
-      act(() => {
+      await act(() => {
         result.current.requestSave()
       })
 
@@ -387,13 +387,13 @@ describe("useRunSaveFlow", () => {
   })
 
   describe("pacemaker 마킹", () => {
-    it("ghostyId 파라미터가 올바르게 전달됨", () => {
+    it("ghostyId 파라미터가 올바르게 전달됨", async () => {
       saveRunning.mockResolvedValue({ runningId: 123 })
 
       const findByCourseId = jest.fn(() => ({ jobId: "job-1" }))
       const removeJob = jest.fn()
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useRunSaveFlow({
           context: createMockContext(),
           controls: createMockControls(),

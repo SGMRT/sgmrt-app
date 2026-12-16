@@ -38,7 +38,7 @@ export default memo(function CourseLayer({
             <ShapeSource
                 onPress={() => onClickCourse?.(course)}
                 id={`line-source-${course.id}`}
-                lineMetrics={1 as any}
+                lineMetrics
                 shape={{
                     type: "Feature",
                     properties: {

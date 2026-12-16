@@ -67,7 +67,7 @@ export function useLiveActivityBridge(
     const contextRef = useRef(context);
     contextRef.current = context;
     // 앱 상태 (배터리 최적화용)
-    const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+    const appStateRef = useRef<AppStateStatus | string | null | undefined>(AppState.currentState);
     // 백그라운드에서 스와이프 종료 감지 시 포그라운드 복귀 후 재시작 플래그
     const pendingRestartRef = useRef(false);
 

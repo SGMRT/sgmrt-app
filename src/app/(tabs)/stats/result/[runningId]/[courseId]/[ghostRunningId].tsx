@@ -27,6 +27,7 @@ import CourseRegisterModal from "@/src/features/result/components/CourseRegister
 import GhostComparisonSection from "@/src/features/result/components/GhostComparisonSection";
 import { useResultShare } from "@/src/features/result/hooks/useResultShare";
 import { useResultStats } from "@/src/features/result/hooks/useResultStats";
+import { useAskPermissionsAfterRun } from "@/src/features/permission/askPermissionsAfterRun";
 import { getDate, getFormattedPace } from "@/src/utils/runUtils/index";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -39,6 +40,7 @@ import {
     StyleSheet,
     TouchableOpacity,
     View,
+    type ScrollViewInstance
 } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import {
@@ -58,10 +60,12 @@ export default function Result() {
     const [isTabBar, setIsTabBar] = useState(false);
     // 아래 버튼 띠를 쓰는 동안에는 탭 바를 감춘다.
     useHideTabBar(!isTabBar);
+    // 이 기록을 막 저장하고 들어왔을 때만 알림·광고 추적 권한을 묻는다
+    useAskPermissionsAfterRun(Number(runningId));
     const [recordTitle, setRecordTitle] = useState("");
 
     const bottomSheetRef = useRef<BottomSheetModal>(null);
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<ScrollViewInstance>(null);
     const scrollTop = useScrollTopButton();
     const resultTrackRef = useRef({
         view: false,

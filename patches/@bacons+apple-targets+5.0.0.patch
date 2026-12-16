@@ -1,0 +1,28 @@
+diff --git a/node_modules/@bacons/apple-targets/build/with-widget.js b/node_modules/@bacons/apple-targets/build/with-widget.js
+index 7434985..33c1c53 100644
+--- a/node_modules/@bacons/apple-targets/build/with-widget.js
++++ b/node_modules/@bacons/apple-targets/build/with-widget.js
+@@ -30,9 +30,7 @@ const withWidget = (config, props) => {
+     // This value should be used for the target name and other internal uses.
+     const targetDirName = path_1.default.basename(path_1.default.dirname(props.configPath));
+     // Sanitized for general usage. This name just needs to resemble the input value since it shouldn't be used for user-facing values such as the home screen or app store.
+-    const productName = (0, util_1.sanitizeNameForNonDisplayUse)(props.name || targetDirName) ||
+-        (0, util_1.sanitizeNameForNonDisplayUse)(targetDirName) ||
+-        (0, util_1.sanitizeNameForNonDisplayUse)(props.type);
++    const productName = (0, util_1.sanitizeNameForNonDisplayUse)(targetDirName || props.type);
+     // This should never happen.
+     if (!productName) {
+         throw new Error(`[bacons/apple-targets][${props.type}] Target name does not contain any valid characters: ${targetDirName}`);
+diff --git a/node_modules/@bacons/apple-targets/build/with-xcode-changes.js b/node_modules/@bacons/apple-targets/build/with-xcode-changes.js
+index 96ded68..eaa5ffb 100644
+--- a/node_modules/@bacons/apple-targets/build/with-xcode-changes.js
++++ b/node_modules/@bacons/apple-targets/build/with-xcode-changes.js
+@@ -265,7 +265,7 @@ async function applyXcodeChanges(config, project, props) {
+         appExtensionBuildFile.props.fileRef);
+         targetToUpdate = project.rootObject.createNativeTarget({
+             buildConfigurationList: (0, configuration_list_1.createConfigurationListForType)(project, props),
+-            name: props.name,
++            name: props.productName,
+             productName,
+             // @ts-expect-error
+             productReference: appExtensionBuildFile.props.fileRef /* alphaExtension.appex */,

@@ -4,6 +4,7 @@
         "strict": true,
         "jsx": "react-jsx",
         "lib": ["ES2023"],
+        "types": ["jest", "node"],
         "paths": {
             "@/*": ["./*"],
             "@features/*": ["./src/features/*"]

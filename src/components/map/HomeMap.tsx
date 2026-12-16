@@ -12,7 +12,7 @@ import {
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Camera } from "@rnmapbox/maps";
-import { Position } from "@rnmapbox/maps/lib/typescript/src/types/Position";
+import type { Position } from "geojson";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { usePathname, useRouter } from "expo-router";
@@ -29,6 +29,7 @@ import { ListBottomSheetHandle } from "./ListBottomSheetHandle";
 import { spacing } from "@/src/design-system/tokens/spacing";
 import { floatingGap } from "@/src/design-system/tokens/floating";
 import { useCourseSheet } from "@/src/store/courseSheet";
+import { useForegroundLocationGranted } from "@/src/features/permission/useForegroundLocationGranted";
 import { mapHeaderHeight, screenGutter } from "@/src/design-system/tokens/layout";
 
 interface HomeMapProps {
@@ -309,26 +310,31 @@ export default function HomeMap({
         }
     }, [mergedCourses]);
 
+    // 처음 설치했을 때는 위치 권한을 이 화면에서 묻는다. 허용된 뒤에 중심을 잡는다.
+    const locationGranted = useForegroundLocationGranted();
+
     const initializeCenter = useCallback(() => {
-        if (center) return;
-        try {
-            Location.getCurrentPositionAsync({
-                accuracy: Location.Accuracy.BestForNavigation,
-            }).then((location) => {
+        if (center || !locationGranted) return;
+        Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.BestForNavigation,
+        })
+            .then((location) => {
                 setCenter([
                     location.coords.longitude,
                     location.coords.latitude,
                 ]);
+            })
+            .catch((error) => {
+                onRefreshableChange?.(true);
+                devLog("위치 정보 조회 실패", error);
             });
-        } catch (error) {
-            onRefreshableChange?.(true);
-            devLog("위치 정보 조회 실패", error);
-        }
-    }, [center, onRefreshableChange]);
+    }, [center, locationGranted, onRefreshableChange]);
 
+    // 처음 위치를 못 받으면 새로고침 버튼이 뜬다. 그 버튼(refreshKey)이 다시 잡게 한다.
+    // 중심이 이미 있으면 initializeCenter 가 아무것도 하지 않는다.
     useEffect(() => {
         initializeCenter();
-    }, [initializeCenter]);
+    }, [initializeCenter, refreshKey]);
 
     useEffect(() => {
         setShowListView(false);

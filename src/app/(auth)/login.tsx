@@ -6,11 +6,15 @@ import { GetUserInfoResponse } from "@/src/apis/types/user";
 import LoginButton from "@/src/components/sign/LoginButton";
 import { LoadingLayer, showToast } from "@/src/components/ui";
 import { useAuthStore } from "@/src/store/authState";
-import { devLog } from "@/src/utils/devLog";
+import { devLog, errorLog } from "@/src/utils/devLog";
 import { trackAmplitude } from "@/src/utils/trackAmplitude";
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import * as amplitude from "@amplitude/analytics-react-native";
-import { getAuth, signInWithCredential } from "@react-native-firebase/auth";
+import {
+    AuthCredential,
+    getAuth,
+    signInWithCredential,
+} from "@react-native-firebase/auth";
 import {
     getCrashlytics,
     setAttributes,
@@ -96,6 +100,7 @@ export default function Login() {
                                 const resp = await kakaoLogin();
                                 setLoadingProvider("kakao");
                                 if (!resp.idToken) {
+                                    errorLog("[login] kakao: no idToken");
                                     showToast(
                                         "error",
                                         "카카오 로그인 실패",
@@ -109,6 +114,8 @@ export default function Login() {
                                     secret: resp.accessToken,
                                 });
                             } catch (e) {
+                                // 토스트만 띄우면 카카오가 왜 거절했는지(code·message)를 알 길이 없다.
+                                errorLog("[login] kakao failed", errorCode(e), e);
                                 showToast("error", "카카오 로그인 실패", bottom);
                             } finally {
                                 setLoadingProvider(null);
@@ -138,6 +145,9 @@ export default function Login() {
                                         });
                                     setLoadingProvider("apple");
                                     if (!resp.identityToken) {
+                                        errorLog(
+                                            "[login] apple: no identityToken"
+                                        );
                                         showToast(
                                             "error",
                                             "애플 로그인 실패",
@@ -150,7 +160,12 @@ export default function Login() {
                                         token: resp.identityToken,
                                         secret: resp.authorizationCode ?? "",
                                     });
-                                } catch (e: any) {
+                                } catch (e) {
+                                    errorLog(
+                                        "[login] apple failed",
+                                        errorCode(e),
+                                        e
+                                    );
                                     showToast(
                                         "error",
                                         "애플 로그인 실패",
@@ -166,6 +181,13 @@ export default function Login() {
             </SafeAreaView>
         </>
     );
+}
+
+// 카카오·애플 네이티브 모듈은 거절 이유를 Error.code 에 담는다(InvalidGrant 등).
+function errorCode(e: unknown): unknown {
+    return typeof e === "object" && e !== null && "code" in e
+        ? e.code
+        : undefined;
 }
 
 async function handleLogin({
@@ -184,11 +206,12 @@ async function handleLogin({
     queryClient: QueryClient;
 }) {
     try {
-        const credential = await signInWithCredential(getAuth(), {
-            providerId,
-            token,
-            secret: secret ?? "",
-        });
+        // RNFB 26부터 plain object 대신 AuthCredential을 받는다. 네이티브로는 여전히
+        // providerId·token·secret만 넘어가므로 동작은 그대로다.
+        const credential = await signInWithCredential(
+            getAuth(),
+            new AuthCredential(providerId, providerId, token, secret ?? "")
+        );
 
         Sentry.setUser({
             id: credential.user.uid,

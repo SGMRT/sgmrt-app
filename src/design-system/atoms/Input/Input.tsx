@@ -25,12 +25,13 @@
 
 import { useRef, useState } from "react";
 import {
-    KeyboardType,
+    type KeyboardTypeOptions,
     Pressable,
     StyleSheet,
     Text,
     TextInput,
     View,
+    type TextInputInstance
 } from "react-native";
 import { darkTheme } from "../../themes/dark";
 import { FieldLabel } from "../FieldLabel";
@@ -50,7 +51,7 @@ interface InputProps {
     placeholder?: string;
     value?: string | null;
     onChangeText?: (text: string) => void;
-    keyboardType?: KeyboardType;
+    keyboardType?: KeyboardTypeOptions;
     maxLength?: number;
     /** 값 오른쪽에 붙는 단위 (cm, kg 등) */
     unit?: string;
@@ -85,7 +86,7 @@ export function Input({
     clearable = false,
     counter = false,
 }: InputProps) {
-    const inputRef = useRef<TextInput>(null);
+    const inputRef = useRef<TextInputInstance>(null);
     const [focused, setFocused] = useState(false);
 
     const filled = !!value && value.length > 0;

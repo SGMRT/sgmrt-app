@@ -35,7 +35,7 @@ const expectCaptured = (op: string) =>
   )
 
 describe("useHeartRate", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks()
     ;(watch.start as jest.Mock).mockResolvedValue(undefined)
     ;(watch.startWorkout as jest.Mock).mockResolvedValue(undefined)
@@ -45,8 +45,8 @@ describe("useHeartRate", () => {
   })
 
   it("IDLE→RUNNING 전환 시 start와 startWorkout을 호출한다", async () => {
-    const { rerender } = render(ctx("IDLE"))
-    rerender({ c: ctx("RUNNING") })
+    const { rerender } = await render(ctx("IDLE"))
+    await rerender({ c: ctx("RUNNING") })
 
     await waitFor(() => expect(watch.startWorkout).toHaveBeenCalled())
     expect(watch.start).toHaveBeenCalled()
@@ -54,24 +54,24 @@ describe("useHeartRate", () => {
 
   it("resume 실패를 unhandled rejection 없이 captureError로 포집한다", async () => {
     ;(watch.resume as jest.Mock).mockRejectedValueOnce(new Error("Resume failed"))
-    const { rerender } = render(ctx("PAUSED_USER"))
-    rerender({ c: ctx("RUNNING") })
+    const { rerender } = await render(ctx("PAUSED_USER"))
+    await rerender({ c: ctx("RUNNING") })
 
     await waitFor(() => expectCaptured("resume"))
   })
 
   it("pause 실패를 captureError로 포집한다", async () => {
     ;(watch.pause as jest.Mock).mockRejectedValueOnce(new Error("Pause failed"))
-    const { rerender } = render(ctx("RUNNING"))
-    rerender({ c: ctx("PAUSED_USER") })
+    const { rerender } = await render(ctx("RUNNING"))
+    await rerender({ c: ctx("PAUSED_USER") })
 
     await waitFor(() => expectCaptured("pause"))
   })
 
   it("stop 실패를 비동기로 포집한다 (동기 try/catch는 Promise reject를 못 잡음, REACT-NATIVE-53)", async () => {
     ;(watch.stop as jest.Mock).mockRejectedValueOnce(new Error("Stop failed"))
-    const { rerender } = render(ctx("RUNNING"))
-    rerender({ c: ctx("STOPPED") })
+    const { rerender } = await render(ctx("RUNNING"))
+    await rerender({ c: ctx("STOPPED") })
 
     await waitFor(() => expectCaptured("stop"))
   })
@@ -80,13 +80,13 @@ describe("useHeartRate", () => {
     ;(watch.start as jest.Mock).mockRejectedValueOnce(
       new Error("Failed to start watch app")
     )
-    const { rerender } = render(ctx("IDLE"))
-    rerender({ c: ctx("RUNNING") })
+    const { rerender } = await render(ctx("IDLE"))
+    await rerender({ c: ctx("RUNNING") })
 
     await waitFor(() => expectCaptured("start"))
     ;(watch.pause as jest.Mock).mockClear()
 
-    rerender({ c: ctx("PAUSED_USER") })
+    await rerender({ c: ctx("PAUSED_USER") })
     expect(watch.pause).not.toHaveBeenCalled()
   })
 })

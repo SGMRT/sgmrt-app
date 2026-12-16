@@ -14,7 +14,7 @@
 import { EditIcon } from "@/assets/svgs/svgs";
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { useRef } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 import { darkTheme } from "../../themes/dark";
 import { spacing } from "../../tokens/spacing";
 import { typographyVariants } from "../../tokens/typography";
@@ -42,7 +42,7 @@ export function InlineInput({
     onBlur,
     bottomSheet = false,
 }: InlineInputProps) {
-    const inputRef = useRef<TextInput>(null);
+    const inputRef = useRef<TextInputInstance>(null);
 
     const shared = {
         placeholder,

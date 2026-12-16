@@ -1,10 +1,8 @@
 import { DefaultLogo } from "@/assets/icons/icons";
 import { ChevronIcon } from "@/assets/svgs/svgs";
 import { CourseResponse } from "@/src/apis/types/course";
-import { errorLog } from "@/src/utils/devLog";
 import { getDistance } from "@/src/utils/mapUtils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Pressable, StyleSheet, View } from "react-native";
 import { BottomModal, DualFilter, EmptyListView, FilterButton, FilterRow, GhostLabel, Section, useTabBarHeight, Typography, UserCount } from "@/src/components/ui";
@@ -18,6 +16,10 @@ import { core } from "@/src/design-system/tokens/colors";
 import { LinearGradient } from "expo-linear-gradient";
 import { Tabs } from "@/src/design-system/molecules/Tabs";
 import { useAuthStore } from "@/src/store/authState";
+import { useLocationInfoStore } from "@/src/store/locationInfo";
+import { useForegroundLocationGranted } from "@/src/features/permission/useForegroundLocationGranted";
+import { devLog } from "@/src/utils/devLog";
+import * as Location from "expo-location";
 
 interface CourseListViewProps {
     courses: CourseResponse[];
@@ -46,59 +48,52 @@ const CourseListView = ({
     const [filter, setFilter] = useState<"near" | "trend">("near");
     const [sortedCourses, setSortedCourses] = useState<CourseResponse[]>([]);
 
+    // 가까운 순은 기기가 마지막으로 잰 위치로 정렬한다.
+    //
+    // 여기서 위치 권한을 다시 묻고 현재 위치를 새로 받으면, 홈 지도가 묻는 권한 창과
+    // 겹치고 허용 직후에는 위치가 아직 없어 실패한다(kCLError 0). 그래서 권한이 있을
+    // 때만, 새로 재지 않는 getLastKnownPositionAsync 로 읽는다. 그것도 없으면 주소를
+    // 갱신할 때 저장한 위치(몇 km 낡을 수 있다)를 쓰고, 그것도 없으면 인기순으로 둔다.
+    const locationGranted = useForegroundLocationGranted();
+    const storedCoords = useLocationInfoStore((s) => s.coords);
+    const [lastKnownCoords, setLastKnownCoords] = useState<{
+        lat: number;
+        lng: number;
+    } | null>(null);
     useEffect(() => {
-        const sortCourses = async () => {
-            if (filter === "near") {
-                try {
-                    const { status } =
-                        await Location.requestForegroundPermissionsAsync();
-                    if (status !== "granted") {
-                        errorLog("Permission to access location was denied");
-                        // 권한이 없으면 인기순으로 대체하거나 사용자에게 알림
-                        setSortedCourses(
-                            [...courses].sort(
-                                (a, b) => b.runnersCount - a.runnersCount
-                            )
-                        );
-                        return;
-                    }
-
-                    const userLocation =
-                        await Location.getCurrentPositionAsync();
-                    const newSorted = [...courses].sort((a, b) => {
-                        const distanceA = getDistance(
-                            {
-                                lat: userLocation.coords.latitude,
-                                lng: userLocation.coords.longitude,
-                            },
-                            { lat: a.startLat, lng: a.startLng }
-                        );
-                        const distanceB = getDistance(
-                            {
-                                lat: userLocation.coords.latitude,
-                                lng: userLocation.coords.longitude,
-                            },
-                            { lat: b.startLat, lng: b.startLng }
-                        );
-                        return distanceA - distanceB;
-                    });
-                    setSortedCourses(newSorted);
-                } catch (error) {
-                    errorLog("Failed to get location or sort courses:", error);
-                    // 에러 발생 시 기본 정렬 또는 다른 처리
-                    setSortedCourses(courses);
-                }
-            } else {
-                // filter === "trend"
-                const newSorted = [...courses].sort(
-                    (a, b) => b.runnersCount - a.runnersCount
-                );
-                setSortedCourses(newSorted);
-            }
+        if (filter !== "near" || !locationGranted) return;
+        let cancelled = false;
+        Location.getLastKnownPositionAsync()
+            .then((position) => {
+                if (cancelled || !position) return;
+                setLastKnownCoords({
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                });
+            })
+            .catch((e) => devLog("last known position unavailable", e));
+        return () => {
+            cancelled = true;
         };
+    }, [filter, locationGranted, courses]);
+    const userCoords = lastKnownCoords ?? storedCoords;
 
-        sortCourses();
-    }, [filter, courses]);
+    useEffect(() => {
+        const byRunners = [...courses].sort(
+            (a, b) => b.runnersCount - a.runnersCount
+        );
+        if (filter !== "near" || !userCoords) {
+            setSortedCourses(byRunners);
+            return;
+        }
+        setSortedCourses(
+            [...courses].sort(
+                (a, b) =>
+                    getDistance(userCoords, { lat: a.startLat, lng: a.startLng }) -
+                    getDistance(userCoords, { lat: b.startLat, lng: b.startLng })
+            )
+        );
+    }, [filter, courses, userCoords]);
 
     // 정렬 고르기는 따로 떠오르는 시트로 연다.
     //
@@ -400,7 +395,7 @@ const styles = StyleSheet.create({
      * 먼저 보였다. 라임은 그 자체로 충분히 눈에 띄어 가는 선으로 된다.
      */
     selectedRing: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         borderRadius: radius.base,
         borderWidth: 1,
         borderColor: darkTheme.primary,

@@ -1,7 +1,3 @@
-/**
- * @jest-environment jsdom
- */
-
 import { getPacemakerDetail } from "@/src/apis";
 import { usePacemakerJobPolling } from "@/src/features/pacemaker/hooks/usePacemakerJobPolling";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -80,7 +76,7 @@ describe("usePacemakerJobPolling", () => {
         });
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
         now = 0;
         // Date.now를 우리가 제어할 수 있도록 mock
         dateNowSpy = jest.spyOn(Date, "now").mockImplementation(() => now);
@@ -134,7 +130,7 @@ describe("usePacemakerJobPolling", () => {
             processingStatus: "COMPLETED",
         });
 
-        renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
+        await renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
             wrapper,
         });
 
@@ -157,7 +153,7 @@ describe("usePacemakerJobPolling", () => {
             processingStatus: "FAILED",
         });
 
-        renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
+        await renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
             wrapper,
         });
 
@@ -185,7 +181,7 @@ describe("usePacemakerJobPolling", () => {
 
         (getPacemakerDetail as jest.Mock).mockRejectedValue(err);
 
-        renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
+        await renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
             wrapper,
         });
 
@@ -213,7 +209,7 @@ describe("usePacemakerJobPolling", () => {
 
         (getPacemakerDetail as jest.Mock).mockRejectedValue(err);
 
-        renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
+        await renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
             wrapper,
         });
 
@@ -243,7 +239,7 @@ describe("usePacemakerJobPolling", () => {
             processingStatus: "COMPLETED",
         });
 
-        renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
+        await renderHook(() => usePacemakerJobPolling({ intervalMs: 1000 }), {
             wrapper,
         });
 
@@ -274,7 +270,7 @@ describe("usePacemakerJobPolling", () => {
             .mockRejectedValueOnce(transientErr)
             .mockResolvedValue({ processingStatus: "COMPLETED" });
 
-        renderHook(
+        await renderHook(
             () =>
                 usePacemakerJobPolling({
                     intervalMs: 1000,
@@ -319,7 +315,7 @@ describe("usePacemakerJobPolling", () => {
 
         (getPacemakerDetail as jest.Mock).mockRejectedValue(err);
 
-        renderHook(
+        await renderHook(
             () =>
                 usePacemakerJobPolling({
                     intervalMs: 1000,

@@ -10,7 +10,7 @@ import {
     useWindowDimensions,
     View,
 } from "react-native";
-import { Confetti } from "react-native-fast-confetti";
+import { CannonConfetti } from "react-native-fast-confetti";
 import { darkTheme } from "@/src/design-system/themes/dark";
 import { core } from "@/src/design-system/tokens/colors";
 
@@ -121,20 +121,25 @@ export default function RunControlButtons({
     if (runShotType === "share") {
         return (
             <>
-                <Confetti
-                    fallDuration={4000}
-                    count={100}
+                {/* react-native-fast-confetti 2.0: 대포 위치·발사 시간은
+                    CannonConfetti.Origin·sprayDuration으로 옮겨졌다. */}
+                <CannonConfetti
                     colors={["#d9d9d9", darkTheme.primary, core.white]}
-                    flakeSize={{ width: 12, height: 8 }}
                     fadeOutOnEnd={true}
-                    cannonsPositions={[
-                        { x: windowWidth / 2, y: windowHeight - 440 },
-                        { x: windowWidth / 2, y: windowHeight - 440 },
-                    ]}
-                    blastDuration={800}
+                    sprayDuration={800}
                     autoplay={true}
-                    isInfinite={false}
-                />
+                    infinite={false}
+                >
+                    <CannonConfetti.Origin
+                        position={{
+                            x: windowWidth / 2,
+                            y: windowHeight - 440,
+                        }}
+                        count={100}
+                    >
+                        <CannonConfetti.Flake width={12} height={8} />
+                    </CannonConfetti.Origin>
+                </CannonConfetti>
                 <ButtonWithMap
                     iconType="share"
                     title="러닝 종료"
