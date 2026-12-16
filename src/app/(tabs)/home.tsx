@@ -8,6 +8,7 @@ import { HomeNotices } from "@/src/components/notice/HomeNotices";
 import { WelcomeOnboarding } from "@/src/components/onboarding/WelcomOnboarding";
 import { ShuffleButton, TabBar, TopBlurView, useTabBarHeight } from "@/src/components/ui";
 import { WeeklyGoalCard } from "@/src/features/goal/components/WeeklyGoalCard";
+import { WatchWorkoutImporter } from "@/src/features/workoutSync/components/WatchWorkoutImporter";
 import { WeeklyGoalSheet } from "@/src/features/goal/components/WeeklyGoalSheet";
 import { useWeeklyDistance } from "@/src/features/goal/hooks/useWeeklyDistance";
 import { useWeeklyGoal } from "@/src/store/weeklyGoal";
@@ -95,6 +96,8 @@ export default function Home() {
 
     return (
         <View style={styles.container}>
+            {/* 워치에서만 뛴 러닝을 기록으로 옮긴다. 화면에는 안 보인다. */}
+            <WatchWorkoutImporter />
             <TopBlurView>
                 <WeatherInfo />
             </TopBlurView>

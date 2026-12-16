@@ -90,7 +90,7 @@ type HKAuthState = {
 
 /** 앱이 읽고 쓰는 HealthKit 타입 */
 const HEALTHKIT_AUTH = {
-    // 경로·거리·속도·칼로리는 워치가 저장한 운동을 폰 기록으로 옮길 때 읽는다
+    // 경로·거리·걸음·칼로리는 워치가 저장한 운동을 폰 기록으로 옮길 때 읽는다
     toRead: [
         "HKQuantityTypeIdentifierHeartRate",
         "HKWorkoutTypeIdentifier",
@@ -98,6 +98,7 @@ const HEALTHKIT_AUTH = {
         "HKQuantityTypeIdentifierActiveEnergyBurned",
         "HKQuantityTypeIdentifierDistanceWalkingRunning",
         "HKQuantityTypeIdentifierRunningSpeed",
+        "HKQuantityTypeIdentifierStepCount",
     ],
     toWrite: [
         "HKQuantityTypeIdentifierDistanceWalkingRunning",
@@ -138,6 +139,13 @@ async function readHealthKitStatus(): Promise<AuthorizationRequestStatus> {
         toRead: HEALTHKIT_AUTH.toRead,
         toShare: HEALTHKIT_AUTH.toWrite,
     });
+}
+
+/** HealthKit 권한을 이미 물었는가. 묻지 않고 확인만 한다(앱을 열 때 창을 띄우지 않으려고). */
+export async function hasAskedHealthKit(): Promise<boolean> {
+    return (
+        (await readHealthKitStatus()) === AuthorizationRequestStatus.unnecessary
+    );
 }
 
 /**
