@@ -1,7 +1,59 @@
-import * as Sentry from "@sentry/react-native";
 import axios from "axios";
 import { router } from "expo-router";
 import { useAuthStore } from "../store/authState";
+import {
+    captureError,
+    normalizeRoute,
+    ERROR_PRIORITY,
+    type ErrorPriority,
+} from "../utils/sentryTools";
+
+// 응답 없이 끝난 요청: 오프라인, 클라이언트 타임아웃, 취소.
+// 서버나 앱 코드가 아니라 기기 네트워크 사정이라 Sentry로 보내지 않는다.
+const CONNECTIVITY_ERROR_CODES = new Set([
+    "ERR_NETWORK",
+    "ECONNABORTED",
+    "ETIMEDOUT",
+    "ERR_CANCELED",
+]);
+
+export function isConnectivityFailure(error: unknown): boolean {
+    if (axios.isCancel(error)) return true;
+    const code = (error as { code?: unknown } | null)?.code;
+    return typeof code === "string" && CONNECTIVITY_ERROR_CODES.has(code);
+}
+
+const redactBearer = (v?: string) =>
+    v ? v.replace(/Bearer\s+[A-Za-z0-9._-]+/g, "Bearer [REDACTED]") : "";
+
+function setMasked(headers?: any) {
+    if (!headers) return;
+    const raw = headers.Authorization ?? headers.authorization;
+    const masked = redactBearer(raw);
+    if (!masked) return;
+
+    if (typeof headers.set === "function") {
+        headers.set("Authorization", masked);
+    } else {
+        headers.Authorization = masked;
+        if ("authorization" in headers) headers.authorization = masked;
+    }
+}
+
+/**
+ * 호출부로 돌려보낼 오류의 Authorization 헤더를 가린다.
+ * 오류 객체는 errorLog(개발 콘솔)·Sentry로 넘어갈 수 있으니 reject하는 모든 길에서 부른다.
+ * 401 재시도는 같은 cfg로 다시 요청하므로 재시도 전에는 부르지 않는다.
+ */
+function maskAuthorization(error: any) {
+    setMasked(error?.config?.headers);
+    setMasked(error?.response?.config?.headers);
+}
+
+function rejectMasked(error: unknown) {
+    maskAuthorization(error);
+    return Promise.reject(error);
+}
 
 let refreshingPromise: Promise<string> | null = null;
 
@@ -123,73 +175,82 @@ server.interceptors.response.use(
                     cfg.retryCount += 1;
                     return server.request(cfg);
                 } catch (e) {
-                    return Promise.reject(e);
+                    return rejectMasked(e);
                 }
             } else {
                 useAuthStore.getState().logout();
-                return Promise.reject(error);
+                return rejectMasked(error);
             }
         }
+
+        // 여기부터는 재시도하지 않으니 먼저 토큰을 가린다 (Sentry 보고 여부와 무관)
+        setMasked(cfg?.headers);
+        maskAuthorization(error);
 
         if (typeof status === "number" && status >= 400 && status < 500) {
             return Promise.reject(error);
         }
 
+        if (status === undefined && isConnectivityFailure(error)) {
+            return Promise.reject(error);
+        }
+
         try {
-            const redact = (v?: string) =>
-                v
-                    ? v.replace(
-                          /Bearer\s+[A-Za-z0-9._-]+/g,
-                          "Bearer [REDACTED]"
-                      )
-                    : "";
 
-            // cfg는 error.config의 참조이므로 여기서 바꾸면 error.config에도 반영됨
-            const setMasked = (headers?: any) => {
-                if (!headers) return;
-                const raw = headers.Authorization ?? headers.authorization;
-                const masked = redact(raw);
-                if (!masked) return;
+            const method = cfg?.method?.toUpperCase?.() || "";
+            const url = cfg?.url || "";
+            const route = normalizeRoute(url);
+            const apiVersion = cfg?.apiVersion || "v1";
 
-                // axios v1에서 AxiosHeaders일 수도 있으니 set 지원도 처리
-                if (typeof headers.set === "function") {
-                    headers.set("Authorization", masked);
-                } else {
-                    headers.Authorization = masked;
-                    if ("authorization" in headers)
-                        headers.authorization = masked;
-                }
+            const tags: Record<string, string> = {
+                apiVersion,
+                "api.method": method,
+                "api.route": route,
+                "api.response.status": String(status ?? ""),
             };
 
-            setMasked(cfg?.headers);
-            setMasked(error?.config?.headers); // 방어적 중복
-            setMasked(error?.response?.config?.headers); // 방어적 중복
-
-            Sentry.withScope((scope: Sentry.Scope) => {
-                scope.setTags({
-                    api: cfg?.url,
-                    "api.request.method": cfg?.method?.toUpperCase?.(),
-                    "api.request.url": cfg?.url,
-                    "api.request.params": JSON.stringify(cfg?.params || {}),
-                    "api.response.status": String(status || ""),
-                });
-                scope.setContext("request", {
+            const extras: Record<string, any> = {
+                request: {
+                    url,
+                    method,
+                    params: cfg?.params,
+                    data: cfg?.data,
                     headers: {
-                        Authorization: cfg?.headers?.Authorization, // 이미 [REDACTED]
+                        Authorization: cfg?.headers?.Authorization,
                         "Content-Type": cfg?.headers?.["Content-Type"],
+                        cookie: cfg?.headers?.cookie ?? cfg?.headers?.Cookie,
                     },
-                });
-                scope.setContext("response", { data: error?.response?.data });
+                },
+                response: {
+                    status,
+                    data: error?.response?.data,
+                    headers: error?.response?.headers,
+                },
+            };
 
-                if (error?.response?.data?.message) {
-                    error.message = `[${error.response.data.code}] ${error.response.data.message}`;
-                    Sentry.captureException(error, {
-                        fingerprint: [error.response.data.message],
-                    });
-                } else {
-                    Sentry.captureException(error);
-                }
-            });
+            if (error?.response?.data?.message && error?.response?.data?.code) {
+                error.message = `[${error.response.data.code}] ${error.response.data.message}`;
+            }
+
+            // 상태코드별 우선순위 결정
+            const getPriorityByStatus = (
+                statusCode: number | undefined
+            ): ErrorPriority => {
+                if (!statusCode) return ERROR_PRIORITY.MEDIUM;
+                if (statusCode === 500) return ERROR_PRIORITY.HIGH; // 서버 내부 에러
+                if (statusCode === 502 || statusCode === 503)
+                    return ERROR_PRIORITY.MEDIUM; // 일시적
+                if (statusCode === 504) return ERROR_PRIORITY.LOW; // 타임아웃
+                return ERROR_PRIORITY.MEDIUM;
+            };
+
+            captureError(
+                "apis.instance",
+                error,
+                extras,
+                tags,
+                getPriorityByStatus(status)
+            );
         } catch {
             /* no-op */
         }

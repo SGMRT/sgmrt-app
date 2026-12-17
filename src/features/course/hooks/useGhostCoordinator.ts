@@ -1,10 +1,10 @@
+import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import { Telemetry } from "@/src/apis/types/run";
 import { Segment } from "@/src/components/map/RunningLine";
-import { showCompactToast } from "@/src/components/ui/toastConfig";
+import { showCompactToast } from "@/src/components/ui/feedback/toastConfig";
 import { findClosest } from "@/src/utils/interpolateTelemetries";
 import { telemetriesToSegment } from "@/src/utils/runUtils";
 import { useEffect, useMemo, useRef } from "react";
-import { InteractionManager } from "react-native";
 import { voice } from "../../audio/voice";
 import { Controls } from "../../run/hooks/useRunningSession";
 import { CourseLeg } from "../types/courseLeg";
@@ -204,7 +204,7 @@ export function useGhostCoordinator(
         });
 
         // Toast는 커밋 이후로 안전하게 예약
-        InteractionManager.runAfterInteractions(() => {
+        runAfterInteractions(() => {
             showCompactToast(
                 leader === "ME"
                     ? "고스트를 추월하였습니다"

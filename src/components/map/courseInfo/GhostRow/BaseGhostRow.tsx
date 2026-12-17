@@ -1,6 +1,8 @@
-import { Divider } from "@/src/components/ui/Divider";
-import colors from "@/src/theme/colors";
 import { Pressable, StyleSheet, View } from "react-native";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 interface BaseGhostRowProps {
     active?: boolean;
@@ -34,24 +36,24 @@ export const BaseGhostRow = ({
 
 const styles = StyleSheet.create({
     ghostRow: {
-        paddingVertical: 9,
-        paddingLeft: 13.5,
-        backgroundColor: "#222222",
-        borderRadius: 8,
+        paddingVertical: spacing[8],
+        paddingLeft: spacing[12],
+        backgroundColor: darkTheme.uiUp,
+        borderRadius: radius.md,
         flexDirection: "row",
         alignItems: "center",
-        gap: 13.5,
+        gap: spacing[12],
         borderWidth: 0.5,
-        borderColor: "#222222",
+        borderColor: darkTheme.uiUp,
     },
     ghostAvatarContainer: {
         position: "relative",
     },
     ghostStats: {
-        gap: 14,
+        gap: spacing[12],
         flex: 1,
     },
     ghostRowActive: {
-        borderColor: colors.primary,
+        borderColor: darkTheme.primary,
     },
 });

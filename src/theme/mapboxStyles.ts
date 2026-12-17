@@ -2,16 +2,16 @@ import colors from "./colors";
 
 export const mapboxStyles = {
     activeLineLayer: {
-        lineCap: "round",
-        lineJoin: "round",
+        lineCap: "round" as const,
+        lineJoin: "round" as const,
         lineWidth: 4,
         lineEmissiveStrength: 1,
         lineColor: colors.primary,
         lineOpacity: 1,
     },
     inactiveLineLayer: {
-        lineCap: "round",
-        lineJoin: "round",
+        lineCap: "round" as const,
+        lineJoin: "round" as const,
         lineWidth: 4,
         lineEmissiveStrength: 1,
         lineColor: colors.white,

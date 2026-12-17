@@ -1,13 +1,15 @@
 import { BreezeFace } from "@/assets/icons/icons";
 import { TrashIcon } from "@/assets/svgs/svgs";
-import { ProgressBar } from "@/src/components/ui/ProgressBar";
-import { Typography } from "@/src/components/ui/Typography";
+import { ProgressBar, Typography } from "@/src/components/ui";
 import { usePacemakerQueue } from "@/src/features/pacemaker/store/queueStore";
-import colors from "@/src/theme/colors";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
 import { BaseGhostRow } from "./BaseGhostRow";
+import { radius } from "@/src/design-system/tokens/radius";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 const CREATE_DURATION_MS = 2 * 60 * 1000 + 30 * 1000; // 2분 30초
 const MAX_PROGRESS = 0.98; // 98%
@@ -81,7 +83,7 @@ export const AIGhostRow = ({
     };
 
     const stats = isCreating ? (
-        <View style={{ marginRight: 13.5 }}>
+        <View style={{ marginRight: spacing[12] }}>
             <Typography variant="body2" color="gray40">
                 고스티가 준비중 이에요
             </Typography>
@@ -107,9 +109,9 @@ export const AIGhostRow = ({
         <TouchableOpacity
             disabled={!active}
             onPress={handleDelete}
-            style={{ marginRight: 16.5 }}
+            style={{ marginRight: screenGutter }}
         >
-            <TrashIcon color={active ? colors.gray[40] : colors.gray[60]} />
+            <TrashIcon color={active ? darkTheme.ui07 : darkTheme.ui04} />
         </TouchableOpacity>
     );
 
@@ -128,8 +130,8 @@ const styles = StyleSheet.create({
     avatar: {
         width: 40,
         height: 40,
-        borderRadius: 100,
-        backgroundColor: "#333333",
+        borderRadius: radius.full,
+        backgroundColor: darkTheme.uiUp,
         boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.15)",
     },
 });

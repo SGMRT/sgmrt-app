@@ -1,23 +1,19 @@
-import { DefaultLogo } from "@/assets/icons/icons";
-import { ChevronIcon, GhostIcon } from "@/assets/svgs/svgs";
 import { RunResponse } from "@/src/apis/types/run";
-import colors from "@/src/theme/colors";
+import WatchSyncBanner from "@/src/features/workoutSync/components/WatchSyncBanner";
+import { useUnSyncedWatchWorkoutCount } from "@/src/features/workoutSync/hooks/useUnSyncedWatchWorkoutCount";
 import { formatDate } from "@/src/utils/formatDate";
-import { getDate, getFormattedPace, getRunTime } from "@/src/utils/runUtils";
+import { getDate } from "@/src/utils/runUtils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GoRunCalendar } from "../calendar/GoRunCalendar";
-import BottomModal from "../ui/BottomModal";
-import { Divider } from "../ui/Divider";
-import { DualFilter } from "../ui/DualFilter";
-import EmptyListView from "../ui/EmptyListView";
-import { FilterBar } from "../ui/FilterBar";
-import ScrollButton from "../ui/ScrollButton";
-import Section from "../ui/Section";
-import { Typography } from "../ui/Typography";
+import { BottomModal, DualFilter, EmptyListView, FilterBar, ScrollButton, Section, Typography, useTabBarHeight, useScrollTopButton } from "@/src/components/ui";
+import { RunHistoryItem } from "./RunHistoryItem";
+import { RunHistoryGalleryItem } from "./RunHistoryGalleryItem";
+import { screenGutter, sectionGap } from "@/src/design-system/tokens/layout";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 type HistoryWithFilterProps = {
     data: RunResponse[];
@@ -53,6 +49,7 @@ export const HistoryWithFilter = ({
     selectedFilter: "date" | "course";
     setSelectedFilter: (type: "date" | "course") => void;
 }) => {
+    const tabBarHeight = useTabBarHeight();
     const [selectedView, setSelectedView] = useState<"list" | "gallery">(
         "list"
     );
@@ -64,6 +61,7 @@ export const HistoryWithFilter = ({
         "date" | "filter" | "view"
     >("date");
     const bottomSheetRef = useRef<BottomSheetModal>(null);
+    const scrollTop = useScrollTopButton();
     const scrollViewRef = useRef<any>(null);
 
     const dateGroups: FilteredData = useMemo(() => {
@@ -145,9 +143,11 @@ export const HistoryWithFilter = ({
         bottomSheetRef.current?.close();
     };
 
+    const { count, isLoading: isLoadingWatchSync } =
+        useUnSyncedWatchWorkoutCount();
     const router = useRouter();
     return (
-        <View style={{ flex: 1, gap: 20 }}>
+        <View style={{ flex: 1, gap: sectionGap }}>
             <FilterBar
                 searchPeriod={searchPeriod}
                 setSearchPeriod={setSearchPeriod}
@@ -155,13 +155,25 @@ export const HistoryWithFilter = ({
                 selectedFilter={selectedFilter}
                 selectedView={selectedView}
             />
+            {isLoadingWatchSync ? (
+                <></>
+            ) : (
+                <View style={{ marginHorizontal: 16.5 }}>
+                    <WatchSyncBanner count={count} />
+                </View>
+            )}
             <FlashList
                 ref={scrollViewRef}
+                onScroll={scrollTop.onScroll}
+                scrollEventThrottle={scrollTop.scrollEventThrottle}
                 data={displayData.data}
-                style={{ paddingHorizontal: 16.5 }}
-                contentContainerStyle={{
-                    paddingBottom: 100,
-                }}
+                /* 목록은 알약 밑으로 흘러가고, 마지막 줄까지 읽을 수 있도록
+                   스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                   바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로 깔린다.
+                   까닭은 `useTabBarHeight` 에 적어 두었다.
+                   탭 바를 비켜 가는 값이라 간격 스케일 대상이 아니다. */
+                style={{ paddingHorizontal: screenGutter }}
+                contentContainerStyle={{ paddingBottom: tabBarHeight }}
                 ListEmptyComponent={
                     <Section>
                         <EmptyListView
@@ -169,22 +181,26 @@ export const HistoryWithFilter = ({
                         />
                     </Section>
                 }
+                /* 날짜 묶음은 카드가 아니다.
+                   한때 `Section` 으로 감싸 날짜와 기록들을 한 면에 담았다.
+                   그러면 카드 안에 카드가 들어가 테두리가 두 겹이 되고,
+                   정작 눌러야 할 것은 안쪽 카드인데 바깥 면이 먼저 눈에
+                   걸린다. 날짜는 묶음의 **이름**일 뿐이므로 글자만 둔다. */
                 renderItem={({ item, index }) => (
-                    <Section
+                    <View
                         key={item.label + index}
-                        title={item.label}
-                        titleVariant="sectionhead"
-                        titleColor="white"
-                        containerStyle={
+                        style={[
+                            styles.dateGroup,
                             displayData.data.length - 1 !== index
-                                ? { marginBottom: 20 }
-                                : {}
-                        }
-                        style={{
-                            gap: 20,
-                        }}
+                                ? { marginBottom: spacing[32] }
+                                : null,
+                        ]}
                     >
-                        {item.data.map((history) =>
+                        <Typography variant="sectionhead" color="white">
+                            {item.label}
+                        </Typography>
+                        <View style={styles.dateItems}>
+                            {item.data.map((history) =>
                             selectedView === "list" ? (
                                 <RunHistoryItem
                                     key={history.runningId}
@@ -199,10 +215,11 @@ export const HistoryWithFilter = ({
                                             ? history.courseInfo?.name ?? null
                                             : getDate(history.startedAt)
                                     }
+                                    startedAt={history.startedAt}
+                                    imageUrl={history.screenShotUrl ?? null}
                                     distance={history.recordInfo.distance}
                                     duration={history.recordInfo.duration}
                                     averagePace={history.recordInfo.averagePace}
-                                    cadence={history.recordInfo.cadence}
                                     onShowHistory={() => {
                                         router.push(
                                             `/stats/result/${
@@ -244,9 +261,10 @@ export const HistoryWithFilter = ({
                                     startedAt={history.startedAt}
                                     selectedFilter={selectedFilter}
                                 />
-                            )
-                        )}
-                    </Section>
+                                )
+                            )}
+                        </View>
+                    </View>
                 )}
                 showsVerticalScrollIndicator={false}
                 extraData={selectedFilter}
@@ -262,6 +280,7 @@ export const HistoryWithFilter = ({
                 onEndReachedThreshold={0.5}
             />
             <ScrollButton
+                visible={scrollTop.visible}
                 onPress={() => {
                     scrollViewRef.current?.scrollTo({
                         y: 0,
@@ -278,6 +297,7 @@ export const HistoryWithFilter = ({
                 )}
                 {bottomSheetType === "filter" && (
                     <DualFilter
+                        description="정렬 방식"
                         firstLabel="날짜별"
                         secondLabel="코스별"
                         onPressFirst={() => {
@@ -289,17 +309,18 @@ export const HistoryWithFilter = ({
                         selected={
                             selectedFilter === "date" ? "first" : "second"
                         }
-                        style={{ marginBottom: 30 }}
+                        style={{ marginBottom: spacing[28] }}
                     />
                 )}
                 {bottomSheetType === "view" && (
                     <DualFilter
+                        description="보기 방식"
                         firstLabel="목록"
                         secondLabel="앨범"
                         onPressFirst={() => onPressViewType("list")}
                         onPressSecond={() => onPressViewType("gallery")}
                         selected={selectedView === "list" ? "first" : "second"}
-                        style={{ marginBottom: 30 }}
+                        style={{ marginBottom: spacing[28] }}
                     />
                 )}
             </BottomModal>
@@ -307,286 +328,23 @@ export const HistoryWithFilter = ({
     );
 };
 
-interface RunHistoryGalleryItemProps {
-    mode: "SOLO" | "GHOST";
-    imageUrl: string;
-    name: string;
-    courseName: string | null;
-    distance: number;
-    duration: number;
-    averagePace: number;
-    cadence: number;
-    onShowHistory: () => void;
-    isSelected: boolean;
-    startedAt: number;
-    selectedFilter: "date" | "course";
-}
-
-const RunHistoryGalleryItem = ({
-    mode,
-    imageUrl,
-    name,
-    courseName,
-    distance,
-    duration,
-    averagePace,
-    cadence,
-    onShowHistory,
-    isSelected,
-    startedAt,
-    selectedFilter,
-}: RunHistoryGalleryItemProps) => {
-    return (
-        <TouchableOpacity style={styles.container} onPress={onShowHistory}>
-            <View style={styles.imageContainer}>
-                {mode === "GHOST" && (
-                    <View style={styles.iconContainer}>
-                        <GhostIcon
-                            width={20}
-                            height={12}
-                            color={colors.primary}
-                        />
-                    </View>
-                )}
-
-                <Image
-                    source={imageUrl ? { uri: imageUrl } : DefaultLogo}
-                    style={styles.image}
-                />
-            </View>
-            <View style={styles.contentContainer}>
-                <View style={styles.contentHeader}>
-                    <View style={styles.nameContainer}>
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                flex: 1,
-                            }}
-                        >
-                            <Typography
-                                variant="subhead1"
-                                color={isSelected ? "primary" : "gray20"}
-                            >
-                                {name}
-                            </Typography>
-                            <ChevronIcon color={colors.gray[40]} />
-                        </View>
-                    </View>
-                </View>
-                <View>
-                    <View style={styles.content}>
-                        <Typography
-                            variant="body1"
-                            color={isSelected ? "gray20" : "gray40"}
-                        >
-                            {distance.toFixed(2)}km
-                        </Typography>
-                        <Divider />
-                        <Typography
-                            variant="body1"
-                            color={isSelected ? "gray20" : "gray40"}
-                        >
-                            {getRunTime(duration, "HH:MM:SS_IF_HH_EXISTS")}
-                        </Typography>
-                    </View>
-                    <View style={styles.content}>
-                        <Typography
-                            variant="body1"
-                            color={isSelected ? "gray20" : "gray40"}
-                        >
-                            {getFormattedPace(averagePace)}
-                        </Typography>
-                        <Divider />
-                        <Typography
-                            variant="body1"
-                            color={isSelected ? "gray20" : "gray40"}
-                        >
-                            {cadence}spm
-                        </Typography>
-                    </View>
-                    <View style={styles.dateContainer}>
-                        <Typography
-                            variant="body3"
-                            color={isSelected ? "gray20" : "gray40"}
-                        >
-                            {selectedFilter === "date"
-                                ? courseName ?? ""
-                                : getDate(startedAt)}
-                        </Typography>
-                    </View>
-                </View>
-            </View>
-        </TouchableOpacity>
-    );
-};
-
-interface RunHistoryItemProps {
-    mode: "SOLO" | "GHOST";
-    name: string;
-    courseName: string | null;
-    distance: number;
-    duration: number;
-    averagePace: number;
-    cadence: number;
-    onShowHistory: () => void;
-    isSelected: boolean;
-}
-
-const RunHistoryItem = ({
-    mode,
-    name,
-    courseName,
-    distance,
-    duration,
-    averagePace,
-    cadence,
-    onShowHistory,
-    isSelected,
-}: RunHistoryItemProps) => {
-    return (
-        <TouchableOpacity style={styles.itemContainer} onPress={onShowHistory}>
-            <View style={{ gap: 2 }}>
-                <View style={styles.nameContainer}>
-                    {mode === "GHOST" && (
-                        <View style={styles.iconCompactContainer}>
-                            <GhostIcon
-                                width={13}
-                                height={8.13}
-                                color={colors.primary}
-                            />
-                        </View>
-                    )}
-                    <Typography
-                        variant="subhead1"
-                        color={isSelected ? "primary" : "gray20"}
-                    >
-                        {name}
-                    </Typography>
-                    <TouchableOpacity
-                        onPress={onShowHistory}
-                        style={styles.dateContainer}
-                    >
-                        {courseName && (
-                            <View style={styles.nameContainer}>
-                                <Divider />
-                                <Typography
-                                    variant="caption1"
-                                    color={isSelected ? "gray20" : "gray40"}
-                                >
-                                    {courseName}
-                                </Typography>
-                            </View>
-                        )}
-                        <ChevronIcon
-                            color={
-                                isSelected ? colors.gray[20] : colors.gray[40]
-                            }
-                            width={18}
-                            height={18}
-                        />
-                    </TouchableOpacity>
-                </View>
-                <View style={styles.content}>
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {distance.toFixed(2)}km
-                    </Typography>
-                    <Divider />
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {getRunTime(duration, "HH:MM:SS_IF_HH_EXISTS")}
-                    </Typography>
-                    <Divider />
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {getFormattedPace(averagePace)}
-                    </Typography>
-                    <Divider />
-                    <Typography
-                        variant="body2"
-                        color={isSelected ? "gray20" : "gray40"}
-                    >
-                        {cadence}spm
-                    </Typography>
-                </View>
-            </View>
-        </TouchableOpacity>
-    );
-};
-
 const styles = StyleSheet.create({
-    itemContainer: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
+    /**
+     * 날짜 하나와 그날의 기록들.
+     *
+     * 면도 테두리도 없다. 날짜는 묶음의 이름일 뿐이고, 눌리는 것은
+     * 안쪽 기록 카드다. 묶음에 면을 주면 카드 안에 카드가 들어가
+     * 테두리가 두 겹이 된다.
+     *
+     * 이름과 첫 카드 사이는 12 다. 카드끼리의 20 보다 좁아야 그 날짜가
+     * 아래 카드들의 이름이라는 것이 보인다. 같은 값으로 두면 날짜가
+     * 카드들과 나란한 한 줄로 읽힌다.
+     */
+    dateGroup: {
+        gap: spacing[12],
     },
-    container: {
-        flexDirection: "row",
-        gap: 20,
-        alignItems: "center",
-    },
-    imageContainer: {
-        backgroundColor: colors.gray[80],
-        width: 120,
-        height: 120,
-        borderRadius: 10,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    image: {
-        width: 120,
-        height: 120,
-        borderRadius: 10,
-    },
-    contentContainer: {
-        gap: 5,
-        flex: 1,
-    },
-    contentHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    nameContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-    },
-    iconCompactContainer: {
-        width: 22,
-        height: 22,
-        borderRadius: 6,
-        backgroundColor: "rgba(226, 255, 0, 0.2)",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    iconContainer: {
-        width: 34,
-        height: 34,
-        borderRadius: 10,
-        backgroundColor: "rgba(226, 255, 0, 0.2)",
-        justifyContent: "center",
-        alignItems: "center",
-        position: "absolute",
-        left: 4,
-        top: 4,
-        zIndex: 10,
-    },
-    content: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-    },
-    dateContainer: {
-        flexDirection: "row",
-        alignItems: "center",
+    /** 같은 날의 기록끼리 */
+    dateItems: {
+        gap: spacing[20],
     },
 });

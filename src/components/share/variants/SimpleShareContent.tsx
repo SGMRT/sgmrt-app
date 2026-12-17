@@ -1,8 +1,9 @@
 import { View } from "react-native";
-import { Stat } from "../../ui/StatRow";
-import { Typography } from "../../ui/Typography";
+import { Stat, Typography } from "@/src/components/ui";
 import Track from "../Track";
 import { CommonShareProps } from "../types";
+import { core } from "@/src/design-system/tokens/colors";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 function SimpleShareContent({
     telemetries,
@@ -13,9 +14,9 @@ function SimpleShareContent({
         <View
             style={{
                 backgroundColor: "transparent",
-                gap: 7,
+                gap: spacing[6],
                 alignItems: "center",
-                paddingVertical: 45,
+                paddingVertical: spacing[48],
                 paddingHorizontal: 16,
             }}
         >
@@ -24,7 +25,7 @@ function SimpleShareContent({
                 height={361}
                 padding={30}
                 data={telemetries}
-                stroke="#ffffff"
+                stroke={core.white}
             />
             <View style={{ alignItems: "center", gap: 20 }}>
                 <View style={{ flexDirection: "row", gap: 20 }}>

@@ -1,7 +1,7 @@
 import { getDataFromS3 } from "@/src/apis";
-import Header from "@/src/components/ui/Header";
-import { Typography } from "@/src/components/ui/Typography";
-import colors from "@/src/theme/colors";
+import { Header, Typography } from "@/src/components/ui";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -45,15 +45,15 @@ export default function TermDetail() {
             <Typography
                 variant="headline"
                 color="white"
-                style={{ paddingHorizontal: 16 }}
+                style={{ paddingHorizontal: spacing[16] }}
             >
                 {title}
             </Typography>
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingBottom: 50,
+                    paddingHorizontal: spacing[16],
+                    paddingBottom: spacing[48],
                 }}
             >
                 <Markdown style={markdownStyles}>{content}</Markdown>
@@ -72,7 +72,7 @@ export default function TermDetail() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     button: {
         width: "100%",
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
 const markdownStyles = StyleSheet.create({
     // 일반(공통)
     body: {
-        color: colors.gray[40],
+        color: darkTheme.ui07,
         fontFamily: "SpoqaHanSansNeo-Regular",
         fontSize: 16,
         lineHeight: 24,
@@ -109,16 +109,18 @@ const markdownStyles = StyleSheet.create({
         fontFamily: "SpoqaHanSansNeo-Bold",
     },
     table: {
-        borderColor: colors.gray[40],
+        borderColor: darkTheme.ui07,
         textAlign: "center",
     },
     thead: {
-        backgroundColor: colors.gray[80],
-        borderColor: colors.gray[40],
+        // 배경 위에 얹히는 띠라 면 사다리의 한 단계만 올린다.
+        // ui02 는 39 나 떠올라 표 머리가 본문보다 먼저 눈에 들어왔다.
+        backgroundColor: darkTheme.uiUp,
+        borderColor: darkTheme.ui07,
         borderBottomWidth: 0.3,
         fontFamily: "SpoqaHanSansNeo-Bold",
     },
     tr: {
-        borderColor: colors.gray[40],
+        borderColor: darkTheme.ui07,
     },
 });

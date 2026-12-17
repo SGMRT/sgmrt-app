@@ -1,9 +1,11 @@
-import Header from "@/src/components/ui/Header";
+import { Header } from "@/src/components/ui";
+import { Control } from "@/src/design-system/atoms/Control";
 import {
     ListSectionContainer,
     ListSectionItem,
-} from "@/src/components/ui/ListSection";
-import { StyledSwitch } from "@/src/components/ui/StyledSwitch";
+} from "@/src/components/ui";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import { useAppPermissions } from "@/src/features/permission/useAppPermissions";
 import {
     AuthorizationStatus,
@@ -69,7 +71,7 @@ export default function Health() {
     const handleHealthKitChange = () => {
         Alert.alert(
             "애플 건강 연동",
-            "앱 > 건강 > 데이터 접근 및 기기에서 고스트러너의 건강 권한을 허용해주세요.",
+            "앱 > 건강 > 데이터 접근 및 기기에서 고스트러너의 건강 권한을 허용해 주세요.",
             [
                 { text: "취소", style: "destructive" },
                 { text: "설정 열기", onPress: () => Linking.openSettings() },
@@ -104,48 +106,52 @@ export default function Health() {
                     <ListSectionItem
                         title="쓰기: 걷기 + 달리기"
                         rightElement={
-                            <StyledSwitch
-                                isSelected={
+                            <Control
+                                type="toggle"
+                                status={
                                     healthKitAuth.writeWRAuth ===
                                     AuthorizationStatus.sharingAuthorized
                                 }
-                                onValueChange={handleHealthKitChange}
+                                onChange={handleHealthKitChange}
                             />
                         }
                     />
                     <ListSectionItem
                         title="쓰기: 운동"
                         rightElement={
-                            <StyledSwitch
-                                isSelected={
+                            <Control
+                                type="toggle"
+                                status={
                                     healthKitAuth.writeWorkoutAuth ===
                                     AuthorizationStatus.sharingAuthorized
                                 }
-                                onValueChange={handleHealthKitChange}
+                                onChange={handleHealthKitChange}
                             />
                         }
                     />
                     <ListSectionItem
                         title="쓰기: 운동 경로"
                         rightElement={
-                            <StyledSwitch
-                                isSelected={
+                            <Control
+                                type="toggle"
+                                status={
                                     healthKitAuth.writeRouteAuth ===
                                     AuthorizationStatus.sharingAuthorized
                                 }
-                                onValueChange={handleHealthKitChange}
+                                onChange={handleHealthKitChange}
                             />
                         }
                     />
                     <ListSectionItem
                         title="쓰기: 활동 에너지"
                         rightElement={
-                            <StyledSwitch
-                                isSelected={
+                            <Control
+                                type="toggle"
+                                status={
                                     healthKitAuth.writeEnergyAuth ===
                                     AuthorizationStatus.sharingAuthorized
                                 }
-                                onValueChange={handleHealthKitChange}
+                                onChange={handleHealthKitChange}
                             />
                         }
                     />
@@ -154,12 +160,13 @@ export default function Health() {
                     {/* <ListSectionItem
                         title="읽기: 심박수"
                         rightElement={
-                            <StyledSwitch
-                                isSelected={
+                            <Control
+                                type="toggle"
+                                status={
                                     healthKitAuth.readHeartRateAuth ===
                                     AuthorizationStatus.sharingAuthorized
                                 }
-                                onValueChange={handleHealthKitChange}
+                                onChange={handleHealthKitChange}
                             />
                         }
                     /> */}
@@ -167,12 +174,13 @@ export default function Health() {
                     {/* <ListSectionItem
                         title="읽기: 운동"
                         rightElement={
-                            <StyledSwitch
-                                isSelected={
+                            <Control
+                                type="toggle"
+                                status={
                                     healthKitAuth.readWorkoutAuth ===
                                     AuthorizationStatus.sharingAuthorized
                                 }
-                                onValueChange={handleHealthKitChange}
+                                onChange={handleHealthKitChange}
                             />
                         }
                     /> */}
@@ -185,10 +193,10 @@ export default function Health() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
     content: {
-        marginTop: 20,
-        paddingHorizontal: 16.5,
+        marginTop: spacing[20],
+        paddingHorizontal: spacing[16],
     },
 });

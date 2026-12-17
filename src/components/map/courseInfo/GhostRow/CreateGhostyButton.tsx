@@ -1,8 +1,11 @@
-import { AddIcon, InfoIcon } from "@/assets/svgs/svgs";
-import { Beta } from "@/src/components/ui/Beta";
-import { Typography } from "@/src/components/ui/Typography";
+import { AddIcon } from "@/assets/svgs/svgs";
+import { HintIcon } from "@/src/components/ui";
+import { Beta, Typography } from "@/src/components/ui";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { BaseGhostRow } from "./BaseGhostRow";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 interface CreateGhostyButtonProps {
     remainingCount?: number;
@@ -25,7 +28,7 @@ export const CreateGhostyButton = ({
                             고스티 만들기
                         </Typography>
                         <TouchableOpacity onPress={onClickGuide}>
-                            <InfoIcon />
+                            <HintIcon />
                         </TouchableOpacity>
                     </View>
                     <Typography variant="caption1" color="gray60">
@@ -37,9 +40,9 @@ export const CreateGhostyButton = ({
                 <TouchableOpacity
                     disabled={remainingCount === 0}
                     onPress={onPress}
-                    style={{ marginRight: 13.5 }}
+                    style={{ marginRight: spacing[12] }}
                 >
-                    <AddIcon />
+                    <AddIcon color={darkTheme.ui07} />
                 </TouchableOpacity>
             }
         />
@@ -48,10 +51,10 @@ export const CreateGhostyButton = ({
 
 const styles = StyleSheet.create({
     createGhostButton: {
-        backgroundColor: "#222222",
-        borderRadius: 10,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
+        backgroundColor: darkTheme.uiUp,
+        borderRadius: radius.base,
+        paddingVertical: spacing[8],
+        paddingHorizontal: spacing[12],
         justifyContent: "space-between",
         flexDirection: "row",
     },

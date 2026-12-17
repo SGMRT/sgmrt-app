@@ -1,28 +1,26 @@
+import { queryKeys } from "@/src/apis/queryKeys";
 import { Telemetry } from "@/src/apis/types/run";
+import { GetUserInfoResponse } from "@/src/apis/types/user";
 import MapViewWrapper from "@/src/components/map/MapViewWrapper";
 import RunningLine from "@/src/components/map/RunningLine";
 import WeatherInfo from "@/src/components/map/WeatherInfo";
 import RunShot, { RunShotHandle } from "@/src/components/share/RunShot";
-import ButtonWithIcon from "@/src/components/ui/ButtonWithMap";
-import Countdown from "@/src/components/ui/Countdown";
-import LoadingLayer from "@/src/components/ui/LoadingLayer";
-import StatsIndicator from "@/src/components/ui/StatsIndicator";
-import { showCompactToast } from "@/src/components/ui/toastConfig";
-import TopBlurView from "@/src/components/ui/TopBlurView";
+import { ButtonWithMap, Countdown, LoadingLayer, StatsIndicator, TopBlurView, showCompactToast } from "@/src/components/ui";
 import { useRunVoice } from "@/src/features/audio/useRunVoice";
 import { useNow } from "@/src/features/run/hooks/useNow";
 import { useRunningSession } from "@/src/features/run/hooks/useRunningSession";
-import { buildUserRecordData } from "@/src/features/run/state/record";
+import { useWatchControl } from "@/src/features/run/hooks/useWatchSession";
+import { buildUserRecordData } from "@/src/features/run/context/record";
 import {
     selectPolylineSegments,
     selectStatsDisplay,
-} from "@/src/features/run/state/selectors";
-import { getElapsedMs } from "@/src/features/run/state/time";
+} from "@/src/features/run/context/selectors";
+import { getElapsedMs } from "@/src/features/run/context/time";
 import { extractRawData } from "@/src/features/run/utils/extractRawData";
-import colors from "@/src/theme/colors";
 import { getRunTime, saveRunning } from "@/src/utils/runUtils";
+import { SaveRunningError } from "@/src/utils/runUtils/saveRunning";
+import { captureError } from "@/src/utils/sentryTools";
 import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
-import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -33,10 +31,18 @@ import Animated, {
     useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { core } from "@/src/design-system/tokens/colors";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { markRunFinished } from "@/src/features/permission/runFinishedSignal";
+
+const CAPTURE_TIMEOUT_MS = 10000;
 
 export default function Run() {
     const { bottom } = useSafeAreaInsets();
     const router = useRouter();
+    const queryClient = useQueryClient();
     const [isRestarting, setIsRestarting] = useState<boolean>(true);
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [savingTelemetries, setSavingTelemetries] = useState<Telemetry[]>([]);
@@ -48,13 +54,43 @@ export default function Run() {
     useRunVoice(context);
 
     const hasSavedRef = useRef<boolean>(false);
+    const captureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // "IDLE" = 캡처 시도 안함, "PENDING" = 캡처 중, "DONE" = 캡처 완료/실패
+    const [captureState, setCaptureState] = useState<"IDLE" | "PENDING" | "DONE">("IDLE");
 
     const triggerCapture = useCallback(() => {
+        // 이미 캡처 중이거나 완료된 경우 무시
+        if (captureState !== "IDLE") return;
+        setCaptureState("PENDING");
+
+        // 타임아웃 설정: 캡처가 너무 오래 걸리면 실패 처리
+        captureTimeoutRef.current = setTimeout(() => {
+            captureError("run.solo.captureTimeout", new Error("Capture timeout"));
+            setThumbnailUri(null);
+            setCaptureState("DONE");
+        }, CAPTURE_TIMEOUT_MS);
+
         runShotRef.current
             ?.capture()
-            .then((uri) => setThumbnailUri(uri))
-            .catch(() => setThumbnailUri(""));
-    }, []);
+            .then((uri) => {
+                if (captureTimeoutRef.current) {
+                    clearTimeout(captureTimeoutRef.current);
+                    captureTimeoutRef.current = null;
+                }
+                setThumbnailUri(uri || null);
+                setCaptureState("DONE");
+            })
+            .catch((error) => {
+                if (captureTimeoutRef.current) {
+                    clearTimeout(captureTimeoutRef.current);
+                    captureTimeoutRef.current = null;
+                }
+                captureError("run.solo.capture", error);
+                // 캡처 실패해도 저장은 진행 (썸네일 없이)
+                setThumbnailUri(null);
+                setCaptureState("DONE");
+            });
+    }, [captureState]);
 
     useEffect(() => {
         const backHandler = BackHandler.addEventListener(
@@ -83,7 +119,10 @@ export default function Run() {
 
     const onCountdownComplete = useCallback(() => {
         if (context.status === "IDLE") {
-            controls.start("SOLO");
+            const userInfo = queryClient.getQueryData<GetUserInfoResponse>(
+                queryKeys.user.info()
+            );
+            controls.start("SOLO", undefined, undefined, userInfo?.weight ?? undefined);
         } else if (context.status === "COMPLETION_PENDING") {
             controls.extend();
         } else if (context.status === "PAUSED_USER") {
@@ -92,7 +131,7 @@ export default function Run() {
             controls.oncourse();
         }
         setIsRestarting(false);
-    }, [context.status, controls]);
+    }, [context.status, controls, queryClient]);
 
     const segments = useMemo(
         () => selectPolylineSegments(context),
@@ -125,12 +164,34 @@ export default function Run() {
         controls.stop();
     }, [isSaving, context.telemetries, controls]);
 
-    const queryClient = useQueryClient();
+    /** 저장하기: 500m 미만이면 저장하지 않고 끝낸다 */
+    const finishRun = useCallback(() => {
+        if (context.stats.totalDistanceM < 500) {
+            controls.stop();
+            router.back();
+        } else {
+            requestSave();
+        }
+    }, [context.stats.totalDistanceM, controls, router, requestSave]);
 
-    // URI가 생기는 순간 저장 수행 (한 번만)
+    useWatchControl({
+        onPause: () => {
+            if (context.status === "RUNNING") controls.pauseUser();
+        },
+        onResume: () => {
+            if (context.status === "PAUSED_USER") controls.resume();
+        },
+        onStop: () => {
+            if (context.status === "RUNNING" || context.status === "PAUSED_USER") {
+                finishRun();
+            }
+        },
+    });
+
+    // 캡처 완료(성공/실패) 시 저장 수행
     useEffect(() => {
         if (!isSaving) return;
-        if (!thumbnailUri) return; // 아직 캡처 안 됨
+        if (captureState !== "DONE") return; // 캡처 완료 대기
         if (hasSavedRef.current) return; // 중복 방지
         hasSavedRef.current = true;
 
@@ -145,6 +206,7 @@ export default function Run() {
                     runTime: Math.round(context.stats.totalTimeMs / 1000),
                     isPublic: true,
                 });
+                markRunFinished(response.runningId);
                 router.replace({
                     pathname:
                         "/stats/result/[runningId]/[courseId]/[ghostRunningId]",
@@ -154,11 +216,21 @@ export default function Run() {
                         ghostRunningId: "-1",
                     },
                 });
-            } catch (error) {
-                showCompactToast(
-                    "기록 저장에 실패했습니다. 다시 시도해주세요."
-                );
-                Sentry.captureException("기록 저장 실패: " + error);
+            } catch (error: unknown) {
+                if (error instanceof SaveRunningError) {
+                    showCompactToast(error.message);
+                } else {
+                    showCompactToast(
+                        "기록 저장에 실패했습니다. 다시 시도해 주세요."
+                    );
+                }
+                // saveRunning 내부에서 이미 Sentry 보고된 에러는 중복 보고하지 않음
+                const anyErr = error as { tracked?: boolean };
+                if (!anyErr?.tracked) {
+                    captureError("run.solo.saveRunning", error as Error);
+                }
+                // 저장 실패 시 재시도 가능하도록 상태 초기화
+                hasSavedRef.current = false;
             } finally {
                 queryClient.invalidateQueries({
                     queryKey: ["runs"],
@@ -166,16 +238,21 @@ export default function Run() {
                 setIsSaving(false);
                 setThumbnailUri(null);
                 setSavingTelemetries([]);
+                setCaptureState("IDLE");
+                if (captureTimeoutRef.current) {
+                    clearTimeout(captureTimeoutRef.current);
+                    captureTimeoutRef.current = null;
+                }
             }
         })();
     }, [
         isSaving,
+        captureState,
         thumbnailUri,
         context.telemetries,
         context.mainTimeline,
         router,
         queryClient,
-        controls,
         context.stats,
     ]);
 
@@ -216,13 +293,13 @@ export default function Run() {
                 {isRestarting ? (
                     <Countdown
                         count={3}
-                        color={colors.primary}
+                        color={darkTheme.primary}
                         size={60}
                         onComplete={onCountdownComplete}
                     />
                 ) : (
                     <Animated.Text
-                        style={[styles.timeText, { color: colors.white }]}
+                        style={[styles.timeText, { color: core.white }]}
                         entering={FadeIn.duration(1000)}
                     >
                         {getRunTime(
@@ -248,14 +325,16 @@ export default function Run() {
 
             <BottomSheet
                 backgroundStyle={styles.container}
-                bottomInset={bottom + 70}
+                // 시트 면이 화면 맨 아래까지 내려가 아래 버튼 띠 뒤를 받친다.
+                // 버튼 띠 위에서 멈추면 그 사이로 검은 지도가 한 줄 비쳤다.
+                bottomInset={0}
                 handleStyle={styles.handle}
                 handleIndicatorStyle={styles.handleIndicator}
                 snapPoints={[15]}
                 index={1}
                 animatedPosition={heightVal}
             >
-                <BottomSheetView>
+                <BottomSheetView style={{ paddingBottom: bottom + 70 }}>
                     <View style={styles.bottomSheetContent}>
                         <StatsIndicator stats={statsForUI} color="gray20" />
                     </View>
@@ -263,7 +342,7 @@ export default function Run() {
             </BottomSheet>
 
             {context.status !== "PAUSED_USER" ? (
-                <ButtonWithIcon
+                <ButtonWithMap
                     iconType="save"
                     disabled={
                         context.status === "READY" || context.status === "IDLE"
@@ -277,16 +356,7 @@ export default function Run() {
                                 {
                                     text: "저장하기",
                                     style: "default",
-                                    onPress: () => {
-                                        if (
-                                            context.stats.totalDistanceM < 500
-                                        ) {
-                                            controls.stop();
-                                            router.back();
-                                        } else {
-                                            requestSave();
-                                        }
-                                    },
+                                    onPress: finishRun,
                                 },
                                 {
                                     text: "뒤로가기",
@@ -295,7 +365,7 @@ export default function Run() {
                             ]
                         );
                     }}
-                    type="red"
+                    theme="secondary"
                     onPress={() => {
                         Alert.alert(
                             "러닝을 일시정지할까요?",
@@ -317,7 +387,7 @@ export default function Run() {
                     }}
                 />
             ) : (
-                <ButtonWithIcon
+                <ButtonWithMap
                     iconType="save"
                     onPressIcon={() => {
                         Alert.alert(
@@ -327,16 +397,7 @@ export default function Run() {
                                 {
                                     text: "저장하기",
                                     style: "default",
-                                    onPress: () => {
-                                        if (
-                                            context.stats.totalDistanceM < 500
-                                        ) {
-                                            controls.stop();
-                                            router.back();
-                                        } else {
-                                            requestSave();
-                                        }
-                                    },
+                                    onPress: finishRun,
                                 },
                                 {
                                     text: "뒤로가기",
@@ -371,9 +432,9 @@ export default function Run() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
-        borderTopStartRadius: 20,
-        borderTopEndRadius: 20,
+        backgroundColor: darkTheme.uiBackground,
+        borderTopStartRadius: radius["2xl"],
+        borderTopEndRadius: radius["2xl"],
     },
     timeText: {
         fontFamily: "SpoqaHanSansNeo-Bold",
@@ -383,16 +444,16 @@ const styles = StyleSheet.create({
         textAlign: "center",
     },
     bottomSheetContent: {
-        paddingVertical: 30,
+        paddingVertical: spacing[28],
     },
     handle: {
-        paddingTop: 10,
+        paddingTop: spacing[8],
         paddingBottom: 0,
     },
     handleIndicator: {
-        backgroundColor: colors.gray[40],
+        backgroundColor: darkTheme.ui07,
         width: 50,
         height: 5,
-        borderRadius: 100,
+        borderRadius: radius.full,
     },
 });

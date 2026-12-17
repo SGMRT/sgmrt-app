@@ -3,8 +3,9 @@ import { Image } from "expo-image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Modal, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Typography } from "../components/ui/Typography";
+import { Typography } from "@/src/components/ui";
 import colors from "../theme/colors";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 type Props = {
     visible: boolean;
@@ -46,8 +47,8 @@ export default function UpdateLoadingOverlay({
         [messages]
     );
 
-    const msgTimer = useRef<number | null>(null);
-    const dotTimer = useRef<number | null>(null);
+    const msgTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+    const dotTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
     useEffect(() => {
         if (!visible) return;
@@ -90,7 +91,7 @@ export default function UpdateLoadingOverlay({
                     flex: 1,
                     justifyContent: "center",
                     alignItems: "center",
-                    backgroundColor: "#111111",
+                    backgroundColor: darkTheme.uiBackground,
                 }}
             >
                 <Image
@@ -106,7 +107,7 @@ export default function UpdateLoadingOverlay({
                         gap: 16,
                     }}
                 >
-                    <ActivityIndicator color={colors.primary} />
+                    <ActivityIndicator color={darkTheme.primary} />
                     <Typography
                         variant="body3"
                         color="gray40"

@@ -2,8 +2,8 @@ import { getNoticesAll, Notice } from "@/src/apis";
 import localEvent from "@/src/components/notice/localEvent.json";
 import { NoticePreviewList } from "@/src/components/notice/NoticePreviewList";
 import { NoticePageHeader } from "@/src/components/notice/ui/NoticePageHeader";
-import ScrollButton from "@/src/components/ui/ScrollButton";
-import TabBar from "@/src/components/ui/TabBar";
+import { ScrollButton, useTabBarHeight, TabBar, useScrollTopButton } from "@/src/components/ui";
+import { darkTheme } from "@/src/design-system/themes/dark";
 import { FlashListRef } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -77,6 +77,9 @@ export default function NoticePage() {
         });
     }, [selectedTab]);
 
+    const scrollTop = useScrollTopButton();
+    const tabBarHeight = useTabBarHeight();
+
     const handleEndReached = useCallback(() => {
         if (hasNextPage && !isFetchingNextPage) {
             fetchNextPage();
@@ -84,7 +87,9 @@ export default function NoticePage() {
     }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView
+            style={styles.container}
+        >
             <NoticePageHeader
                 selectedTab={selectedTab}
                 onTabPress={handleTabPress}
@@ -94,9 +99,13 @@ export default function NoticePage() {
                 ref={listRef}
                 onEndReached={handleEndReached}
                 isFetchingNextPage={isFetchingNextPage}
+                onScroll={scrollTop.onScroll}
+                scrollEventThrottle={scrollTop.scrollEventThrottle}
             />
-            <ScrollButton onPress={handleScrollToTop} />
-            <TabBar />
+            <ScrollButton
+                visible={scrollTop.visible}
+                onPress={handleScrollToTop}
+            />
         </SafeAreaView>
     );
 }
@@ -104,7 +113,6 @@ export default function NoticePage() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
-        paddingBottom: 50,
+        backgroundColor: darkTheme.uiBackground,
     },
 });

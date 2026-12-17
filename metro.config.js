@@ -1,7 +1,4 @@
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
-const {
-    wrapWithAudioAPIMetroConfig,
-} = require("react-native-audio-api/metro-config");
 
 /** @type {import('expo/metro-config').MetroConfig} */
 
@@ -19,4 +16,5 @@ config.resolver = {
     sourceExts: [...resolver.sourceExts, "svg"],
 };
 
-module.exports = wrapWithAudioAPIMetroConfig(config);
+// react-native-audio-api 1.0부터 Metro 설정 래퍼가 없어졌다(따로 할 일 없음).
+module.exports = config;

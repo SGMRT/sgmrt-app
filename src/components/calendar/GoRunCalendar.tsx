@@ -4,9 +4,12 @@ import { endOfDay, startOfDay } from "@/src/utils/formatDate";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Calendar } from "react-native-calendars";
-import Section from "../ui/Section";
+import { Section } from "@/src/components/ui";
 import { CustomHeader } from "./CustomHeader";
 import { DayComponent } from "./DayComponent";
+import { screenGutter } from "@/src/design-system/tokens/layout";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 import {
     formatKey,
     parseYM,
@@ -93,7 +96,8 @@ export const GoRunCalendar = ({
     ]);
 
     const handleDayPress = (day: { dateString: string }) => {
-        const selected = new Date(day.dateString);
+        const [year, month, date] = day.dateString.split("-").map(Number);
+        const selected = new Date(year, month - 1, date);
         const s = startOfDay(selected);
         const e = endOfDay(selected);
 
@@ -188,12 +192,23 @@ export const GoRunCalendar = ({
             return marked;
         }
 
-        // 구간 마킹
+        // 구간 마킹.
+        //
+        // 띠는 줄마다 끊어져 그려진다. 구간의 처음과 끝만 둥글게 하면
+        // 가운데 줄들은 양 끝이 각진 채로 잘려 보인다.
+        // 줄이 바뀌는 자리(일요일·토요일)와 달이 바뀌는 자리(1일·말일)도
+        // 눈에는 띠의 끝이므로 같이 둥글게 한다.
+        const isLastDayOfMonth = (d: Date) =>
+            new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() ===
+            d.getDate();
+
         let cur = new Date(start);
         while (cur <= end) {
             const k = formatKey(cur);
             marked[k] = {
                 selected: true,
+                startingDay: cur.getDay() === 0 || cur.getDate() === 1,
+                endingDay: cur.getDay() === 6 || isLastDayOfMonth(cur),
             };
             cur.setDate(cur.getDate() + 1);
         }
@@ -218,13 +233,19 @@ export const GoRunCalendar = ({
     }, [markedDates, runSet]);
 
     return (
-        <Section containerStyle={{ marginBottom: 30, marginHorizontal: 16.5 }}>
+        // 달을 옮기면 줄이 다섯에서 여섯으로 늘거나 줄어 카드 높이가 바뀐다.
+        // 그 사이를 이어 준다. 목록 안이 아니라 시트 안에 혼자 선 카드라
+        // 다시 쓰이며 튈 일이 없다.
+        <Section
+            animateHeight
+            containerStyle={{ marginBottom: spacing[28], marginHorizontal: screenGutter }}
+        >
             <Calendar
                 current={initialDate}
                 onMonthChange={(d) => {
                     setCurrentDate(d.dateString);
                 }}
-                style={{ backgroundColor: "#171717" }}
+                style={{ backgroundColor: darkTheme.ui01 }}
                 monthFormat="yyyy년 M월"
                 customHeader={CustomHeader}
                 enableSwipeMonths
@@ -232,8 +253,8 @@ export const GoRunCalendar = ({
                 markingType="period"
                 markedDates={mergedMarkedDates}
                 theme={{
-                    backgroundColor: "#171717",
-                    calendarBackground: "#171717",
+                    backgroundColor: darkTheme.ui01,
+                    calendarBackground: darkTheme.ui01,
                 }}
                 onDayPress={handleDayPress}
                 dayComponent={DayComponent}

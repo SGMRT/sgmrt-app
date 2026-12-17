@@ -1,23 +1,33 @@
+import { deleteCourses } from "@/src/apis";
+import { ALL_TIME_START } from "@/src/components/ui/inputs/FilterBar";
 import { UserCourseInfo } from "@/src/apis/types/course";
-import colors from "@/src/theme/colors";
+import {
+    BottomModal,
+    DualFilter,
+    EmptyListView,
+    FilterBar,
+    RadioButton,
+    Section,
+    showToast,
+    useTabBarHeight,
+    Typography,
+    UserCount,
+} from "@/src/components/ui";
 import { endOfDay, formatDate, startOfDay } from "@/src/utils/formatDate";
 import { getFormattedPace, getRunTime } from "@/src/utils/runUtils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { FlashList } from "@shopify/flash-list";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GoRunCalendar } from "../calendar/GoRunCalendar";
-import BottomModal from "../ui/BottomModal";
-import { Divider } from "../ui/Divider";
-import { DualFilter } from "../ui/DualFilter";
-import EmptyListView from "../ui/EmptyListView";
-import { FilterBar } from "../ui/FilterBar";
-import RadioButton from "../ui/RadioButton";
-import Section from "../ui/Section";
-import { Typography } from "../ui/Typography";
-import { UserCount } from "../ui/UserCount";
 import { CourseGalleryItem } from "./CourseListView";
+import { screenGutter, sectionGap, sectionPadding } from "@/src/design-system/tokens/layout";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
+import { Divider } from "@/src/design-system/atoms/Divider";
 
 type CoursesWithFilterProps = {
     data: UserCourseInfo[];
@@ -32,6 +42,8 @@ type CoursesWithFilterProps = {
     };
     defaultView?: "list" | "gallery";
     showLogo?: boolean;
+    isDeleteMode?: boolean;
+    setIsDeleteMode?: (isDeleteMode: boolean) => void;
 };
 
 type FilteredData = {
@@ -53,12 +65,15 @@ export const CoursesWithFilter = ({
     filters,
     defaultView = "list",
     showLogo = true,
+    isDeleteMode = false,
+    setIsDeleteMode = () => {},
 }: CoursesWithFilterProps) => {
+    const queryClient = useQueryClient();
     const [selectedFilter, setSelectedFilter] = useState<"date" | "course">(
-        "date"
+        "date",
     );
     const [selectedView, setSelectedView] = useState<"list" | "gallery">(
-        defaultView
+        defaultView,
     );
     const [displayData, setDisplayData] = useState<FilteredData>({
         type: "date",
@@ -68,16 +83,32 @@ export const CoursesWithFilter = ({
         startDate: Date;
         endDate: Date;
     }>({
-        startDate: startOfDay(
-            new Date(new Date().setDate(new Date().getDate() - 30))
-        ),
+        startDate: ALL_TIME_START,
         endDate: endOfDay(new Date()),
     });
     const [bottomSheetType, setBottomSheetType] = useState<
         "date" | "filter" | "view"
     >("date");
+    const [selectedForDelete, setSelectedForDelete] = useState<Set<number>>(
+        new Set(),
+    );
+    const [isDeleting, setIsDeleting] = useState(false);
     const bottomSheetRef = useRef<BottomSheetModal>(null);
     const router = useRouter();
+    const { bottom } = useSafeAreaInsets();
+    const tabBarHeight = useTabBarHeight();
+
+    const toggleDeleteSelection = (courseId: number) => {
+        setSelectedForDelete((prev) => {
+            const newSet = new Set(prev);
+            if (newSet.has(courseId)) {
+                newSet.delete(courseId);
+            } else {
+                newSet.add(courseId);
+            }
+            return newSet;
+        });
+    };
 
     const filteredData = useMemo(() => {
         return data.filter((item) => {
@@ -138,6 +169,12 @@ export const CoursesWithFilter = ({
         }
     }, [selectedFilter, dateGroups, courseGroups]);
 
+    useEffect(() => {
+        if (!isDeleteMode) {
+            setSelectedForDelete(new Set());
+        }
+    }, [isDeleteMode]);
+
     const onPressFilterItem = (type: "date" | "filter" | "view") => {
         setBottomSheetType(type);
         bottomSheetRef.current?.present();
@@ -153,8 +190,57 @@ export const CoursesWithFilter = ({
         bottomSheetRef.current?.close();
     };
 
+    const handleDelete = async () => {
+        const selectedCourses = data.filter((course) =>
+            selectedForDelete.has(course.id),
+        );
+        Alert.alert("코스를 삭제할까요?", "삭제된 코스는 복구가 어려워요", [
+            {
+                text: "삭제하기",
+                onPress: async () => {
+                    setIsDeleting(true);
+                    try {
+                        await deleteCourses(
+                            selectedCourses.map((course) => course.id),
+                        );
+                        queryClient.invalidateQueries({
+                            queryKey: ["user-courses"],
+                        });
+                        queryClient.invalidateQueries({
+                            queryKey: ["runs"],
+                        });
+                        selectedCourses.forEach((course) => {
+                            queryClient.invalidateQueries({
+                                queryKey: ["runsByCourse", course.id],
+                            });
+                        });
+                        queryClient.invalidateQueries({
+                            queryKey: ["result"],
+                        });
+                        setSelectedForDelete(new Set());
+                        setIsDeleteMode(false);
+                        showToast("success", "코스가 삭제되었어요", bottom + 60);
+                    } catch (error) {
+                        showToast(
+                            "error",
+                            "코스 삭제에 실패했어요. 다시 시도해 주세요.",
+                            bottom + 60,
+                        );
+                    } finally {
+                        setIsDeleting(false);
+                    }
+                },
+            },
+            {
+                text: "나가기",
+                style: "destructive",
+                onPress: () => {},
+            },
+        ]);
+    };
+
     return (
-        <View style={{ flex: 1, gap: 20 }}>
+        <View style={{ flex: 1, gap: sectionGap }}>
             <FilterBar
                 searchPeriod={searchPeriod}
                 setSearchPeriod={setSearchPeriod}
@@ -162,14 +248,23 @@ export const CoursesWithFilter = ({
                 selectedFilter={selectedFilter}
                 selectedView={selectedView}
                 filters={filters}
+                isDeleteMode={isDeleteMode}
+                selectedCount={selectedForDelete.size}
+                onDelete={handleDelete}
+                isLoading={isDeleting}
             />
             <FlashList
-                style={{ paddingHorizontal: 16.5 }}
+                /* 목록은 알약 밑으로 흘러가고, 마지막 줄까지 읽을 수 있도록
+                   스크롤하는 쪽이 제 아래 여백으로 그만큼을 더 갖는다.
+                   바깥 여백으로 비우면 알약 뒤에 화면 바닥색이 띠로 깔린다.
+                   까닭은 `useTabBarHeight` 에 적어 두었다. */
+                style={{ paddingHorizontal: screenGutter }}
+                contentContainerStyle={{ paddingBottom: tabBarHeight }}
                 data={displayData.data}
                 ListEmptyComponent={
                     <Section>
                         <EmptyListView
-                            description={`등록된 코스 정보가 존재하지 않습니다.\n러닝을 통해 코스를 등록해주세요.`}
+                            description={`등록된 코스 정보가 존재하지 않습니다.\n러닝을 통해 코스를 등록해 주세요.`}
                         />
                     </Section>
                 }
@@ -181,12 +276,9 @@ export const CoursesWithFilter = ({
                         titleVariant="headline"
                         containerStyle={
                             displayData.data.length - 1 !== index
-                                ? { marginBottom: 20 }
-                                : {}
+                                ? { marginBottom: sectionPadding }
+                                : undefined
                         }
-                        style={{
-                            gap: 20,
-                        }}
                     >
                         {item.data.map((course) =>
                             selectedView === "list" ? (
@@ -203,7 +295,7 @@ export const CoursesWithFilter = ({
                                     cadence={course.averageFinisherCadence}
                                     onClickCourseInfo={() => {
                                         router.push(
-                                            `/profile/${course.id}/detail`
+                                            `/profile/${course.id}/detail`,
                                         );
                                     }}
                                     isSelected={
@@ -217,21 +309,28 @@ export const CoursesWithFilter = ({
                                     courseName={course.name}
                                     distance={course.distance / 1000}
                                     elevation={course.elevationGain ?? 0}
-                                    index={index}
                                     userCount={course.totalRunsCount}
-                                    maxLength={item.data.length}
                                     imageUrl={course.thumbnailUrl}
                                     isSelected={
                                         course.id === selectedCourse?.id
                                     }
-                                    onClickCourse={() => {
-                                        router.push(
-                                            `/profile/${course.id}/detail`
-                                        );
-                                    }}
+                                    onClickCourse={
+                                        isDeleteMode
+                                            ? undefined
+                                            : () => {
+                                                  router.push(
+                                                      `/profile/${course.id}/detail`,
+                                                  );
+                                              }
+                                    }
                                     showLogo={showLogo}
+                                    isDeleteMode={isDeleteMode}
+                                    isChecked={selectedForDelete.has(course.id)}
+                                    onCheck={() =>
+                                        toggleDeleteSelection(course.id)
+                                    }
                                 />
-                            )
+                            ),
                         )}
                     </Section>
                 )}
@@ -260,7 +359,7 @@ export const CoursesWithFilter = ({
                         selected={
                             selectedFilter === "date" ? "first" : "second"
                         }
-                        style={{ marginBottom: 30 }}
+                        style={{ marginBottom: spacing[28] }}
                     />
                 )}
                 {bottomSheetType === "view" && (
@@ -271,7 +370,7 @@ export const CoursesWithFilter = ({
                         onPressFirst={() => onPressViewType("list")}
                         onPressSecond={() => onPressViewType("gallery")}
                         selected={selectedView === "list" ? "first" : "second"}
-                        style={{ marginBottom: 30 }}
+                        style={{ marginBottom: spacing[28] }}
                     />
                 )}
             </BottomModal>
@@ -332,7 +431,7 @@ const CourseItem = ({
                 >
                     <Typography
                         variant="subhead1"
-                        color={isSelected ? "primary" : "gray20"}
+                        color={isSelected ? "white" : "gray20"}
                     >
                         {courseName}
                     </Typography>
@@ -342,7 +441,7 @@ const CourseItem = ({
                         onPress={onClickCourseInfo}
                         color={isSelected ? "gray20" : "gray40"}
                         iconColor={
-                            isSelected ? colors.gray[20] : colors.gray[40]
+                            isSelected ? darkTheme.ui09 : darkTheme.ui07
                         }
                         variant="caption1"
                     />
@@ -351,7 +450,7 @@ const CourseItem = ({
                     style={{
                         flexDirection: "row",
                         alignItems: "center",
-                        gap: 10,
+                        gap: spacing[8],
                     }}
                 >
                     <Typography

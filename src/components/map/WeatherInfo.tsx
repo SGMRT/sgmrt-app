@@ -1,99 +1,23 @@
+import { Typography } from "@/src/components/ui";
 import { useLocationInfoStore } from "@/src/store/locationInfo";
-import { devLog } from "@/src/utils/devLog";
-import axios from "axios";
-import * as Location from "expo-location";
-import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Typography } from "../ui/Typography";
+import { useLocationInfoUpdater } from "./useLocationInfoUpdater";
+import { displayTemperature } from "./weatherInfoPolicy";
 
 export default function WeatherInfo() {
-    const [isLoading, setIsLoading] = useState(false);
-    const { coords, address, temperature, lastUpdated, setLocationInfo } =
-        useLocationInfoStore();
-
-    const getLocationInfo = useCallback(
-        async ({
-            longitude,
-            latitude,
-        }: {
-            longitude: number;
-            latitude: number;
-        }) => {
-            if (isLoading) return;
-            setIsLoading(true);
-
-            if (
-                lastUpdated &&
-                coords &&
-                new Date(lastUpdated).getTime() + 3000 * 60 * 60 > Date.now()
-            ) {
-                setIsLoading(false);
-                return;
-            }
-
-            devLog("기상 정보 요청");
-
-            const [address, temperature] = await Promise.all([
-                Location.reverseGeocodeAsync({
-                    latitude,
-                    longitude,
-                }),
-                axios.get(
-                    `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${process.env.EXPO_PUBLIC_OWM_TOKEN}`
-                ),
-            ]);
-
-            setLocationInfo(
-                { lng: longitude, lat: latitude },
-                address[0].district ||
-                    address[0].city ||
-                    address[0].region ||
-                    address[0].country ||
-                    "--",
-                temperature.data.main.temp
-            );
-            setIsLoading(false);
-            return;
-        },
-        [setLocationInfo, coords, lastUpdated, isLoading]
+    useLocationInfoUpdater();
+    const { address, temperature, weatherLastUpdated } = useLocationInfoStore();
+    const shown = displayTemperature(
+        temperature,
+        weatherLastUpdated ? new Date(weatherLastUpdated).getTime() : null,
+        Date.now()
     );
-
-    useEffect(() => {
-        let subscription: Location.LocationSubscription;
-
-        (async () => {
-            // try catch
-            try {
-                subscription = await Location.watchPositionAsync(
-                    {
-                        accuracy: 5,
-                        timeInterval: 1000 * 60 * 10,
-                        distanceInterval: 500,
-                    },
-                    (location) => {
-                        getLocationInfo({
-                            longitude: location.coords.longitude,
-                            latitude: location.coords.latitude,
-                        });
-                    }
-                );
-            } catch (error) {
-                devLog("위치 정보 조회 실패", error);
-            }
-        })();
-
-        return () => {
-            if (subscription) {
-                subscription.remove();
-            }
-        };
-    }, [getLocationInfo]);
 
     return (
         <View style={styles.weatherInfoContainer}>
             <Typography variant="subhead2" color="gray40">
                 {address}
-                {temperature ? ` ${Math.round(temperature)}°` : " --°"}
+                {shown != null ? ` ${Math.round(shown)}°` : " --°"}
             </Typography>
         </View>
     );

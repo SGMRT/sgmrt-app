@@ -8,20 +8,19 @@ import {
 import { ShareVariantWithVideo } from "@/src/app/(tabs)/stats/result/[runningId]/[courseId]/[ghostRunningId]";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { BlurView } from "expo-blur";
-import { Image } from "expo-image";
+import { Image, type ImageProps } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import {
     Dimensions,
-    ImageSourcePropType,
     ScrollView,
     TouchableOpacity,
     View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import BottomModal from "../ui/BottomModal";
-import { Button } from "../ui/Button";
-import Section from "../ui/Section";
-import { Typography } from "../ui/Typography";
+import { BottomModal, Section, Typography } from "@/src/components/ui";
+import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 const types = [
     { title: "기본", asset: ShareDefault, variant: "default" },
@@ -44,7 +43,6 @@ export const ShareBottomSheet = ({
     onSelect,
     onShare,
 }: ShareBottomSheetProps) => {
-    const { bottom } = useSafeAreaInsets();
     const maxHeight = Dimensions.get("window").height - 250;
 
     const handlePress = (index: number) => {
@@ -53,7 +51,6 @@ export const ShareBottomSheet = ({
 
     return (
         <BottomModal
-            bottomInset={bottom}
             backdrop
             backdropOpacity={0.1}
             canClose
@@ -65,7 +62,7 @@ export const ShareBottomSheet = ({
                 titleVariant="subhead1"
                 containerStyle={{
                     backgroundColor: "transparent",
-                    gap: 10,
+                    gap: spacing[8],
                 }}
                 centerTitle
             >
@@ -79,7 +76,7 @@ export const ShareBottomSheet = ({
                             flex: 1,
                             flexDirection: "row",
                             flexWrap: "wrap",
-                            gap: 10,
+                            gap: spacing[8],
                         }}
                     >
                         {types.map((item, index) => (
@@ -114,7 +111,7 @@ export const ShareBottomSheet = ({
                     />
                 </BlurView>
             </Section>
-            <Button type="active" title="공유하기" onPress={onShare} />
+            <BottomAgreementButton isActive title="공유하기" onPress={onShare} />
         </BottomModal>
     );
 };
@@ -126,7 +123,7 @@ const ShareCard = ({
     selected,
 }: {
     title: string;
-    asset: ImageSourcePropType;
+    asset: ImageProps["source"];
     onPress: () => void;
     selected: boolean;
 }) => {
@@ -134,11 +131,11 @@ const ShareCard = ({
         <TouchableOpacity
             onPress={onPress}
             style={{
-                backgroundColor: "#171717",
+                backgroundColor: darkTheme.ui01,
                 flexBasis: "48.5%",
                 alignItems: "center",
                 justifyContent: "center",
-                borderRadius: 16,
+                borderRadius: radius.base,
                 overflow: "hidden",
             }}
         >
@@ -153,7 +150,7 @@ const ShareCard = ({
             <Typography
                 variant="subhead2"
                 color={selected ? "primary" : "gray40"}
-                style={{ marginTop: 10, marginBottom: 16 }}
+                style={{ marginTop: spacing[8], marginBottom: 16 }}
             >
                 {title}
             </Typography>

@@ -1,12 +1,12 @@
 import AgreeList from "@/src/components/sign/AgreeList";
-import Header from "@/src/components/ui/Header";
-import { Typography } from "@/src/components/ui/Typography";
+import { Header, Typography } from "@/src/components/ui";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import BottomAgreementButton from "@/src/components/sign/BottomAgreementButton";
 import { useSignupStore } from "@/src/store/signupStore";
 import { useRouter } from "expo-router";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 export default function Register() {
     const router = useRouter();
@@ -41,6 +41,6 @@ export default function Register() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111111",
+        backgroundColor: darkTheme.uiBackground,
     },
 });

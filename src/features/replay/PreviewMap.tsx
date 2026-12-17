@@ -1,7 +1,5 @@
 import MapViewWrapper from "@/src/components/map/MapViewWrapper";
-import { ProgressBar } from "@/src/components/ui/ProgressBar";
-import { Typography } from "@/src/components/ui/Typography";
-import colors from "@/src/theme/colors";
+import { ProgressBar, Typography } from "@/src/components/ui";
 import { mapboxStyles } from "@/src/theme/mapboxStyles";
 import {
     Camera,
@@ -16,6 +14,7 @@ import { Link } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { Sample } from "./types";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 type PreviewMapProps = {
     route: Sample[];
@@ -31,6 +30,7 @@ type PreviewMapProps = {
     play?: () => void;
     controlEnabled?: boolean;
     captureMode?: boolean;
+    isReady?: boolean;
 };
 
 export default function PreviewMap({
@@ -47,8 +47,10 @@ export default function PreviewMap({
     play,
     controlEnabled = true,
     captureMode = false,
+    isReady = false,
 }: PreviewMapProps) {
     const mapReadyRef = useRef(false);
+    const hasAutoPlayedRef = useRef(false);
     const initialPosition = useRef({ latitude: lat, longitude: lng });
 
     const routeFC = useMemo(() => {
@@ -67,9 +69,18 @@ export default function PreviewMap({
         };
     }, [route]);
 
+    const tryAutoPlay = useCallback(() => {
+        if (isReady && mapReadyRef.current && !hasAutoPlayedRef.current) {
+            hasAutoPlayedRef.current = true;
+            // 맵 렌더링이 완료될 때까지 잠시 대기
+            setTimeout(() => {
+                play?.();
+            }, 300);
+        }
+    }, [isReady, play]);
+
     const onMapReady = useCallback(() => {
         if (!cameraRef?.current || mapReadyRef.current) return;
-        play?.();
         mapReadyRef.current = true;
 
         cameraRef.current.setCamera({
@@ -78,7 +89,14 @@ export default function PreviewMap({
             pitch: pitch,
             heading: heading,
         });
-    }, [lng, lat, heading, cameraRef, play]);
+
+        tryAutoPlay();
+    }, [lng, lat, heading, cameraRef, tryAutoPlay]);
+
+    // 맵이 먼저 준비되고 타임라인이 나중에 준비되는 경우
+    useEffect(() => {
+        tryAutoPlay();
+    }, [tryAutoPlay]);
 
     useEffect(() => {
         if (!cameraRef?.current) return;
@@ -101,15 +119,15 @@ export default function PreviewMap({
                 ["linear"],
                 ["line-progress"],
                 0,
-                colors.primary,
+                darkTheme.primary,
                 clamped - 0.001,
-                colors.primary,
+                darkTheme.primary,
                 clamped + 0.001,
                 "rgba(255,255,255,0.5)",
                 1,
                 "rgba(255,255,255,0.5)",
             ] as const,
-        [clamped, colors.primary]
+        [clamped, darkTheme.primary]
     );
 
     return (
@@ -130,10 +148,10 @@ export default function PreviewMap({
                     config={{
                         theme: "monochrome",
                         lightPreset: "night",
-                        showPlaceLabels: true as any,
-                        showRoadLabels: false as any,
-                        showPointOfInterestLabels: false as any,
-                        showTransitLabels: false as any,
+                        showPlaceLabels: true,
+                        showRoadLabels: false,
+                        showPointOfInterestLabels: false,
+                        showTransitLabels: false,
                     }}
                     existing={true}
                 />
@@ -148,7 +166,7 @@ export default function PreviewMap({
                         <ShapeSource
                             id="route"
                             shape={routeFC}
-                            lineMetrics={1 as any}
+                            lineMetrics
                         >
                             <LineLayer
                                 id="route-inactive"
@@ -205,7 +223,7 @@ export default function PreviewMap({
                 >
                     <ProgressBar
                         progress={Math.max(0, Math.min(1, progress))}
-                        backgroundColor={colors.gray[60]}
+                        backgroundColor={darkTheme.ui04}
                         duration={0.5}
                         controller={true}
                         onChange={(p) => {

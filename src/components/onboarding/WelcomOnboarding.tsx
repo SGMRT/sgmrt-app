@@ -1,4 +1,4 @@
-import { ConfettiMethods } from "react-native-fast-confetti";
+import { type CannonConfettiMethods } from "react-native-fast-confetti";
 import { Onboarding, Step } from "./Onboarding";
 
 const steps: Step[] = [
@@ -11,20 +11,20 @@ const steps: Step[] = [
         image: require("@/assets/images/onboarding/onboarding_2.png"),
     },
     {
-        title: "코스별 내 최고 기록이 고스트로 남아요\n고스트와 달려 나를 넘어보세요",
+        title: "코스별 내 최고 기록이 고스트로 남아요\n고스트와 달려 나를 넘어 보세요",
         image: require("@/assets/images/onboarding/onboarding_3.png"),
     },
     {
-        title: "고스트와 나는 색으로 구분돼요\n작은 숫자는 내 과거 기록과의 차이에요",
+        title: "고스트와 나는 색으로 구분돼요\n작은 숫자는 내 과거 기록과의 차이예요",
         image: require("@/assets/images/onboarding/onboarding_4.png"),
     },
     {
-        title: "나의 러닝메이트 고스티 생성으로\n맞춤 플랜을 제공받아보세요",
+        title: "나만의 러닝메이트 고스티를 만들고\n맞춤 플랜을 받아 보세요",
         image: require("@/assets/images/onboarding/onboarding_ghosty.png"),
     },
     {
-        title: "모든 준비가 끝났어요\n어제의 나를 뛰어넘을 준비가 되셨나요?",
-        subTitle: "내 정보는 마이페이지의 회원 정보에서 변경 가능해요",
+        title: "모든 준비가 끝났어요\n이제 어제의 나를 뛰어넘어 볼까요?",
+        subTitle: "입력한 정보는 마이페이지의 회원 정보에서 바꿀 수 있어요",
         image: require("@/assets/images/onboarding/onboarding_5.png"),
     },
 ];
@@ -32,7 +32,7 @@ const steps: Step[] = [
 interface WelcomeOnboardingProps {
     show: boolean;
     handleClose: () => void;
-    confettiRef: React.RefObject<ConfettiMethods | null>;
+    confettiRef: React.RefObject<CannonConfettiMethods | null>;
 }
 
 export const WelcomeOnboarding = ({

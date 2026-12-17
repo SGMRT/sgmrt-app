@@ -1,10 +1,10 @@
 import { LogoWhite } from "@/assets/icons/icons";
 import { Image } from "expo-image";
 import { View } from "react-native";
-import { Stat } from "../../ui/StatRow";
-import { Typography } from "../../ui/Typography";
+import { Stat, Typography } from "@/src/components/ui";
 import Track from "../Track";
 import { CommonShareProps } from "../types";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 function LogoShareContent({
     telemetries,
@@ -15,13 +15,13 @@ function LogoShareContent({
         <View
             style={{
                 alignItems: "center",
-                gap: 7,
+                gap: spacing[6],
                 backgroundColor: "transparent",
-                paddingVertical: 68,
+                paddingVertical: spacing[64],
                 paddingHorizontal: 16,
             }}
         >
-            <View style={{ alignItems: "center", gap: 10 }}>
+            <View style={{ alignItems: "center", gap: spacing[8] }}>
                 <View style={{ alignItems: "center" }}>
                     <Typography
                         variant="share_logo_stat_description"

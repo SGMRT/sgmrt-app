@@ -1,7 +1,7 @@
-import colors from "@/src/theme/colors";
 import { mapboxStyles } from "@/src/theme/mapboxStyles";
 import { LineLayer, ShapeSource } from "@rnmapbox/maps";
 import { memo, useMemo, useRef } from "react";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 export interface Segment {
     isRunning: boolean;
@@ -39,12 +39,17 @@ function RunningLineImpl({
         [segment.points.length, last?.longitude, last?.latitude]
     );
 
+    // LineString 은 점이 둘 이상이어야 한다. 러닝 첫 점처럼 하나뿐일 때 그대로 넘기면
+    // Mapbox 가 "GeoJSON Parse Error" 를 낸다. 그동안은 빈 컬렉션으로 소스만 둔다.
     const feature = useMemo(
-        () => ({
-            type: "Feature" as const,
-            geometry: { type: "LineString" as const, coordinates },
-            properties: {},
-        }),
+        () =>
+            coordinates.length < 2
+                ? { type: "FeatureCollection" as const, features: [] }
+                : {
+                      type: "Feature" as const,
+                      geometry: { type: "LineString" as const, coordinates },
+                      properties: {},
+                  },
         [coordinates]
     );
 
@@ -53,7 +58,7 @@ function RunningLineImpl({
             ? mapboxStyles.activeLineLayer
             : mapboxStyles.inactiveLineLayer;
         if (segment.isRunning && color === "red") {
-            return { ...base, lineColor: colors.red };
+            return { ...base, lineColor: darkTheme.secondary };
         }
         return base;
     }, [segment.isRunning, color]);

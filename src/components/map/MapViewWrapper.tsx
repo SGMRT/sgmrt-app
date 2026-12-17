@@ -21,8 +21,10 @@ import {
     Puck2,
     Puck3,
 } from "@/assets/icons/icons";
-import colors from "@/src/theme/colors";
 import ControlPannel from "./ControlPannel";
+import { MapAttributionButton } from "./MapAttributionButton";
+import { radius } from "@/src/design-system/tokens/radius";
+import { darkTheme } from "@/src/design-system/themes/dark";
 
 type TrackPhase = "idle" | "follow" | "heading";
 
@@ -112,7 +114,9 @@ export default function MapViewWrapper({
                 logoEnabled={logoEnabled}
                 logoPosition={logoPosition}
                 attributionPosition={attributionPosition}
-                attributionEnabled={attributionEnabled}
+                // Mapbox 가 그리는 (i) 는 끈다. 대신 같은 일을 하는
+                // MapAttributionButton 을 우리 색으로 아래에 둔다.
+                attributionEnabled={false}
                 styleURL="mapbox://styles/sgmrt/cmbx0w1xy002701sod2z821zr"
                 scrollEnabled={controlEnabled}
                 zoomEnabled={controlEnabled}
@@ -166,14 +170,17 @@ export default function MapViewWrapper({
                 </Images>
                 <StyleImport
                     id="basemap"
+                    // Standard 스타일의 show* 는 boolean 이다. rnmapbox 10.1 의 config 타입이
+                    // string 만 받아 "none" 을 넣었는데, Mapbox 11.33 에서는 "none" 으로 라벨이
+                    // 꺼지지 않아 지명·도로명·장소 이름이 보였다.
                     config={{
                         theme: "monochrome",
                         lightPreset: "night",
-                        showPlaceLabels: "none",
-                        showRoadLabels: "none",
-                        showPointOfInterestLabels: "none",
-                        showTransitLabels: "none",
-                        show3dObjects: "none",
+                        showPlaceLabels: false,
+                        showRoadLabels: false,
+                        showPointOfInterestLabels: false,
+                        showTransitLabels: false,
+                        show3dObjects: false,
                     }}
                     existing={true}
                 />
@@ -223,6 +230,9 @@ export default function MapViewWrapper({
                     />
                 )}
             </MapView>
+            {attributionEnabled && (
+                <MapAttributionButton position={attributionPosition} />
+            )}
             {controlEnabled && (
                 <ControlPannel
                     phase={phase}
@@ -238,8 +248,8 @@ const styles = StyleSheet.create({
     topImage: {
         width: 18,
         height: 18,
-        backgroundColor: colors.primary,
-        borderRadius: 999,
+        backgroundColor: darkTheme.primary,
+        borderRadius: radius.full,
     },
     bearing: {
         width: 60,

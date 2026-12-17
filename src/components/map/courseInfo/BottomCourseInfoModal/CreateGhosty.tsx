@@ -2,18 +2,16 @@ import { HeartIcon } from "@/assets/svgs/svgs";
 import { getVDOTInfo, postVDOTInfo } from "@/src/apis";
 import { CourseResponse } from "@/src/apis/types/course";
 import { Condition, GhostyType, VDOTLevel } from "@/src/apis/types/ghosty";
-import { Button } from "@/src/components/ui/Button";
-import { LevelCheck } from "@/src/components/ui/LevelCheck";
-import { ProgressLing } from "@/src/components/ui/ProgressLing";
-import { TextWithSub } from "@/src/components/ui/TextWithSub";
-import { showCompactToast } from "@/src/components/ui/toastConfig";
-import { Typography } from "@/src/components/ui/Typography";
+import { LevelCheck, ProgressLing, TextWithSub, Typography, showCompactToast } from "@/src/components/ui";
+import { Button } from "@/src/design-system/atoms/Button";
+import { screenGutter } from "@/src/design-system/tokens/layout";
 import { createGhostyWithRetries } from "@/src/features/pacemaker/createGhostyWithRetries";
 import { usePacemakerQueue } from "@/src/features/pacemaker/store/queueStore";
 import { useLocationInfoStore } from "@/src/store/locationInfo";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dispatch, useEffect, useReducer, useState } from "react";
 import { View } from "react-native";
+import { spacing } from "@/src/design-system/tokens/spacing";
 
 const initialState: {
     experience: VDOTLevel | null;
@@ -98,7 +96,7 @@ export const CreateGhosty = ({
             });
             return job.jobId;
         } catch (error) {
-            showCompactToast("고스티 생성에 실패했습니다. 다시 시도해주세요.");
+            showCompactToast("고스티 생성에 실패했습니다. 다시 시도해 주세요.");
             handleClose();
         } finally {
             setIsCreating(false);
@@ -138,11 +136,22 @@ export const CreateGhosty = ({
     return (
         <View>
             {steps[step]}
-            <Button
-                type="active"
-                title={step === steps.length - 1 ? "네, 좋아요" : "다음"}
-                onPress={step === steps.length - 1 ? handleClose : handleNext}
-            />
+            <View
+                style={{
+                    paddingHorizontal: screenGutter,
+                    paddingTop: spacing[12],
+                }}
+            >
+                <Button
+                    title={step === steps.length - 1 ? "네, 좋아요" : "다음"}
+                    onPress={
+                        step === steps.length - 1 ? handleClose : handleNext
+                    }
+                    size="large"
+                    theme="primary"
+                    block
+                />
+            </View>
         </View>
     );
 };
@@ -163,23 +172,23 @@ const StepCheckExperience = ({
             <TextWithSub
                 title="러닝 경험이 있으신가요?"
                 sub="첫 러닝 이후엔 고스티가 이전 기록을 참고할게요"
-                containerStyle={{ marginBottom: 30 }}
+                containerStyle={{ marginBottom: spacing[28] }}
             />
-            <View style={{ gap: 10, marginBottom: 30 }}>
+            <View
+                style={{
+                    gap: spacing[8],
+                    marginBottom: spacing[28],
+                    paddingHorizontal: screenGutter,
+                }}
+            >
                 {Object.values(VDOTLevel).map((experience) => (
                     <Button
                         key={experience}
                         title={experience}
                         onPress={() => handleExperience(experience)}
-                        containerStyle={{
-                            height: 58,
-                            paddingTop: 0,
-                        }}
-                        type={
-                            state.experience === experience
-                                ? "dark-active"
-                                : "dark-inactive"
-                        }
+                        size="medium"
+                        selected={state.experience === experience}
+                        block
                     />
                 ))}
             </View>
@@ -205,23 +214,23 @@ const StepSelectGhosty = ({
             <TextWithSub
                 title="고스티의 특성을 선택해 주세요"
                 sub={`${courseName}을 함께할 고스티들이에요`}
-                containerStyle={{ marginBottom: 30 }}
+                containerStyle={{ marginBottom: spacing[28] }}
             />
-            <View style={{ gap: 10, marginBottom: 30 }}>
+            <View
+                style={{
+                    gap: spacing[8],
+                    marginBottom: spacing[28],
+                    paddingHorizontal: screenGutter,
+                }}
+            >
                 {Object.values(GhostyType).map((ghosty) => (
                     <Button
                         key={ghosty}
                         title={ghosty}
                         onPress={() => handleGhosty(ghosty)}
-                        containerStyle={{
-                            height: 58,
-                            paddingTop: 0,
-                        }}
-                        type={
-                            state.ghosty === ghosty
-                                ? "dark-active"
-                                : "dark-inactive"
-                        }
+                        size="medium"
+                        selected={state.ghosty === ghosty}
+                        block
                     />
                 ))}
             </View>
@@ -243,7 +252,7 @@ const StepConditionCheck = ({
     };
 
     return (
-        <View style={{ alignItems: "center", gap: 10, marginBottom: 32 }}>
+        <View style={{ alignItems: "center", gap: spacing[8], marginBottom: 32 }}>
             {isCreating ? (
                 <ProgressLing containerSize={80} />
             ) : (
@@ -251,7 +260,7 @@ const StepConditionCheck = ({
                     <TextWithSub
                         title={`오늘의 컨디션은 어떤가요?\n고스티가 참고할게요`}
                         sub="나쁨, 좋음을 기준으로 5단계 중 선택해 주세요"
-                        containerStyle={{ marginBottom: 10 }}
+                        containerStyle={{ marginBottom: spacing[8] }}
                     />
                     <LevelCheck
                         maxLevel={5}
@@ -259,9 +268,9 @@ const StepConditionCheck = ({
                         setLevel={(level) =>
                             handleCondition(level as Condition)
                         }
-                        label={{ left: "나쁨", right: "좋음", gap: 23 }}
-                        icon={{ icon: <HeartIcon />, gap: 14 }}
-                        style={{ marginVertical: 19 }}
+                        label={{ left: "나쁨", right: "좋음", gap: spacing[24] }}
+                        icon={{ icon: <HeartIcon />, gap: spacing[12] }}
+                        style={{ marginVertical: spacing[20] }}
                     />
                 </>
             )}
@@ -271,11 +280,11 @@ const StepConditionCheck = ({
 
 const StepCreating = () => {
     return (
-        <View style={{ marginBottom: 45, alignItems: "center" }}>
+        <View style={{ marginBottom: spacing[48], alignItems: "center" }}>
             <Typography
                 variant="sectionhead"
                 color="white"
-                style={{ textAlign: "center", marginBottom: 30 }}
+                style={{ textAlign: "center", marginBottom: spacing[28] }}
             >
                 어떤 고스티가 함께할까요?{"\n"}고스티가 준비되면 알려드릴게요
             </Typography>

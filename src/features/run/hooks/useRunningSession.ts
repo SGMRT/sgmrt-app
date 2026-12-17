@@ -1,16 +1,15 @@
 import { MessageType } from "@/modules/expo-live-activity";
 import { useLocalPrefs } from "@/src/store/localPrefs";
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import "react-native-get-random-values";
 import { v4 as uuidv4 } from "uuid";
 import { useRunMetronome } from "../../audio/useRunMetronome";
-import { RunAction } from "../state/actions";
-import { initialRunContext, runReducer } from "../state/reducer";
+import { RunAction } from "../context/actions";
+import { initialRunContext, runReducer } from "../context/reducer";
 import { joinedState } from "../store/joinedState";
 import { RunMode } from "../types";
 import { CourseMetadata, CourseVariant } from "../types/status";
-import { geoFilter } from "../utils/geoFilter";
-import { useHeartRate } from "./useHeartRate";
+import { useWatchSession } from "./useWatchSession";
 import { useLiveActivityBridge } from "./useLiveActivityBridge";
 import { useRunAnalytics } from "./useRunAnalytics";
 import { useSensors } from "./useSensors";
@@ -22,7 +21,7 @@ export function useRunningSession() {
 
     const sensorsEnabled =
         context.status !== "IDLE" && context.status !== "STOPPED";
-    useHeartRate(context);
+    useWatchSession(context);
     useSensors(sensorsEnabled);
     useRunAnalytics(context);
 
@@ -40,7 +39,9 @@ export function useRunningSession() {
 
     const unsubRef = useRef<null | (() => void)>(null);
 
-    useEffect(() => {
+    // useLayoutEffect를 사용하여 구독이 센서 시작 전에 설정되도록 보장
+    // useEffect는 비동기적으로 실행되어 첫 샘플을 놓칠 수 있음
+    useLayoutEffect(() => {
         if (!sensorsEnabled) return;
         unsubRef.current?.();
         unsubRef.current = joinedState.subscribe((state) => {
@@ -62,10 +63,10 @@ export function useRunningSession() {
             start: (
                 mode: RunMode,
                 variant?: CourseVariant,
-                courseMetadata?: CourseMetadata
+                courseMetadata?: CourseMetadata,
+                /** 사용자 체중 (kg), 칼로리 계산에 사용 */
+                userWeight?: number
             ) => {
-                geoFilter.reset();
-
                 dispatch({
                     type: "START",
                     payload: {
@@ -73,6 +74,7 @@ export function useRunningSession() {
                         mode,
                         variant,
                         courseMetadata,
+                        userWeight,
                     },
                 });
             },
@@ -98,11 +100,9 @@ export function useRunningSession() {
                 dispatch({ type: "EXTEND" });
             },
             stop: () => {
-                geoFilter.reset();
                 dispatch({ type: "STOP" });
             },
             reset: () => {
-                geoFilter.reset();
                 dispatch({ type: "RESET" });
             },
             setLiveActivityMessage: (

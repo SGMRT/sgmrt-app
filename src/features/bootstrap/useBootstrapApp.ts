@@ -7,17 +7,18 @@ import { setAudioModeAsync } from "expo-audio";
 import Constants from "expo-constants";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { PermissionStatus } from "expo-tracking-transparency";
+import {
+    getTrackingPermissionsAsync,
+    PermissionStatus,
+} from "expo-tracking-transparency";
 import { useEffect, useMemo, useState } from "react";
-import { InteractionManager, Platform } from "react-native";
+import { Platform } from "react-native";
+import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import { Settings } from "react-native-fbsdk-next";
-import mobileAds, {
-    AdsConsent,
-    AdsConsentDebugGeography,
-    AdsConsentStatus,
-    MaxAdContentRating,
-} from "react-native-google-mobile-ads";
-import { useAppPermissions } from "../permission/useAppPermissions";
+import {
+    refreshAdsConsentInfo,
+    startAdsIfAllowed,
+} from "../ads/adsConsent";
 import { LOCATION_TASK } from "../run/constants";
 
 const FIRST_LAUNCH_KEY = "first_launch_v1";
@@ -25,48 +26,11 @@ const VERSION_KEY = "version_v1";
 
 type Status = "idle" | "running" | "blocked" | "done" | "error";
 
-let ADS_INIT_DONE = false;
-
-async function initAds() {
-    if (ADS_INIT_DONE) return;
-    const testDeviceId = process.env.EXPO_PUBLIC_AD_TEST_DEVICE_ID ?? "";
-    try {
-        // UMP 동의 정보 요청
-        const consentInfo = await AdsConsent.requestInfoUpdate({
-            debugGeography: __DEV__
-                ? AdsConsentDebugGeography.EEA
-                : AdsConsentDebugGeography.DISABLED,
-            testDeviceIdentifiers: __DEV__
-                ? ["EMULATOR", testDeviceId]
-                : [testDeviceId],
-        });
-
-        // 동의 폼이 필요할 경우 표시
-        if (
-            consentInfo.isConsentFormAvailable &&
-            consentInfo.status === AdsConsentStatus.REQUIRED
-        ) {
-            const { canRequestAds } =
-                await AdsConsent.loadAndShowConsentFormIfRequired();
-            if (!canRequestAds) {
-                return;
-            }
-        }
-
-        await mobileAds().setRequestConfiguration({
-            maxAdContentRating: MaxAdContentRating.T,
-            tagForChildDirectedTreatment: false,
-            tagForUnderAgeOfConsent: false,
-            testDeviceIdentifiers: __DEV__
-                ? ["EMULATOR", testDeviceId]
-                : [testDeviceId],
-        });
-
-        await mobileAds().initialize();
-        ADS_INIT_DONE = true;
-    } catch (e) {
-        errorLog("AdMob init error:", e);
-    }
+/** 이미 답한 광고 추적(ATT) 결과를 Facebook SDK 에 알린다. 묻지는 않는다. */
+async function syncAdvertiserTracking() {
+    if (Platform.OS !== "ios") return;
+    const { status } = await getTrackingPermissionsAsync();
+    Settings.setAdvertiserTrackingEnabled(status === PermissionStatus.GRANTED);
 }
 
 async function stopTrackingAndLiveActivity() {
@@ -153,8 +117,6 @@ export function useBootstrapApp(
     const [status, setStatus] = useState<Status>("idle");
     const [error, setError] = useState<unknown>(null);
 
-    const { requestOptional, requestOrAlert } = useAppPermissions();
-
     const version = useMemo(() => Constants.expoConfig?.version, []);
     const build = useMemo(
         () =>
@@ -181,8 +143,6 @@ export function useBootstrapApp(
                 // 분석 로깅
                 await bootstrapAnalytics({ version, build });
 
-                await requestOrAlert("LOCATION");
-
                 // 라우팅
                 if (cancelled) return;
                 if (testMode) {
@@ -201,23 +161,30 @@ export function useBootstrapApp(
                 // 스플래시 종료
                 if (!cancelled) setStatus("done");
 
-                InteractionManager.runAfterInteractions(async () => {
-                    const res = await requestOptional("ADS");
-
-                    const attGranted =
-                        Platform.OS !== "ios"
-                            ? true
-                            : res.details?.after?.status ===
-                                  PermissionStatus.GRANTED ||
-                              res.details?.before?.status ===
-                                  PermissionStatus.GRANTED;
-
-                    if (Platform.OS === "ios") {
-                        Settings.setAdvertiserTrackingEnabled(attGranted);
-                    }
-
-                    await initAds();
-                });
+                // 앱을 켤 때는 권한을 묻지 않는다. 필요한 순간에 하나씩 묻는다.
+                //  - 위치: 홈 지도가 열릴 때 (useSplashUntilLocationReady)
+                //  - 건강: 러닝을 시작할 때 (useStartRun)
+                //  - 알림·광고 추적(ATT): 첫 러닝을 마친 뒤 결과 화면에서
+                //    (useAskPermissionsAfterRun)
+                // 광고 동의(UMP) 폼도 ATT 창을 띄우므로 여기서는 띄우지 않는다.
+                // 로그인했으면 동의 상태만 받아, 이미 받은 동의로 광고를 켠다.
+                // 동의 받기 전에도 켜지면 맞춤 광고가 아닐 뿐 보여 줄 수 있다.
+                if (isLoggedIn) {
+                    runAfterInteractions(async () => {
+                        try {
+                            await syncAdvertiserTracking();
+                        } catch (e) {
+                            errorLog("ATT status error:", e);
+                        }
+                        try {
+                            await refreshAdsConsentInfo();
+                        } catch (e) {
+                            // 받지 못해도 지난번 동의로 광고를 켜 본다.
+                            errorLog("Ads consent info error:", e);
+                        }
+                        await startAdsIfAllowed();
+                    });
+                }
             } catch (e) {
                 errorLog(e);
                 if (!cancelled) {

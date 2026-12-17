@@ -3,8 +3,8 @@ import ResultCourseMap from "@/src/components/result/ResultCourseMap";
 import { devLog } from "@/src/utils/devLog";
 import { forwardRef, memo, useImperativeHandle, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import ViewShot from "react-native-view-shot";
-import { Stat } from "../ui/StatRow";
+import ViewShot, { type ViewShotRef } from "react-native-view-shot";
+import { Stat } from "@/src/components/ui";
 import { SHARE_REGISTRY } from "./registry";
 import { ShareVariant } from "./types";
 import DefaultShareContent from "./variants/DefaultShareContent";
@@ -47,7 +47,7 @@ const RunShot = forwardRef<RunShotHandle, RunShotProps>(
         },
         ref
     ) => {
-        const viewShotRef = useRef<ViewShot>(null);
+        const viewShotRef = useRef<ViewShotRef>(null);
 
         useImperativeHandle(ref, () => ({
             async capture() {
